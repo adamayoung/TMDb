@@ -62,6 +62,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A page that decodes to no results only because every row on it was skipped
+  (an unmodelled `media_type`) no longer ends auto-pagination. `PagedAsyncSequence`
+  carries on to the next page, and `PagedPagesAsyncSequence` yields the empty
+  page and carries on, instead of silently discarding every remaining page. The
+  walk is still bounded by the endpoint's `totalPages`; where an endpoint
+  reports no total, such a page still ends the sequence. A genuinely empty page
+  ends it as before.
+
 - `allTaggedImages(forPerson:)` no longer yields each image once per page.
   TMDb ignores `page` on `/person/{id}/tagged_images` — every page returns the
   same images while `total_pages` reports more than one — so walking the

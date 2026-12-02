@@ -32,6 +32,9 @@ import Foundation
 ///
 /// - **Lazy fetching**: Pages are fetched only when needed, one at a time
 /// - **Automatic termination**: Stops when reaching the last page (based on `totalPages`) or an empty page
+/// - **Skipped rows**: A page left empty only because every row on it was skipped while decoding
+///   (an unmodelled media type) does not end the sequence while `totalPages` is known — iteration
+///   continues with the next page
 /// - **Cancellation support**: Throws ``TMDbError/cancelled`` at the next element
 ///   when the task is cancelled, buffered or not
 /// - **Error propagation**: Errors from the page fetcher propagate immediately and stop iteration
@@ -181,31 +184,13 @@ public extension PagedAsyncSequence {
                 return buffer[bufferIndex]
             }
 
-            // Check if we've reached the last page
-            if let totalPages, currentPage >= totalPages {
-                finished = true
-                return nil
-            }
-
-            // Fetch the next page (awaiting an in-flight prefetch when present)
-            let page = try await fetchNextPage()
-
-            // Update total pages if not yet set. A non-positive `totalPages`
-            // means the endpoint did not report a total, so leave the cap unset
-            // and continue fetching until an empty page.
-            if totalPages == nil, page.totalPages > 0 {
-                totalPages = page.totalPages
-            }
-
-            // Check if the page is empty
-            if page.results.isEmpty {
+            guard var results = try await fetchNextNonEmptyPage() else {
                 finished = true
                 return nil
             }
 
             // Drop items an earlier page already yielded. A page that adds nothing
             // new means the endpoint is repeating itself, so end the sequence.
-            var results = page.results
             if deduplicatesByID {
                 results = results.filter { seenIDs.insert($0.id).inserted }
                 guard !results.isEmpty else {
@@ -224,6 +209,45 @@ public extension PagedAsyncSequence {
                 startPrefetchIfNeeded()
             }
             return buffer[bufferIndex]
+        }
+
+        /// Fetches pages until one has results, returning `nil` when the walk ends.
+        ///
+        /// A page whose every row was skipped while decoding (an unmodelled
+        /// `media_type`, counted in `droppedItemCount`) is *short*, not final, so
+        /// the walk continues past it — otherwise one such page silently discards
+        /// every later page (#505). It only continues while the endpoint reports
+        /// `totalPages`, which keeps the walk bounded; with no reported total an
+        /// all-dropped page still ends the sequence.
+        private mutating func fetchNextNonEmptyPage() async throws -> [Element]? {
+            while true {
+                guard !Task.isCancelled else {
+                    throw TMDbError.cancelled
+                }
+
+                if let totalPages, currentPage >= totalPages {
+                    return nil
+                }
+
+                // Awaits an in-flight prefetch when present.
+                let page = try await fetchNextPage()
+
+                // Update total pages if not yet set. A non-positive `totalPages`
+                // means the endpoint did not report a total, so leave the cap unset
+                // and continue fetching until an empty page.
+                if totalPages == nil, page.totalPages > 0 {
+                    totalPages = page.totalPages
+                }
+
+                if !page.results.isEmpty {
+                    return page.results
+                }
+
+                let isShortPage = page.droppedItemCount > 0 && totalPages != nil
+                guard isShortPage else {
+                    return nil
+                }
+            }
         }
 
         /// Fetches the next page, consuming an in-flight prefetch if one exists.

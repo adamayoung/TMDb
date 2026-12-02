@@ -33,6 +33,9 @@ import Foundation
 ///
 /// - **Lazy fetching**: Pages are fetched only when needed, one at a time
 /// - **Automatic termination**: Stops when reaching the last page (based on `totalPages`) or an empty page
+/// - **Skipped rows**: A page left empty only because every row on it was skipped while decoding
+///   (an unmodelled media type) is yielded, empty, and does not end the sequence while `totalPages`
+///   is known
 /// - **Cancellation support**: Throws ``TMDbError/cancelled`` at the next page
 ///   boundary when the task is cancelled
 /// - **Error propagation**: Errors from the page fetcher propagate immediately and stop iteration
@@ -187,15 +190,20 @@ public extension PagedPagesAsyncSequence {
                 totalPages = page.totalPages
             }
 
-            // Check if the page is empty
-            if page.results.isEmpty {
+            // An empty page ends the walk, unless it is empty only because every
+            // row on it was skipped while decoding: that page is short, not final,
+            // so yield it and carry on (#505). Only while the endpoint reports
+            // `totalPages`, which keeps the walk bounded.
+            let isShortPage = page.droppedItemCount > 0 && totalPages != nil
+            if page.results.isEmpty, !isShortPage {
                 finished = true
                 return nil
             }
 
             // A page that adds no result an earlier page lacked means the endpoint
-            // is repeating itself, so end the sequence instead of yielding it.
-            if deduplicatesByID {
+            // is repeating itself, so end the sequence instead of yielding it. A
+            // short page (above) has no results to compare, so it passes through.
+            if deduplicatesByID, !page.results.isEmpty {
                 let newResults = page.results.filter { seenIDs.insert($0.id).inserted }
                 guard !newResults.isEmpty else {
                     finished = true
