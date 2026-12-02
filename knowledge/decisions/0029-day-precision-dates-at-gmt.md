@@ -77,6 +77,15 @@ would have converted a malformed date into a *plausible wrong one* instead of
 the divergence costs nothing that this decision was trying to buy. Both files say
 why it is there, and both halves of the asymmetry are pinned by tests.
 
+**Amended 2026-12-02 (#491):** the shared *decode path* no longer rolls over. It
+now parses through `JSONDecoder.theMovieDatabaseDayPrecisionDate(from:)`, which
+reads the parsed instant back as a GMT calendar day and throws if it differs from
+the digits written — so `"2025-13-45"` and `"0000-00-00"` are a `DecodingError`
+on every decoded day-precision `Date`, per ADR-0019 limb 3. The raw
+`Date.ParseStrategy` above is still lenient, and `MediaListItem` still keeps its
+own `.iso8601` strategy, because that one also accepts a trailing time component
+the shared path does not.
+
 ### The proof mechanism
 
 CI runners are UTC, so an assertion that a decode equals GMT midnight **passes on

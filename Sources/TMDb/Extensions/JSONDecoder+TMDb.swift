@@ -20,20 +20,55 @@ extension JSONDecoder {
     /// `DateFormatter.theMovieDatabase` pins the same zone for the outbound
     /// direction — the two must agree or a date does not round-trip.
     ///
-    /// Note this strategy is **lenient**: it rolls out-of-range components over
-    /// rather than rejecting them, so `"2025-13-45"` parses as 2026-02-14. That
-    /// is why `MediaListItem`, which swallows parse failures with `try?`, keeps
-    /// its own validating `.iso8601` strategy instead of sharing this one.
-    /// Both halves of that asymmetry are measured — the lenient side in
-    /// `DayPrecisionDateTests`, the strict side in
-    /// `MediaListItemDateToleranceTests` — so if a future Foundation release
-    /// tightens this strategy, the test that justifies the divergence fails
-    /// rather than the divergence quietly becoming unnecessary.
+    /// Note this strategy on its own is **lenient**: it rolls out-of-range
+    /// components over rather than rejecting them, so `"2025-13-45"` parses as
+    /// 2026-02-14. Never parse with it directly — go through
+    /// `theMovieDatabaseDayPrecisionDate(from:)`, which rejects any parse
+    /// whose calendar day differs from the one written (#491).
     private static let theMovieDatabaseDateStrategy = Date.ParseStrategy(
         format: "\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits)",
         locale: Locale(identifier: "en_US_POSIX"),
         timeZone: .gmt
     )
+
+    /// The GMT Gregorian calendar a day-precision parse is checked against.
+    private static let gmtGregorianCalendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }()
+
+    /// Parses a day-precision date (e.g. "2025-04-30") at GMT midnight,
+    /// **rejecting** out-of-range components.
+    ///
+    /// `Date.ParseStrategy` rolls an impossible day over into a real one —
+    /// `"2025-13-45"` becomes 2026-02-14, `"0000-00-00"` becomes -0001-11-30 —
+    /// so a malformed value would otherwise reach the caller as a plausible
+    /// wrong date with nothing to catch it. Reading the parsed instant back
+    /// as a GMT calendar day and comparing it with the digits written turns
+    /// that rollover into an error, which the decoders surface as a
+    /// `DecodingError` per ADR-0019's "everything else throws".
+    ///
+    /// The accepted set is otherwise unchanged: anything the strategy parsed
+    /// and that names a real day still decodes to the same instant.
+    static func theMovieDatabaseDayPrecisionDate(from dateString: String) throws -> Date {
+        let date = try Date(dateString, strategy: theMovieDatabaseDateStrategy)
+
+        let written = dateString.split(separator: "-", omittingEmptySubsequences: false).map { Int($0) }
+        let parsed = gmtGregorianCalendar.dateComponents([.era, .year, .month, .day], from: date)
+
+        guard
+            written.count == 3,
+            parsed.era == 1,
+            parsed.year == written[0],
+            parsed.month == written[1],
+            parsed.day == written[2]
+        else {
+            throw DayPrecisionDateError.componentOutOfRange
+        }
+
+        return date
+    }
 
     /// Auth date parsing (e.g. "2016-02-08 14:39:36 UTC").
     private static let theMovieDatabaseAuthDateStrategy = Date.ParseStrategy(
@@ -49,11 +84,11 @@ extension JSONDecoder {
             let container = try decoder.singleValueContainer()
             let dateString = try container.decode(String.self)
             do {
-                return try Date(dateString, strategy: theMovieDatabaseDateStrategy)
+                return try theMovieDatabaseDayPrecisionDate(from: dateString)
             } catch {
                 throw DecodingError.dataCorruptedError(
                     in: container,
-                    debugDescription: "Date string does not match format yyyy-MM-dd: \(dateString). Underlying error: \(error)"
+                    debugDescription: "Date string is not a valid yyyy-MM-dd day: \(dateString). Underlying error: \(error)"
                 )
             }
         }
@@ -81,7 +116,7 @@ extension JSONDecoder {
             }
 
             do {
-                return try Date(dateString, strategy: theMovieDatabaseDateStrategy)
+                return try theMovieDatabaseDayPrecisionDate(from: dateString)
             } catch {
                 throw DecodingError.dataCorruptedError(
                     in: container,
@@ -109,5 +144,13 @@ extension JSONDecoder {
         }
         return decoder
     }
+
+}
+
+/// A day-precision date string that parsed only by rolling an out-of-range
+/// component over (e.g. month 13, or 30 February).
+private enum DayPrecisionDateError: Error {
+
+    case componentOutOfRange
 
 }
