@@ -241,12 +241,14 @@ public extension MediaListItem {
         //
         // This keeps its own `.iso8601` strategy rather than sharing
         // `JSONDecoder.theMovieDatabaseDateStrategy`, and the difference is
-        // deliberate: `Date.ParseStrategy` is *lenient*, rolling out-of-range
-        // components over ("2025-13-45" -> 2026-02-14, "0000-00-00" ->
-        // -0001-11-30), while `.iso8601` rejects them. Behind the `try?` above,
-        // sharing the strategy would silently turn a malformed date into a
-        // plausible wrong one instead of nil. Both already parse at GMT, so the
-        // divergence costs nothing. Measured in `MediaListItemDateToleranceTests`.
+        // deliberate: `Date.ParseStrategy` on its own is *lenient*, rolling
+        // out-of-range components over ("2025-13-45" -> 2026-02-14,
+        // "0000-00-00" -> -0001-11-30), while `.iso8601` rejects them. Behind
+        // the `try?` above, sharing the raw strategy would silently turn a
+        // malformed date into a plausible wrong one instead of nil. (The shared
+        // decode path now validates too — `theMovieDatabaseDayPrecisionDate` —
+        // but `.iso8601` also accepts a trailing time, which this path relies
+        // on.) Measured in `MediaListItemDateToleranceTests`.
         let dateString = try container.decodeIfPresent(
             String.self, forKey: .releaseDate
         ) ?? container.decodeIfPresent(String.self, forKey: .firstAirDate)

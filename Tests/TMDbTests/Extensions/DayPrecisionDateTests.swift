@@ -124,38 +124,80 @@ struct DayPrecisionDateTests {
         #expect(decoded.releaseDate == Self.releaseDayInstant)
     }
 
-    // MARK: - Leniency
+    // MARK: - Validation
 
-    /// The shared strategy is **lenient**: it rolls out-of-range components
-    /// over instead of rejecting them.
+    /// A malformed day **throws** rather than rolling over into a plausible
+    /// wrong date (#491).
     ///
-    /// This is the other half of the asymmetry that justifies `MediaListItem`
-    /// keeping its own validating `.iso8601` strategy — that type swallows
-    /// parse failures with `try?`, so sharing this one would convert a
-    /// malformed date into a plausible wrong one rather than `nil`. The strict
-    /// half is measured in `MediaListItemDateToleranceTests`.
-    ///
-    /// If a future Foundation release tightens `Date.ParseStrategy`, this test
-    /// fails and the divergence can be removed — rather than the rationale
-    /// silently becoming false while everything stays green.
+    /// `Date.ParseStrategy` on its own is lenient: `"2025-13-45"` parses as
+    /// 2026-02-14 and `"0000-00-00"` as -0001-11-30. The shared decode path
+    /// now rejects any parse whose calendar day differs from the one written,
+    /// so a data-entry error surfaces as a `DecodingError` — per ADR-0019's
+    /// "everything else throws" — instead of a silently wrong `releaseDate`.
     @Test(
-        "the shared day-precision strategy rolls out-of-range components over",
+        "a day-precision date with out-of-range components throws",
+        .tags(.decoding),
+        arguments: ["2025-13-45", "0000-00-00", "2025-02-29", "2025-04-31", "2025-00-10", "2025-10-00"]
+    )
+    func dayPrecisionDateWithOutOfRangeComponentsThrows(dateString: String) {
+        let data = Data(#"{"release_date":"\#(dateString)"}"#.utf8)
+
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder.theMovieDatabase.decode(DayPrecisionPayload.self, from: data)
+        }
+    }
+
+    @Test(
+        "v4 decoder rejects a day-precision date with out-of-range components",
+        .tags(.decoding),
+        arguments: ["2025-13-45", "0000-00-00", "2025-02-29"]
+    )
+    func v4DecoderRejectsDayPrecisionDateWithOutOfRangeComponents(dateString: String) {
+        let data = Data(#"{"release_date":"\#(dateString)"}"#.utf8)
+
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder.theMovieDatabaseV4.decode(DayPrecisionPayload.self, from: data)
+        }
+    }
+
+    /// The other side of the boundary: validation must not reject a real day
+    /// at the edges of a month or year.
+    @Test(
+        "a valid day-precision date at a calendar boundary still decodes",
         .tags(.decoding),
         arguments: [
-            ("2025-13-45", 1_771_027_200.0), // month 13, day 45 -> 2026-02-14
-            ("0000-00-00", -62_170_156_800.0) // -> -0001-11-30
+            ("2024-02-29", 1_709_164_800.0), // leap day
+            ("2025-12-31", 1_767_139_200.0), // last day of the year
+            ("2024-01-01", 1_704_067_200.0) // first day of the year
         ]
     )
-    func sharedStrategyRollsOutOfRangeComponentsOver(
+    func validDayPrecisionDateAtCalendarBoundaryDecodes(
         dateString: String,
         expectedTimeIntervalSince1970: Double
     ) throws {
         let data = Data(#"{"release_date":"\#(dateString)"}"#.utf8)
 
-        let result = try JSONDecoder.theMovieDatabase.decode(DayPrecisionPayload.self, from: data)
+        let v3Decoded = try JSONDecoder.theMovieDatabase.decode(DayPrecisionPayload.self, from: data)
+        let v4Decoded = try JSONDecoder.theMovieDatabaseV4.decode(DayPrecisionPayload.self, from: data)
 
-        let releaseDate = try #require(result.releaseDate)
-        #expect(releaseDate == Date(timeIntervalSince1970: expectedTimeIntervalSince1970))
+        let expected = Date(timeIntervalSince1970: expectedTimeIntervalSince1970)
+        #expect(v3Decoded.releaseDate == expected)
+        #expect(v4Decoded.releaseDate == expected)
+    }
+
+    @Test("a public model surfaces a malformed release date as a decoding error", .tags(.decoding))
+    func publicModelSurfacesMalformedReleaseDateAsDecodingError() throws {
+        let valid = Data(#"{"id":550,"title":"Fight Club","release_date":"1999-10-15"}"#.utf8)
+        let malformed = Data(#"{"id":550,"title":"Fight Club","release_date":"2025-13-45"}"#.utf8)
+
+        // The valid twin proves the payload is otherwise decodable, so the
+        // throw below is the date and nothing else.
+        let movie = try JSONDecoder.theMovieDatabase.decode(Movie.self, from: valid)
+        #expect(movie.releaseDate == Self.releaseDayInstant)
+
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder.theMovieDatabase.decode(Movie.self, from: malformed)
+        }
     }
 
     // MARK: - Model

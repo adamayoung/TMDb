@@ -22,9 +22,11 @@ import Testing
 /// These cases pin the boundary so such a change is a measured decision rather
 /// than an assumed no-op. They are why `MediaListItem` still carries its own
 /// `.iso8601` strategy instead of sharing
-/// `JSONDecoder.theMovieDatabaseDateStrategy`: the shared strategy is lenient
-/// and rolls out-of-range components over (`"2025-13-45"` parses as 2026-02-14),
-/// where `.iso8601` rejects them.
+/// `JSONDecoder.theMovieDatabaseDateStrategy`: the raw shared strategy is
+/// lenient and rolls out-of-range components over (`"2025-13-45"` parses as
+/// 2026-02-14), where `.iso8601` rejects them. The shared decode path now
+/// validates the rolled-over day and throws (#491, `DayPrecisionDateTests`),
+/// but it still does not accept the trailing-time form pinned below.
 ///
 @Suite("MediaListItem date tolerance", .tags(.models))
 struct MediaListItemDateToleranceTests {

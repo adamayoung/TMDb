@@ -62,6 +62,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A malformed day-precision date now fails to decode instead of quietly becoming
+  a different, plausible-looking date. The parser rolled impossible components
+  over, so `"release_date": "2025-13-45"` decoded as 14 February 2026 and
+  `"0000-00-00"` as a date before year 1, with no error and no `nil` for a caller
+  sorting or filtering by date to notice. Such a value now throws a
+  `DecodingError`, the same as any other unparseable date. This covers every
+  day-precision `Date` — release and air dates, birthdays and deathdays — on
+  both the v3 and v4 APIs. Valid dates, including leap days, are unaffected (#491).
+
 - `tvSeasons.details(forSeason:inTVSeries:)` no longer throws for a season in
   which one guest star's person no longer resolves (Game of Thrones season 3, for
   one). TMDb sends such a credit with no `id` or `name`, only an internal

@@ -1383,9 +1383,13 @@ wrong date — silently, with no error to surface and no existing test failing.
 The substitution was attempted during #426, measured, and reverted; see
 [ADR-0029](decisions/0029-day-precision-dates-at-gmt.md).
 
-Both directions are pinned by tests, so the asymmetry cannot quietly stop being
-true: `DayPrecisionDateTests.sharedStrategyRollsOutOfRangeComponentsOver` and
-`MediaListItemDateToleranceTests`.
+*2026-12-02 (#491):* the shared decode path now validates — it parses with the
+lenient strategy, then compares the parsed GMT calendar day against the digits
+written and throws on a mismatch (`theMovieDatabaseDayPrecisionDate(from:)`).
+Never call `Date(_:strategy:)` with `theMovieDatabaseDateStrategy` directly. The
+rejection is pinned by
+`DayPrecisionDateTests.dayPrecisionDateWithOutOfRangeComponentsThrows`, the
+`MediaListItem` side by `MediaListItemDateToleranceTests`.
 
 `ISO8601FormatStyle` also **accepts a trailing time component and discards it**
 (`"2025-10-26T14:30:00Z"` → GMT midnight on the 26th), which is why the tolerant
