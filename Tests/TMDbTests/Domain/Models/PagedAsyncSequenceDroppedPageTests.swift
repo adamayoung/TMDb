@@ -102,6 +102,20 @@ struct PagedAsyncSequenceDroppedPageTests {
         #expect(items.map(\.id) == [1, 2, 5, 6])
     }
 
+    @Test("deduplicating sequence continues past an all-dropped page")
+    func deduplicatingContinuesPastAllDroppedPage() async throws {
+        let pageFetcher: PagedAsyncSequence<MockItem>.PageFetcher = { page in
+            page == 1
+                ? Self.allDroppedPage(page: page, totalPages: 2)
+                : MockItem.mockPageableList(page: page, totalPages: 2, itemsPerPage: 2)
+        }
+
+        let sequence = PagedAsyncSequence(pageFetcher: pageFetcher, deduplicatingByID: true)
+        let items = try await Self.collect(sequence)
+
+        #expect(items.map(\.id) == [3, 4])
+    }
+
 }
 
 extension PagedAsyncSequenceDroppedPageTests {

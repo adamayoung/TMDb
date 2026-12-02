@@ -1501,6 +1501,12 @@ re-serve the same dropped rows forever), so an all-dropped page still ends an
 unbounded walk. The tolerant-array question above still matters for the
 *unbounded* case.
 
+The same "empty means done" rule is deliberate in the opposite case: with the
+internal `deduplicatingByID:` option (#488), a page whose rows were **all**
+yielded before ends the sequence. Only turn it on for an endpoint known to
+repeat pages — on a live list whose order shifts between requests, a page of
+already-seen rows would end the walk early.
+
 ## Testing
 
 ### Capture a fixture *from* the live page — don't paste the page in whole
