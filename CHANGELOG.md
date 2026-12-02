@@ -62,6 +62,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A malformed day-precision date now fails to decode instead of quietly becoming
+  a different, plausible-looking date. The parser rolled impossible components
+  over, so `"release_date": "2025-13-45"` decoded as 14 February 2026 and
+  `"0000-00-00"` as 30 November 1 BC, with no error and no `nil` for a caller
+  sorting or filtering by date to notice. Such a value now throws a
+  `DecodingError`, the same as any other unparseable date. This covers every
+  day-precision `Date` — release and air dates, birthdays and deathdays — on
+  both the v3 and v4 APIs. Valid dates, including leap days, are unaffected.
+
 - **Breaking:** `TaggedImageMedia` gains a `tvSeries(TVSeriesListItem)` case, and
   tagged images attached to a whole TV series stop being thrown away. TMDb sets a
   tagged image's nested `media_type` to `"tv"` when the image belongs to a series
