@@ -67,7 +67,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   one). TMDb sends such a credit with no `id` or `name`, only an internal
   `person_id`, and that single entry used to fail the whole season. An episode's
   guest star or crew credit with no person `id` is now skipped, as TMDb's own
-  episode endpoints do; anything else malformed still throws.
+  episode endpoints do; anything else malformed still throws (#520).
+
+- `allTaggedImages(forPerson:)` no longer yields each image once per page.
+  TMDb ignores `page` on `/person/{id}/tagged_images` — every page returns the
+  same images while `total_pages` reports more than one — so walking the
+  sequence repeated every image. It now skips images it has already yielded and
+  ends at the first page that adds nothing new; `allTaggedImagesPages(forPerson:)`
+  likewise stops at that page instead of yielding it again. `taggedImages(forPerson:page:)`
+  now documents that its `page` argument has no effect (#488).
 
 - **Breaking:** `TaggedImageMedia` gains a `tvSeries(TVSeriesListItem)` case, and
   tagged images attached to a whole TV series stop being thrown away. TMDb sets a
