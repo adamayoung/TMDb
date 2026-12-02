@@ -1492,6 +1492,15 @@ When you add or reason about a tolerant array, ask whether it sits behind a
 `PagedAsyncSequence`. If it does, "we skip a few rows" is not the worst case —
 "we silently stop" is.
 
+*Fixed 2026-12-02 (#505).* Both paged sequences now treat a page with empty
+`results` but `droppedItemCount > 0` as *short*: the item sequence walks past
+it, the page sequence yields it empty and walks on. They only do so while the
+endpoint reported `totalPages` — with no total there is nothing to bound the
+walk (and `/person/{id}/tagged_images` ignores `page`, #488, so it would
+re-serve the same dropped rows forever), so an all-dropped page still ends an
+unbounded walk. The tolerant-array question above still matters for the
+*unbounded* case.
+
 ## Testing
 
 ### Capture a fixture *from* the live page — don't paste the page in whole
