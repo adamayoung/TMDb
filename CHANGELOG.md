@@ -62,6 +62,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `allTaggedImages(forPerson:)` no longer yields each image once per page.
+  TMDb ignores `page` on `/person/{id}/tagged_images` — every page returns the
+  same images while `total_pages` reports more than one — so walking the
+  sequence repeated every image. It now skips images it has already yielded and
+  ends at the first page that adds nothing new; `allTaggedImagesPages(forPerson:)`
+  likewise stops at that page instead of yielding it again. `taggedImages(forPerson:page:)`
+  now documents that its `page` argument has no effect (#488).
+
 - **Breaking:** `TaggedImageMedia` gains a `tvSeries(TVSeriesListItem)` case, and
   tagged images attached to a whole TV series stop being thrown away. TMDb sets a
   tagged image's nested `media_type` to `"tv"` when the image belongs to a series

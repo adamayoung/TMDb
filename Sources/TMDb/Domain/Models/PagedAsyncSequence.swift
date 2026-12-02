@@ -68,6 +68,7 @@ AsyncSequence, Sendable {
 
     private let pageFetcher: PageFetcher
     private let prefetchEnabled: Bool
+    private let deduplicatesByID: Bool
 
     ///
     /// Creates a new paged async sequence.
@@ -75,12 +76,22 @@ AsyncSequence, Sendable {
     /// - Parameter pageFetcher: A closure that fetches a single page of results.
     ///
     public init(pageFetcher: @escaping PageFetcher) {
-        self.init(pageFetcher: pageFetcher, prefetchEnabled: false)
+        self.init(pageFetcher: pageFetcher, prefetchEnabled: false, deduplicatesByID: false)
     }
 
-    private init(pageFetcher: @escaping PageFetcher, prefetchEnabled: Bool) {
+    /// Creates a sequence that can skip items whose `id` an earlier page already yielded.
+    ///
+    /// With `deduplicatingByID`, a page whose items were *all* yielded before ends the
+    /// sequence. That guards endpoints which ignore `page` and serve the same rows for
+    /// every page (e.g. `/person/{id}/tagged_images`, #488).
+    init(pageFetcher: @escaping PageFetcher, deduplicatingByID: Bool) {
+        self.init(pageFetcher: pageFetcher, prefetchEnabled: false, deduplicatesByID: deduplicatingByID)
+    }
+
+    private init(pageFetcher: @escaping PageFetcher, prefetchEnabled: Bool, deduplicatesByID: Bool) {
         self.pageFetcher = pageFetcher
         self.prefetchEnabled = prefetchEnabled
+        self.deduplicatesByID = deduplicatesByID
     }
 
     ///
@@ -99,7 +110,7 @@ AsyncSequence, Sendable {
     /// - Returns: A sequence that prefetches one page ahead while iterating.
     ///
     public func prefetchingNextPage() -> Self {
-        Self(pageFetcher: pageFetcher, prefetchEnabled: true)
+        Self(pageFetcher: pageFetcher, prefetchEnabled: true, deduplicatesByID: deduplicatesByID)
     }
 
     ///
@@ -108,7 +119,7 @@ AsyncSequence, Sendable {
     /// - Returns: An iterator for this sequence.
     ///
     public func makeAsyncIterator() -> Iterator {
-        Iterator(pageFetcher: pageFetcher, prefetchEnabled: prefetchEnabled)
+        Iterator(pageFetcher: pageFetcher, prefetchEnabled: prefetchEnabled, deduplicatesByID: deduplicatesByID)
     }
 
 }
@@ -130,10 +141,13 @@ public extension PagedAsyncSequence {
         private var finished = false
         private var prefetchTask: Task<PageableListResult<Element>, Error>?
         private var prefetchedPage: Int?
+        private let deduplicatesByID: Bool
+        private var seenIDs: Set<Element.ID> = []
 
-        init(pageFetcher: @escaping PageFetcher, prefetchEnabled: Bool) {
+        init(pageFetcher: @escaping PageFetcher, prefetchEnabled: Bool, deduplicatesByID: Bool) {
             self.pageFetcher = pageFetcher
             self.prefetchEnabled = prefetchEnabled
+            self.deduplicatesByID = deduplicatesByID
         }
 
         ///
@@ -189,8 +203,19 @@ public extension PagedAsyncSequence {
                 return nil
             }
 
+            // Drop items an earlier page already yielded. A page that adds nothing
+            // new means the endpoint is repeating itself, so end the sequence.
+            var results = page.results
+            if deduplicatesByID {
+                results = results.filter { seenIDs.insert($0.id).inserted }
+                guard !results.isEmpty else {
+                    finished = true
+                    return nil
+                }
+            }
+
             // Load the buffer with new items
-            buffer = page.results
+            buffer = results
             bufferIndex = 0
 
             // Return the first item from the buffer

@@ -1492,6 +1492,12 @@ When you add or reason about a tolerant array, ask whether it sits behind a
 `PagedAsyncSequence`. If it does, "we skip a few rows" is not the worst case —
 "we silently stop" is.
 
+The same "empty means done" rule is deliberate in the opposite case: with the
+internal `deduplicatingByID:` option (#488), a page whose rows were **all**
+yielded before ends the sequence. Only turn it on for an endpoint known to
+repeat pages — on a live list whose order shifts between requests, a page of
+already-seen rows would end the walk early.
+
 ## Testing
 
 ### Capture a fixture *from* the live page — don't paste the page in whole

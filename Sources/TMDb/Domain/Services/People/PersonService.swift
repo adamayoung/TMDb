@@ -160,6 +160,10 @@ public protocol PersonService: Sendable {
     ///
     /// [TMDb API - People: Tagged Images](https://developer.themoviedb.org/reference/person-tagged-images)
     ///
+    /// - Note: TMDb currently ignores `page` on this endpoint: every page returns the same images,
+    /// and the response's `page` is `0`. To iterate without repeats, use
+    /// ``allTaggedImages(forPerson:)``, which skips images it has already yielded.
+    ///
     /// - Precondition: `page` can be between `1` and `1000`.
     ///
     /// - Parameters:

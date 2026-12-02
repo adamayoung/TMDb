@@ -483,7 +483,11 @@ Field detail from that sweep, since these decode into shared public models:
 
 The endpoint also **ignores the `page` query parameter**: `?page=1`, `?page=2`
 and `?page=3` return identical result ids, and the `page` field is always `0`
-despite a `total_pages` above 1. `allTaggedImages` therefore yields duplicates.
+despite a `total_pages` above 1. `allTaggedImages` therefore yielded duplicates
+until #488, which made both tagged-images sequences de-duplicate by image `id`
+and stop at the first page that adds nothing new (an internal
+`deduplicatingByID:` option on `PagedAsyncSequence`/`PagedPagesAsyncSequence`).
+If TMDb ever honours `page` here, the sequences keep working unchanged.
 
 Note also that the **top-level** `media_type` on a tagged image uses a *different
 vocabulary* from the nested one, with three known divergences: `episode` where
