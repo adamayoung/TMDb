@@ -61,6 +61,20 @@ struct PersonPaginationIntegrationTests {
         #expect(itemCount >= 5)
     }
 
+    @Test("person allTaggedImages yields each image once from live API")
+    func personAllTaggedImagesYieldsEachImageOnceFromLiveAPI() async throws {
+        // TMDb ignores `page` on this endpoint while reporting `total_pages` > 1 (#488),
+        // so walking every page used to repeat each image once per page.
+        let personID = 17419 // Bryan Cranston
+        var ids: [TaggedImage.ID] = []
+        for try await image in client.people.allTaggedImages(forPerson: personID) {
+            ids.append(image.id)
+        }
+
+        #expect(!ids.isEmpty)
+        #expect(Set(ids).count == ids.count)
+    }
+
     @Test("person allTaggedImagesPages yields page objects from live API")
     func personAllTaggedImagesPagesYieldsPageObjectsFromLiveAPI() async throws {
         let personID = 287 // Brad Pitt

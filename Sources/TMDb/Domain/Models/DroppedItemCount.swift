@@ -21,7 +21,7 @@ import Foundation
 /// Wrapping the count in a type whose `==` is always `true` keeps that guarantee in one
 /// documented place, so the containing models keep their **synthesized** conformances.
 /// The alternative — hand-writing `==` and `hash(into:)` on each of them — puts the
-/// same claim in five places and silently goes wrong the day someone adds a property
+/// same claim in every such model and silently goes wrong the day someone adds a property
 /// and forgets one.
 ///
 package struct DroppedItemCount: Equatable, Hashable {

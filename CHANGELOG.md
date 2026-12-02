@@ -62,11 +62,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `tvSeasons.details(forSeason:inTVSeries:)` no longer throws for a season in
+  which one guest star's person no longer resolves (Game of Thrones season 3, for
+  one). TMDb sends such a credit with no `id` or `name`, only an internal
+  `person_id`, and that single entry used to fail the whole season. An episode's
+  guest star or crew credit with no person `id` is now skipped, as TMDb's own
+  episode endpoints do; anything else malformed still throws (#520).
+
+- A page that decodes to no results only because every row on it was skipped
+  (an unmodelled `media_type`) no longer ends auto-pagination. `PagedAsyncSequence`
+  carries on to the next page, and `PagedPagesAsyncSequence` yields the empty
+  page and carries on, instead of silently discarding every remaining page. The
+  walk is still bounded by the endpoint's `totalPages`; where an endpoint
+  reports no total, such a page still ends the sequence. A genuinely empty page
+  ends it as before.
+
+- `allTaggedImages(forPerson:)` no longer yields each image once per page.
+  TMDb ignores `page` on `/person/{id}/tagged_images` — every page returns the
+  same images while `total_pages` reports more than one — so walking the
+  sequence repeated every image. It now skips images it has already yielded and
+  ends at the first page that adds nothing new; `allTaggedImagesPages(forPerson:)`
+  likewise stops at that page instead of yielding it again. `taggedImages(forPerson:page:)`
+  now documents that its `page` argument has no effect (#488).
+
 - `authenticateURL(for:redirectURL:)` now percent-encodes the request token as a
   single path segment. A token containing `/`, `?` or `#` could previously add
   path components to the approval URL on `themoviedb.org` rather than staying in
   its own segment. Real TMDb request tokens are hex, so the URL you get for one is
-  unchanged.
+  unchanged (#454).
 
 - **Breaking:** `TaggedImageMedia` gains a `tvSeries(TVSeriesListItem)` case, and
   tagged images attached to a whole TV series stop being thrown away. TMDb sets a

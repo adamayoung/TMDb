@@ -81,6 +81,17 @@ decoder handles both, so a v4 decoder needs a strategy that tries each in turn.
   that is not in the list returns overall `success: true` with that item's
   per-item `success: false`. Always read `results[]`.
 
+### v4 list writes are not read-after-write consistent
+
+*2026-12-02 (#477).* A `GET /4/list/{id}` issued straight after a successful
+write can still return the pre-write state: `clear` answered
+`items_deleted >= 1` and the very next `details` still listed items. A re-run
+minutes later passed, so it is a convergence window, not drift. The client's own
+cache is not involved (user-token reads bypass both layers), so the lag is
+upstream. Integration tests read a v4 write back through the `eventually`
+helper in `Tests/TMDbIntegrationTests/TestUtils/` — a bounded poll that still
+fails if the state never converges — never with a single immediate assertion.
+
 ### `{"public": false}` is ignored on create; `{"public": 0}` is honoured
 
 *2026-08-07.* `POST /4/list` accepts a visibility field, but only as an
@@ -341,6 +352,17 @@ a latent whole-response failure, and "the API only documents two values" is not
 evidence that it only sends two. `credit_type` was not in the reviewed inventory
 of brittle enums precisely because nobody had sampled it.
 
+### A season's guest star can have no person — only `person_id`
+
+*2026-12-02, #520.* `GET /tv/{id}/season/{n}` can return a guest star whose
+person no longer resolves: no `id`, no `name`, just `person_id` (a 24-hex
+internal id), `character`, `credit_id`, `order` and `episode_count`. Live example:
+Game of Thrones (1399) season 3, `episodes[2].guest_stars[21]` ("Genna"). Only
+season details carries it — `/season/{n}/credits`, `/aggregate_credits`, the
+episode endpoint and the series credits all omit the same credit. A sweep of
+3,787 seasons found two (the other is 82873 season 3); no crew credit failed.
+`TVEpisode` skips and counts such a credit — see the ADR-0019 amendment.
+
 ### Unknown enum-like string values should decode resiliently
 
 - Fields like `status` and `media_type` can return values not in our enums; decode
@@ -483,7 +505,11 @@ Field detail from that sweep, since these decode into shared public models:
 
 The endpoint also **ignores the `page` query parameter**: `?page=1`, `?page=2`
 and `?page=3` return identical result ids, and the `page` field is always `0`
-despite a `total_pages` above 1. `allTaggedImages` therefore yields duplicates.
+despite a `total_pages` above 1. `allTaggedImages` therefore yielded duplicates
+until #488, which made both tagged-images sequences de-duplicate by image `id`
+and stop at the first page that adds nothing new (an internal
+`deduplicatingByID:` option on `PagedAsyncSequence`/`PagedPagesAsyncSequence`).
+If TMDb ever honours `page` here, the sequences keep working unchanged.
 
 Note also that the **top-level** `media_type` on a tagged image uses a *different
 vocabulary* from the nested one, with three known divergences: `episode` where

@@ -43,6 +43,10 @@ public extension PersonService {
     ///
     /// Pages are fetched lazily as items are consumed from the sequence.
     ///
+    /// Each image is yielded at most once. TMDb ignores the `page` parameter on this endpoint
+    /// and serves the same images for every page, so the sequence skips images an earlier
+    /// page already yielded and ends at the first page that adds nothing new.
+    ///
     /// [TMDb API - People: Tagged Images](https://developer.themoviedb.org/reference/person-tagged-images)
     ///
     /// - Parameter personID: The identifier of the person.
@@ -52,9 +56,12 @@ public extension PersonService {
     func allTaggedImages(
         forPerson personID: Person.ID
     ) -> PagedAsyncSequence<TaggedImage> {
-        PagedAsyncSequence { [self] page in
-            try await taggedImages(forPerson: personID, page: page)
-        }
+        PagedAsyncSequence(
+            pageFetcher: { [self] page in
+                try await taggedImages(forPerson: personID, page: page)
+            },
+            deduplicatingByID: true
+        )
     }
 
     // MARK: - Page-Level Iteration
@@ -84,6 +91,10 @@ public extension PersonService {
     ///
     /// Pages are fetched lazily as they are consumed from the sequence.
     ///
+    /// TMDb ignores the `page` parameter on this endpoint and serves the same images for every
+    /// page, so the sequence ends at the first page whose images were all on earlier pages
+    /// rather than yielding it again. Yielded pages are passed through unchanged.
+    ///
     /// [TMDb API - People: Tagged Images](https://developer.themoviedb.org/reference/person-tagged-images)
     ///
     /// - Parameter personID: The identifier of the person.
@@ -93,9 +104,12 @@ public extension PersonService {
     func allTaggedImagesPages(
         forPerson personID: Person.ID
     ) -> PagedPagesAsyncSequence<TaggedImage> {
-        PagedPagesAsyncSequence { [self] page in
-            try await taggedImages(forPerson: personID, page: page)
-        }
+        PagedPagesAsyncSequence(
+            pageFetcher: { [self] page in
+                try await taggedImages(forPerson: personID, page: page)
+            },
+            deduplicatingByID: true
+        )
     }
 
 }
