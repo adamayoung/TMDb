@@ -62,6 +62,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `tvSeasons.details(forSeason:inTVSeries:)` no longer throws for a season in
+  which one guest star's person no longer resolves (Game of Thrones season 3, for
+  one). TMDb sends such a credit with no `id` or `name`, only an internal
+  `person_id`, and that single entry used to fail the whole season. An episode's
+  guest star or crew credit with no person `id` is now skipped, as TMDb's own
+  episode endpoints do; anything else malformed still throws (#520).
+
 - A page that decodes to no results only because every row on it was skipped
   (an unmodelled `media_type`) no longer ends auto-pagination. `PagedAsyncSequence`
   carries on to the next page, and `PagedPagesAsyncSequence` yields the empty

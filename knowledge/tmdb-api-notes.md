@@ -341,6 +341,17 @@ a latent whole-response failure, and "the API only documents two values" is not
 evidence that it only sends two. `credit_type` was not in the reviewed inventory
 of brittle enums precisely because nobody had sampled it.
 
+### A season's guest star can have no person — only `person_id`
+
+*2026-12-02, #520.* `GET /tv/{id}/season/{n}` can return a guest star whose
+person no longer resolves: no `id`, no `name`, just `person_id` (a 24-hex
+internal id), `character`, `credit_id`, `order` and `episode_count`. Live example:
+Game of Thrones (1399) season 3, `episodes[2].guest_stars[21]` ("Genna"). Only
+season details carries it — `/season/{n}/credits`, `/aggregate_credits`, the
+episode endpoint and the series credits all omit the same credit. A sweep of
+3,787 seasons found two (the other is 82873 season 3); no crew credit failed.
+`TVEpisode` skips and counts such a credit — see the ADR-0019 amendment.
+
 ### Unknown enum-like string values should decode resiliently
 
 - Fields like `status` and `media_type` can return values not in our enums; decode

@@ -36,6 +36,22 @@ struct TVSeasonIntegrationTests {
         #expect(!(season.episodes ?? []).isEmpty)
     }
 
+    @Test("details decodes a season with a guest star that has no person (#520)")
+    func detailsDecodesSeasonWithGuestStarWithoutPerson() async throws {
+        let seasonNumber = 3
+        let tvSeriesID = 1399
+
+        let season = try await tvSeasonService.details(
+            forSeason: seasonNumber, inTVSeries: tvSeriesID
+        )
+
+        // The dropped count is deliberately not pinned: TMDb could repair the credit
+        // at any time, and that must not turn the weekly cron red.
+        let episodes = try #require(season.episodes)
+        #expect(!episodes.isEmpty)
+        #expect(episodes.allSatisfy { $0.droppedItemCount <= 1 })
+    }
+
     @Test("details includes voteAverage")
     func detailsIncludesVoteAverage() async throws {
         let seasonNumber = 2

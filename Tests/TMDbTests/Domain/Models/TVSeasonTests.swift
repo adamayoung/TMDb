@@ -101,6 +101,45 @@ struct TVSeasonTests {
         #expect(result.networks == nil)
     }
 
+    @Test(
+        "JSON decoding of TVSeason succeeds when a guest star has no person id",
+        .tags(.decoding)
+    )
+    func decodeSucceedsWhenGuestStarHasNoPersonID() throws {
+        // Game of Thrones season 3 sends a guest star with only a `person_id` — see #520.
+        let json = """
+        {
+          "id": 3626,
+          "name": "Season 3",
+          "season_number": 3,
+          "episodes": [
+            {
+              "id": 63068,
+              "name": "Walk of Punishment",
+              "episode_number": 3,
+              "season_number": 3,
+              "guest_stars": [
+                {"id": 1, "credit_id": "c1", "name": "A Guest", "character": "Someone", "order": 0},
+                {
+                  "episode_count": 1,
+                  "person_id": "59885594c3a3681df001c22b",
+                  "character": "Genna",
+                  "credit_id": "59885594c3a3681df001c22e",
+                  "order": 577
+                }
+              ]
+            }
+          ]
+        }
+        """
+
+        let result = try JSONDecoder.theMovieDatabase.decode(TVSeason.self, from: Data(json.utf8))
+
+        let episode = try #require(result.episodes?.first)
+        #expect(episode.guestStars?.map(\.id) == [1])
+        #expect(episode.droppedItemCount == 1)
+    }
+
     private let tvSeason = TVSeason(
         id: 3624,
         name: "Season 1",
