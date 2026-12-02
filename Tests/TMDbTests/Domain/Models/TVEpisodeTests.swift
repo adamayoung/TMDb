@@ -158,8 +158,8 @@ struct TVEpisodeTests {
         }
     }
 
-    // The shape TMDb sends for a guest star whose person no longer resolves
-    // (GET /3/tv/1399/season/3, episodes[2].guest_stars[21]) — see #520.
+    /// The shape TMDb sends for a guest star whose person no longer resolves
+    /// (GET /3/tv/1399/season/3, episodes[2].guest_stars[21]) — see #520.
     private static let guestStarWithoutPerson = """
     {
       "episode_count": 1,
