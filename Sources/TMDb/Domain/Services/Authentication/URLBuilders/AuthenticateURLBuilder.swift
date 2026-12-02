@@ -20,10 +20,7 @@ final class AuthenticateURLBuilder: AuthenticateURLBuilding {
     }
 
     func authenticateURL(with requestToken: String, redirectURL: URL?) -> URL {
-        let url =
-            baseURL
-                .appendingPathComponent("authenticate")
-                .appendingPathComponent(requestToken)
+        let url = authenticatePageURL(for: requestToken)
 
         guard var urlComponents = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             return url
@@ -40,6 +37,36 @@ final class AuthenticateURLBuilder: AuthenticateURLBuilding {
         }
 
         return urlComponents.url ?? url
+    }
+
+}
+
+extension AuthenticateURLBuilder {
+
+    ///
+    /// The approval page URL for a request token, without any query.
+    ///
+    /// The request token is caller-supplied, so it is percent-encoded as a single path
+    /// segment (ADR-0008): a `/`, `?` or `#` in it cannot add path components, a query
+    /// or a fragment. `appendingPathComponent(_:)` leaves `/` literal, so it is not used
+    /// for the token. The string is parsed with `URL(string:)` rather than assigned to
+    /// `URLComponents.percentEncodedPath`, whose setter traps on a value it considers
+    /// badly encoded.
+    ///
+    private func authenticatePageURL(for requestToken: String) -> URL {
+        let tokenSegment = requestToken.urlPathSegmentEncoded
+        var base = baseURL.absoluteString
+        if base.hasSuffix("/") {
+            base.removeLast()
+        }
+
+        if let url = URL(string: "\(base)/authenticate/\(tokenSegment)") {
+            return url
+        }
+
+        return baseURL
+            .appendingPathComponent("authenticate")
+            .appendingPathComponent(tokenSegment)
     }
 
 }

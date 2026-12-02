@@ -62,6 +62,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `authenticateURL(for:redirectURL:)` now percent-encodes the request token as a
+  single path segment. A token containing `/`, `?` or `#` could previously add
+  path components to the approval URL on `themoviedb.org` rather than staying in
+  its own segment. Real TMDb request tokens are hex, so the URL you get for one is
+  unchanged.
+
 - **Breaking:** `TaggedImageMedia` gains a `tvSeries(TVSeriesListItem)` case, and
   tagged images attached to a whole TV series stop being thrown away. TMDb sets a
   tagged image's nested `media_type` to `"tv"` when the image belongs to a series

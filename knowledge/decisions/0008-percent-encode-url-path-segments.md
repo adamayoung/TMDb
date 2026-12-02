@@ -39,6 +39,11 @@ interpolated into a request path.
   and **missed three sites** whose `let path =` sat on its own line: the sweep
   recorded four sites and there were eight. The three
   `GuestSessionRated*Request` builders went unencoded until issue #421.
+- The sweep must also cover URLs built **outside** `TMDbAPIClient`.
+  `AuthenticateURLBuilder` puts the caller's request token into the browser-facing
+  approval URL with `appendingPathComponent(_:)`, which leaves `/` literal; it
+  was encoded in issue #454. Being outside the client, it gets no
+  [ADR-0022](0022-reject-traversal-capable-path-segments.md) check either.
   `Int` IDs need nothing.
 - Encoding alone does **not** prevent path traversal end-to-end. TMDb's edge
   percent-decodes the path and then resolves dot-segments, so `%2F..%2F..` reaches
