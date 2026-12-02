@@ -8,7 +8,6 @@
 import Testing
 
 /// Offline coverage of the ``eventually(timeout:pollInterval:_:until:)`` helper.
-@Suite
 struct EventuallyTests {
 
     @Test("returns after one read when the condition already holds")
