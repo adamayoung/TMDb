@@ -136,7 +136,11 @@ final class V4ListIntegrationTests {
         )
         #expect(added.allItemsSucceeded)
 
-        let withItems = try await client.v4Lists.details(forList: listID, accessToken: token)
+        let withItems = try await eventually {
+            try await client.v4Lists.details(forList: listID, accessToken: token)
+        } until: { list in
+            [550, 1399].allSatisfy { id in list.items.contains { $0.id == id } }
+        }
         #expect(withItems.items.count == withItems.itemCount)
         let movie = try #require(withItems.items.first { $0.id == 550 })
         let tvSeries = try #require(withItems.items.first { $0.id == 1399 })
@@ -146,9 +150,11 @@ final class V4ListIntegrationTests {
         }
 
         // itemStatus, both ways round.
-        let moviePresent = try await client.v4Lists.itemStatus(
-            forMedia: 550, ofType: .movie, inList: listID, accessToken: token
-        )
+        let moviePresent = try await eventually {
+            try await client.v4Lists.itemStatus(
+                forMedia: 550, ofType: .movie, inList: listID, accessToken: token
+            )
+        } until: { $0 }
         #expect(moviePresent)
         let absent = try await client.v4Lists.itemStatus(
             forMedia: 680, ofType: .movie, inList: listID, accessToken: token
@@ -163,7 +169,11 @@ final class V4ListIntegrationTests {
         )
         #expect(commented.allItemsSucceeded)
 
-        let withComment = try await client.v4Lists.details(forList: listID, accessToken: token)
+        let withComment = try await eventually {
+            try await client.v4Lists.details(forList: listID, accessToken: token)
+        } until: { list in
+            list.items.first { $0.id == 550 }?.comment == "Integration test comment"
+        }
         let commentedMovie = try #require(withComment.items.first { $0.id == 550 })
         #expect(commentedMovie.comment == "Integration test comment")
 
@@ -176,7 +186,11 @@ final class V4ListIntegrationTests {
         let cleared = try await client.v4Lists.clear(list: listID, accessToken: token)
         #expect(cleared.itemsDeleted >= 1)
 
-        let empty = try await client.v4Lists.details(forList: listID, accessToken: token)
+        // TMDb v4 writes are not read-after-write consistent: a read straight
+        // after `clear` has been seen to still return items (#477).
+        let empty = try await eventually {
+            try await client.v4Lists.details(forList: listID, accessToken: token)
+        } until: { $0.items.isEmpty }
         #expect(empty.items.isEmpty)
     }
 
@@ -208,7 +222,9 @@ final class V4ListIntegrationTests {
             accessToken: token
         )
 
-        let updated = try await client.v4Lists.details(forList: listID, accessToken: token)
+        let updated = try await eventually {
+            try await client.v4Lists.details(forList: listID, accessToken: token)
+        } until: { $0.description == "Updated by the integration tests" && $0.sortBy == "title.desc" }
         #expect(updated.description == "Updated by the integration tests")
         #expect(updated.sortBy == "title.desc")
     }
@@ -218,9 +234,9 @@ final class V4ListIntegrationTests {
         let listID = try await makeList()
         let accountObjectID = try #require(CredentialHelper.shared.v4AccountObjectID)
 
-        let lists = try await client.v4Lists.lists(
-            forAccount: accountObjectID, accessToken: token
-        )
+        let lists = try await eventually {
+            try await client.v4Lists.lists(forAccount: accountObjectID, accessToken: token)
+        } until: { page in page.results.contains { $0.id == listID } }
 
         let summary = try #require(lists.results.first { $0.id == listID })
         #expect(summary.name == Self.listName)
