@@ -62,6 +62,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `tvSeasons.details(forSeason:inTVSeries:)` no longer throws for a season in
+  which one guest star's person no longer resolves (Game of Thrones season 3, for
+  one). TMDb sends such a credit with no `id` or `name`, only an internal
+  `person_id`, and that single entry used to fail the whole season. An episode's
+  guest star or crew credit with no person `id` is now skipped, as TMDb's own
+  episode endpoints do; anything else malformed still throws.
+
 - **Breaking:** `TaggedImageMedia` gains a `tvSeries(TVSeriesListItem)` case, and
   tagged images attached to a whole TV series stop being thrown away. TMDb sets a
   tagged image's nested `media_type` to `"tv"` when the image belongs to a series

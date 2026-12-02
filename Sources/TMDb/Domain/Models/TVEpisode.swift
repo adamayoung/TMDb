@@ -99,6 +99,23 @@ public struct TVEpisode: Identifiable, Codable, Equatable, Hashable, Sendable {
     public let voteCount: Int?
 
     ///
+    /// How many credits were skipped while decoding, across ``crew`` and
+    /// ``guestStars``, because TMDb sent them with no person `id`.
+    ///
+    /// Decode telemetry, not data: it exists so tests can assert that credits are
+    /// missing for a known reason rather than a regression. It is zero for a
+    /// value built in code.
+    ///
+    private let droppedItems: DroppedItemCount
+
+    ///
+    /// How many credits were skipped while decoding, across crew and guest stars.
+    ///
+    package var droppedItemCount: Int {
+        droppedItems.value
+    }
+
+    ///
     /// Creates a TV episode object.
     ///
     /// - Parameters:
@@ -150,6 +167,7 @@ public struct TVEpisode: Identifiable, Codable, Equatable, Hashable, Sendable {
         self.guestStars = guestStars
         self.voteAverage = voteAverage
         self.voteCount = voteCount
+        self.droppedItems = .none
     }
 
 }
@@ -176,6 +194,10 @@ extension TVEpisode {
 
     /// Creates a new instance by decoding from the given decoder.
     ///
+    /// A crew or guest star credit that TMDb sends with no person `id` is skipped
+    /// rather than failing the whole episode, and counted internally for tests.
+    /// Every other decode failure throws.
+    ///
     /// This initializer throws an error if reading from the decoder fails, or
     /// if the data read is corrupted or otherwise invalid.
     ///
@@ -199,10 +221,17 @@ extension TVEpisode {
         self.showID = try container.decodeIfPresent(Int.self, forKey: .showID)
         self.productionCode = try container.decodeIfPresent(String.self, forKey: .productionCode)
         self.stillPath = try container.decodeIfPresent(URL.self, forKey: .stillPath)
-        self.crew = try container.decodeIfPresent([CrewMember].self, forKey: .crew)
-        self.guestStars = try container.decodeIfPresent([CastMember].self, forKey: .guestStars)
+        let crew = try container.decodeSkippingCreditsWithoutPersonIfPresent(
+            CrewMember.self, forKey: .crew
+        )
+        let guestStars = try container.decodeSkippingCreditsWithoutPersonIfPresent(
+            CastMember.self, forKey: .guestStars
+        )
+        self.crew = crew.elements
+        self.guestStars = guestStars.elements
         self.voteAverage = try container.decodeIfPresent(Double.self, forKey: .voteAverage)
         self.voteCount = try container.decodeIfPresent(Int.self, forKey: .voteCount)
+        self.droppedItems = DroppedItemCount(crew.dropped + guestStars.dropped)
     }
 
 }
