@@ -32,6 +32,9 @@ import Foundation
 ///
 /// - **Lazy fetching**: Pages are fetched only when needed, one at a time
 /// - **Automatic termination**: Stops when reaching the last page (based on `totalPages`) or an empty page
+/// - **Skipped rows**: A page left empty only because every row on it was skipped while decoding
+///   (an unmodelled media type) does not end the sequence while `totalPages` is known — iteration
+///   continues with the next page
 /// - **Cancellation support**: Throws ``TMDbError/cancelled`` at the next element
 ///   when the task is cancelled, buffered or not
 /// - **Error propagation**: Errors from the page fetcher propagate immediately and stop iteration
@@ -68,6 +71,7 @@ AsyncSequence, Sendable {
 
     private let pageFetcher: PageFetcher
     private let prefetchEnabled: Bool
+    private let deduplicatesByID: Bool
 
     ///
     /// Creates a new paged async sequence.
@@ -75,12 +79,22 @@ AsyncSequence, Sendable {
     /// - Parameter pageFetcher: A closure that fetches a single page of results.
     ///
     public init(pageFetcher: @escaping PageFetcher) {
-        self.init(pageFetcher: pageFetcher, prefetchEnabled: false)
+        self.init(pageFetcher: pageFetcher, prefetchEnabled: false, deduplicatesByID: false)
     }
 
-    private init(pageFetcher: @escaping PageFetcher, prefetchEnabled: Bool) {
+    /// Creates a sequence that can skip items whose `id` an earlier page already yielded.
+    ///
+    /// With `deduplicatingByID`, a page whose items were *all* yielded before ends the
+    /// sequence. That guards endpoints which ignore `page` and serve the same rows for
+    /// every page (e.g. `/person/{id}/tagged_images`, #488).
+    init(pageFetcher: @escaping PageFetcher, deduplicatingByID: Bool) {
+        self.init(pageFetcher: pageFetcher, prefetchEnabled: false, deduplicatesByID: deduplicatingByID)
+    }
+
+    private init(pageFetcher: @escaping PageFetcher, prefetchEnabled: Bool, deduplicatesByID: Bool) {
         self.pageFetcher = pageFetcher
         self.prefetchEnabled = prefetchEnabled
+        self.deduplicatesByID = deduplicatesByID
     }
 
     ///
@@ -99,7 +113,7 @@ AsyncSequence, Sendable {
     /// - Returns: A sequence that prefetches one page ahead while iterating.
     ///
     public func prefetchingNextPage() -> Self {
-        Self(pageFetcher: pageFetcher, prefetchEnabled: true)
+        Self(pageFetcher: pageFetcher, prefetchEnabled: true, deduplicatesByID: deduplicatesByID)
     }
 
     ///
@@ -108,7 +122,7 @@ AsyncSequence, Sendable {
     /// - Returns: An iterator for this sequence.
     ///
     public func makeAsyncIterator() -> Iterator {
-        Iterator(pageFetcher: pageFetcher, prefetchEnabled: prefetchEnabled)
+        Iterator(pageFetcher: pageFetcher, prefetchEnabled: prefetchEnabled, deduplicatesByID: deduplicatesByID)
     }
 
 }
@@ -130,10 +144,13 @@ public extension PagedAsyncSequence {
         private var finished = false
         private var prefetchTask: Task<PageableListResult<Element>, Error>?
         private var prefetchedPage: Int?
+        private let deduplicatesByID: Bool
+        private var seenIDs: Set<Element.ID> = []
 
-        init(pageFetcher: @escaping PageFetcher, prefetchEnabled: Bool) {
+        init(pageFetcher: @escaping PageFetcher, prefetchEnabled: Bool, deduplicatesByID: Bool) {
             self.pageFetcher = pageFetcher
             self.prefetchEnabled = prefetchEnabled
+            self.deduplicatesByID = deduplicatesByID
         }
 
         ///
@@ -167,30 +184,23 @@ public extension PagedAsyncSequence {
                 return buffer[bufferIndex]
             }
 
-            // Check if we've reached the last page
-            if let totalPages, currentPage >= totalPages {
+            guard var results = try await fetchNextNonEmptyPage() else {
                 finished = true
                 return nil
             }
 
-            // Fetch the next page (awaiting an in-flight prefetch when present)
-            let page = try await fetchNextPage()
-
-            // Update total pages if not yet set. A non-positive `totalPages`
-            // means the endpoint did not report a total, so leave the cap unset
-            // and continue fetching until an empty page.
-            if totalPages == nil, page.totalPages > 0 {
-                totalPages = page.totalPages
-            }
-
-            // Check if the page is empty
-            if page.results.isEmpty {
-                finished = true
-                return nil
+            // Drop items an earlier page already yielded. A page that adds nothing
+            // new means the endpoint is repeating itself, so end the sequence.
+            if deduplicatesByID {
+                results = results.filter { seenIDs.insert($0.id).inserted }
+                guard !results.isEmpty else {
+                    finished = true
+                    return nil
+                }
             }
 
             // Load the buffer with new items
-            buffer = page.results
+            buffer = results
             bufferIndex = 0
 
             // Return the first item from the buffer
@@ -199,6 +209,45 @@ public extension PagedAsyncSequence {
                 startPrefetchIfNeeded()
             }
             return buffer[bufferIndex]
+        }
+
+        /// Fetches pages until one has results, returning `nil` when the walk ends.
+        ///
+        /// A page whose every row was skipped while decoding (an unmodelled
+        /// `media_type`, counted in `droppedItemCount`) is *short*, not final, so
+        /// the walk continues past it — otherwise one such page silently discards
+        /// every later page (#505). It only continues while the endpoint reports
+        /// `totalPages`, which keeps the walk bounded; with no reported total an
+        /// all-dropped page still ends the sequence.
+        private mutating func fetchNextNonEmptyPage() async throws -> [Element]? {
+            while true {
+                guard !Task.isCancelled else {
+                    throw TMDbError.cancelled
+                }
+
+                if let totalPages, currentPage >= totalPages {
+                    return nil
+                }
+
+                // Awaits an in-flight prefetch when present.
+                let page = try await fetchNextPage()
+
+                // Update total pages if not yet set. A non-positive `totalPages`
+                // means the endpoint did not report a total, so leave the cap unset
+                // and continue fetching until an empty page.
+                if totalPages == nil, page.totalPages > 0 {
+                    totalPages = page.totalPages
+                }
+
+                if !page.results.isEmpty {
+                    return page.results
+                }
+
+                let isShortPage = page.droppedItemCount > 0 && totalPages != nil
+                guard isShortPage else {
+                    return nil
+                }
+            }
         }
 
         /// Fetches the next page, consuming an in-flight prefetch if one exists.

@@ -137,6 +137,27 @@ into "swallow anything".
   (`PagedAsyncSequence.swift:186-189`), truncating the walk rather than
   shortening it. That is tracked separately.
 
+## Amendment — a credit with no person (2026-12-02, #520)
+
+Limb 3 gains one narrow, counted exception. An episode's `guest_stars` or `crew`
+entry that has **no `id` key at all** is skipped by
+`decodeSkippingCreditsWithoutPersonIfPresent` and counted in a `package
+droppedItemCount` on `TVEpisode`, the sixth container to carry one.
+
+TMDb's season details endpoint can return a guest star whose person no longer
+resolves — no `id`, no `name`, only an internal `person_id` — and that one entry
+failed the whole season (Game of Thrones season 3). A sweep of 3,787 live seasons
+(551,316 guest stars, 225,192 crew credits) found exactly two such entries and no
+other required-field failure, and TMDb's own episode and credits endpoints omit
+the same credit. So skipping it reproduces what TMDb itself shows; it is not a
+guess about what the data means.
+
+It stays an exception rather than a softening of limb 3 because the test is
+**key absence**, not "failed to decode": a `null` or non-integer `id`, an entry
+with an `id` but missing another required field, and a non-object element all
+still throw. Making `CastMember.id`/`name` optional was the alternative; it is
+source-breaking for every caller to model an entry nobody can use.
+
 ## Alternatives considered
 
 - **A plain `Int` count** left in the synthesized `Equatable`. Tried, and
