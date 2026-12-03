@@ -79,6 +79,7 @@ public struct MediaList: Identifiable, Codable, Equatable, Hashable, Sendable {
     /// Decode telemetry, not data: it exists so tests can assert that a page is
     /// short for a known reason rather than a regression. It is zero for a list
     /// built in code.
+    /// It is not encoded, so it also resets to zero across an encode-decode round trip.
     ///
     private let droppedItems: DroppedItemCount
 

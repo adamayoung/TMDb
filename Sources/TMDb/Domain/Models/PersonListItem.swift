@@ -61,6 +61,7 @@ public struct PersonListItem: Identifiable, Codable, Equatable, Hashable, Sendab
     /// Decode telemetry, not data: it exists so tests can assert that entries are
     /// missing for a known reason rather than a regression. It is zero for a
     /// value built in code.
+    /// It is not encoded, so it also resets to zero across an encode-decode round trip.
     ///
     private let droppedItems: DroppedItemCount
 
