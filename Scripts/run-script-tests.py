@@ -39,8 +39,8 @@ TESTS = ROOT / "Scripts" / "tests"
 # enforcement a "remember to update this" comment ever really has.
 #
 # Currently: 38 in test_build_run_list.py + 13 in test_deliver_runfile.py
-# + 11 in test_deliver_selection_prose.py + 26 in test_workflow_gates.py.
-EXPECTED_MINIMUM = 88
+# + 11 in test_deliver_selection_prose.py + 30 in test_workflow_gates.py.
+EXPECTED_MINIMUM = 92
 
 
 def main() -> None:
