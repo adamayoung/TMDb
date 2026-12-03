@@ -72,6 +72,9 @@ token (the normal case — it is what you put in the keychain) to synthesise a
   ([ADR-0005](0005-authenticated-session-additive-overloads.md), and
   `knowledge/gotchas.md` § *Growing a public protocol additively*), so v4 work
   is split by protocol, never by adding methods to a shipped one.
+  *(Amended by [ADR-0030](0030-service-protocols-not-for-conformance.md): service
+  protocols are no longer for outside conformance, so a shipped service may gain
+  requirements in a minor.)*
 
 ### Resolved in the v4 list work (2026-08-07)
 

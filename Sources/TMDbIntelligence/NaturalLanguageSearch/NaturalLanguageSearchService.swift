@@ -21,6 +21,11 @@ import TMDb
 /// prompts (for example `"uplifting 90s sci-fi under 2 hours"`); elsewhere such
 /// prompts fall back to a plain multi-search.
 ///
+/// - Important: Conforming to this protocol outside `TMDbIntelligenceTesting` is not
+///   supported. New requirements may be added to it in a minor release,
+///   which would break a conformance of your own. To substitute this service
+///   in tests, use `MockNaturalLanguageSearchService` from `TMDbIntelligenceTesting`.
+///
 public protocol NaturalLanguageSearchService: Sendable {
 
     ///

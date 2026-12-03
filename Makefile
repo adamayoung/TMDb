@@ -38,7 +38,7 @@ format:
 	@swiftformat .
 
 .PHONY: lint
-lint: lint-witnesses lint-fixtures lint-curation lint-prose lint-readme-version lint-run-list
+lint: lint-witnesses lint-fixtures lint-curation lint-prose lint-readme-version lint-conformance lint-run-list
 	@swiftlint --strict .
 	@swiftformat --lint .
 
@@ -88,6 +88,16 @@ lint-prose:
 .PHONY: lint-readme-version
 lint-readme-version:
 	@python3 Scripts/check-readme-version.py
+
+# Service protocols are not for conformance outside TMDbTesting (ADR-0030), so
+# requirements can grow in minor releases. That carve-out is only legitimate
+# while every service says so in its DocC; this keeps the note on all 29 — and
+# off HTTPClient/ExternalLink, which are real extension points. Mirrored as the
+# `Service conformance check` step in .github/workflows/ci.yml — see the note
+# above lint-witnesses.
+.PHONY: lint-conformance
+lint-conformance:
+	@python3 Scripts/check-service-conformance.py
 
 # The run-list builder's own suite. /triage-issues Phase 8 publishes one line
 # that /deliver next parses and nothing else, so a wrong ORDER is as damaging as

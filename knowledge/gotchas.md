@@ -2055,6 +2055,11 @@ the public API with no `@testable`.
   external type that conforms to the protocol (they suddenly lack an
   implementation). To add API non-breakingly, declare it as a **protocol-extension
   default**, never a new requirement.
+  *Since [ADR-0030](decisions/0030-service-protocols-not-for-conformance.md)
+  (20.0.0) this no longer applies to the 29 **service** protocols, which are not
+  for outside conformance — a new endpoint may add a requirement in a minor, as
+  long as its `TMDbTesting` mock gains it too. It still applies to `HTTPClient`,
+  `ExternalLink` and the image-providing protocols.*
 - **Deprecating a method the package calls internally fails the build.** The build
   runs `--Werror`, so a `@available(*, deprecated)` method that the library's own
   code still calls (e.g. `AccountService+Pagination` calling the base account

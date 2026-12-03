@@ -96,6 +96,10 @@ one.
   helper sharing a label set (the synchronous paginating
   `allTrending(inTimeWindow:language:)`) stands in for a missing overload.
 
+> **2026-12-03:** [ADR-0030](0030-service-protocols-not-for-conformance.md)
+> withdrew support for third-party conformers. The guard stays; its job is now
+> protecting the `TMDbTesting` mocks, which are conformers themselves.
+
 Related: [ADR-0023](0023-python-strict-parser-for-fixture-hygiene.md) (the same
 independent-parser-in-`make lint`-and-CI shape),
 [ADR-0005](0005-authenticated-session-additive-overloads.md) (why these

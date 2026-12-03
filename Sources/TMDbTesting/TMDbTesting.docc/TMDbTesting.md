@@ -9,6 +9,10 @@ provides a spy + stub mock for every TMDb service protocol, plus real-data
 sample models, so you can test code that depends on TMDb without hitting the
 live API or hand-rolling protocol conformances.
 
+Prefer these mocks to a conformance of your own: conforming to a TMDb service
+protocol outside `TMDbTesting` is not supported, and new requirements may be
+added to the service protocols in a minor release.
+
 Add it as a dependency of your test target only:
 
 ```swift

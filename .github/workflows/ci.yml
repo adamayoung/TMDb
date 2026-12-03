@@ -176,6 +176,10 @@ jobs:
         if: needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch'
         run: python3 Scripts/check-prose-call-forms.py
 
+      - name: Service conformance check
+        if: needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch'
+        run: python3 Scripts/check-service-conformance.py
+
       # runner-safe: may run on ubuntu-latest when only `versioncheck` fired.
       # `check-readme-version.py` is stdlib-only Python 3 over README.md and
       # CHANGELOG.md — it needs no Xcode, so a version-only change has no reason
