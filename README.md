@@ -164,8 +164,13 @@ The package also vends a `TMDbTesting` library for use in **test targets**. It
 provides a spy + stub mock for every service protocol (each records its calls
 and returns an injectable result, defaulting to believable sample data) and
 `.sample` / `.samples` factories for every service return type — so you can test
-code that depends on TMDb without hitting the live API. Add it to your test
-target only:
+code that depends on TMDb without hitting the live API.
+
+Use these mocks rather than conforming to a service protocol yourself:
+conformance outside `TMDbTesting` is not supported, and new requirements may be
+added to the service protocols in minor releases.
+
+Add it to your test target only:
 
 ```swift
 .testTarget(

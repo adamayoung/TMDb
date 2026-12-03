@@ -131,7 +131,13 @@ Structural pattern for a new service:
    `authAPIClient`, `v4APIClient`) — but services are **not** registered there.
 4. Unit tests with JSON fixtures (`Tests/TMDbTests/Resources/`) **and** integration
    tests (`Tests/TMDbIntegrationTests/`).
+5. Give the protocol the DocC conformance note and add it to `SERVICES` in
+   `Scripts/check-service-conformance.py` (`make lint` fails until you do), and
+   add its `Mock<Name>Service` to `TMDbTesting`.
 
 Drive it test-first with `canon-tdd`; keep DocC + `README.md` in sync via
 `/document-swift`. A new method on an existing service follows the same testing
-and documentation rules.
+and documentation rules. Service protocols are not for outside conformance
+([ADR-0030](../../knowledge/decisions/0030-service-protocols-not-for-conformance.md)),
+so a new **requirement** on a shipped service is fine in a minor — but its
+`TMDbTesting` mock must gain it in the same change.

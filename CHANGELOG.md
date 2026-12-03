@@ -340,6 +340,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking (policy):** conforming to a TMDb **service protocol** outside the
+  package's own testing libraries is no longer supported. This covers the 28
+  services reached from `TMDbClient` (`MovieService`, `TVSeriesService`, …) and
+  `TMDbIntelligence`'s `NaturalLanguageSearchService`. From 20.0.0 on, new
+  requirements may be added to these protocols in a **minor** release, so a new
+  TMDb endpoint no longer has to wait for a major.
+
+  Nothing changes if you only *call* the services. If your own type conforms to
+  one — usually a hand-rolled test double — switch to the matching
+  `Mock<Name>Service` from `TMDbTesting` (or `MockNaturalLanguageSearchService`
+  from `TMDbIntelligenceTesting`), or expect a minor release to break it. Each
+  protocol's documentation now says so.
+
+  `HTTPClient` and `ExternalLink` are **not** affected: they remain supported
+  extension points (#427).
+
 - **Breaking:** the minimum Swift toolchain is now **6.1** (Xcode 16.3), raised
   from 6.0. `Package.swift` declares `// swift-tools-version:6.1`, so SwiftPM
   running an older toolchain will not resolve this version — rather than
