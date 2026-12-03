@@ -64,6 +64,10 @@ extension AuthenticateURLBuilder {
             return url
         }
 
+        // Defensive only: `urlPathSegmentEncoded` always yields a parseable segment, so
+        // this is effectively unreachable. `appendingPathComponent(_:)` re-encodes the
+        // `%` here, so a token taking this path is double-encoded, but it still cannot
+        // leak a separator.
         return baseURL
             .appendingPathComponent("authenticate")
             .appendingPathComponent(tokenSegment)
