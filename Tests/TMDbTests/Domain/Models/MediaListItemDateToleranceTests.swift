@@ -69,7 +69,7 @@ struct MediaListItemDateToleranceTests {
             Issue.record("Expected DecodingError.dataCorrupted but got \(decodingError)")
             return
         }
-        #expect(context.codingPath.last?.stringValue == "release_date")
+        #expect(context.codingPath.last?.stringValue == "releaseDate")
     }
 
     @Test("an unparseable first_air_date throws a data-corrupted error at its key", .tags(.decoding))
@@ -97,7 +97,7 @@ struct MediaListItemDateToleranceTests {
             Issue.record("Expected DecodingError.dataCorrupted but got \(decodingError)")
             return
         }
-        #expect(context.codingPath.last?.stringValue == "first_air_date")
+        #expect(context.codingPath.last?.stringValue == "firstAirDate")
     }
 
     /// The permissive half, and the half that actually constrains the parser
