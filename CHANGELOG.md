@@ -105,6 +105,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   guest star or crew credit with no person `id` is now skipped, as TMDb's own
   episode endpoints do; anything else malformed still throws (#520).
 
+- On Linux, TMDb no longer declares `URLSession` and `URL` `Sendable` on behalf
+  of every module in your binary. The package added its own `@unchecked
+  Sendable` conformances for both, which silenced the compiler's checks on
+  *your* code too, and would have become a duplicate-conformance error once the
+  toolchain declared them itself. swift-corelibs-foundation and swift-foundation
+  already make both types `Sendable` on Swift 6.1, the minimum this release
+  supports, so your code compiles exactly as before (#424).
+
 - A page that decodes to no results only because every row on it was skipped
   (an unmodelled `media_type`) no longer ends auto-pagination. `PagedAsyncSequence`
   carries on to the next page, and `PagedPagesAsyncSequence` yields the empty

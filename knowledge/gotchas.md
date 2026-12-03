@@ -2532,8 +2532,11 @@ GitHub concurrency cancel and `gh run cancel`, and needed a `force-cancel`.
 So `.timeLimit` is worth adding (it converts *slow* into *failed*, and it did
 localise the blast radius here), but do not describe it as protection against a
 lost continuation. The real backstops are a job-level `timeout-minutes`
-(absent on this repo's `build-test*` jobs — issue #435) and testing the
-primitive directly so the leak never ships.
+(set on every `ci.yml` job that runs the toolchain since #435, and pinned by
+`Scripts/tests/test_workflow_gates.py`) and testing the primitive directly so
+the leak never ships. Note a job timeout may still need a `force-cancel` if the
+hang wedges the runner, as above — it bounds the wait, it does not guarantee a
+clean stop.
 
 ### `withCheckedContinuation`'s body runs in the enclosing actor's isolation
 
@@ -2547,6 +2550,21 @@ mutations, and no `await` is needed (adding one is an
 this in the test-only `FetchGate`. What it does *not* buy you is protection from
 a **nonisolated** producer such as a cancellation handler — that still needs a
 lock.
+
+### Never add a retroactive `Sendable` conformance for a Foundation type on Linux
+
+*2026-12-03 (#424).* On the Swift 6.1 floor, swift-corelibs-foundation already
+declares `open class URLSession: NSObject, @unchecked Sendable` (and
+`URLSessionConfiguration` likewise), and swift-foundation's `URL` is `Sendable`.
+An `extension URLSession: @unchecked Sendable {}` in the package is therefore
+redundant at best; at worst it leaks program-wide into every module a Linux
+consumer links, and turns into a duplicate-conformance error under
+`-warnings-as-errors` when the toolchain changes. If a corelibs type ever *is*
+missing `Sendable`, scope the fix to the file that needs it
+(`@preconcurrency import FoundationNetworking`, or a private `@unchecked
+Sendable` box with its invariant documented, like `DataTaskBox`). To check what
+a corelibs type declares, read its source on the matching
+`swiftlang/swift-corelibs-foundation` `release/6.x` branch.
 
 ### Public enums are not implicitly `Sendable` — explicit conformance needed for `@Sendable` capture
 

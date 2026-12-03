@@ -226,6 +226,9 @@ jobs:
     name: Build and Test
     needs: changes
     if: always()
+    # Job-level backstop for a hung test (#435): ~3x this job's p95. See
+    # EXPECTED_JOB_TIMEOUTS in Scripts/tests/test_workflow_gates.py.
+    timeout-minutes: 35
     runs-on: >-
       ${{
         (needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch')
@@ -331,6 +334,9 @@ jobs:
     name: Build (${{ matrix.name }})
     needs: changes
     if: always()
+    # Job-level backstop for a hung test (#435): ~3x this job's p95. See
+    # EXPECTED_JOB_TIMEOUTS in Scripts/tests/test_workflow_gates.py.
+    timeout-minutes: 15
     runs-on: >-
       ${{
         (needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch')
@@ -382,6 +388,9 @@ jobs:
     name: Build and Test (Linux)
     needs: changes
     if: always()
+    # Job-level backstop for a hung test (#435): ~3x this job's p95. See
+    # EXPECTED_JOB_TIMEOUTS in Scripts/tests/test_workflow_gates.py.
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     container: swift:6.1-jammy
     steps:
@@ -418,6 +427,9 @@ jobs:
     name: Test (${{ matrix.timezone }})
     needs: changes
     if: always()
+    # Job-level backstop for a hung test (#435): ~3x this job's p95. See
+    # EXPECTED_JOB_TIMEOUTS in Scripts/tests/test_workflow_gates.py.
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     container: swift:6.1-jammy
     strategy:

@@ -9,10 +9,6 @@ import Foundation
 
 #if canImport(FoundationNetworking)
     import FoundationNetworking
-
-    extension URLSession: @unchecked Sendable {}
-
-    extension URL: @unchecked Sendable {}
 #endif
 
 final class TMDbFactory {

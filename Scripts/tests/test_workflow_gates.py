@@ -870,5 +870,93 @@ class StepScannerTests(unittest.TestCase):
         self.assertIn("H(", evaluate("${{ hashFiles('nope', 'Package.swift') }}", tracked))
 
 
+TOOLCHAIN_COMMAND = re.compile(r"\b(?:swift\s+(?:build|test)|xcodebuild)\b")
+
+# The exact job-level timeouts, in minutes (issue #435). Each is roughly 3x the
+# p95 of that job's successful runs over the 40 most recent green CI runs
+# (2026-12-03): build-test ~11 min, build-test-linux ~5 min, the two timezone
+# jobs ~4 min, the platform builds ~2.5 min. Without one, a test parked on a
+# never-resumed continuation holds the job for GitHub's 6-hour default — and
+# `.timeLimit` cannot rescue that case (see knowledge/gotchas.md).
+EXPECTED_JOB_TIMEOUTS = {
+    "build-test": 35,
+    "build-platforms": 15,
+    "build-test-linux": 15,
+    "unit-test-timezones": 15,
+}
+
+
+def job_bodies() -> dict[str, list[str]]:
+    """`{job: [non-comment lines]}` for ci.yml, split at the 2-space job keys."""
+    bodies: dict[str, list[str]] = {}
+    job = None
+    in_jobs = False
+    for line in ci_lines():
+        stripped = line.strip()
+        if _indent(line) == 0 and stripped:
+            in_jobs = stripped == "jobs:"
+            job = None
+            continue
+        if not in_jobs or not stripped:
+            continue
+        if _indent(line) == 2 and stripped.endswith(":") and not stripped.startswith("#"):
+            job = stripped[:-1]
+            bodies[job] = []
+            continue
+        if job is not None and not stripped.startswith("#"):
+            bodies[job].append(line)
+    return bodies
+
+
+def job_timeouts() -> dict[str, int]:
+    """`{job: minutes}` for every ci.yml job declaring a job-level `timeout-minutes`."""
+    timeouts: dict[str, int] = {}
+    for job, lines in job_bodies().items():
+        for line in lines:
+            match = re.match(r"^timeout-minutes:\s*(\d+)\s*$", line.strip())
+            if _indent(line) == 4 and match:
+                timeouts[job] = int(match.group(1))
+    return timeouts
+
+
+class JobTimeoutTests(unittest.TestCase):
+    """A hung test must fail the job in minutes, not burn the 6-hour default (#435)."""
+
+    def setUp(self):
+        self.bodies = job_bodies()
+        self.timeouts = job_timeouts()
+
+    def test_job_scanner_finds_every_ci_job(self):
+        # Floor: a scanner that stops at the first job would make the tests below
+        # vacuous.
+        self.assertGreaterEqual(len(self.bodies), 8)
+        self.assertIn("ci", self.bodies)
+
+    def test_job_timeouts_match_their_declared_inventory(self):
+        self.assertEqual(self.timeouts, EXPECTED_JOB_TIMEOUTS)
+
+    def test_every_job_running_the_toolchain_has_a_timeout(self):
+        toolchain_jobs = {
+            job
+            for job, lines in self.bodies.items()
+            if any(TOOLCHAIN_COMMAND.search(line) for line in lines)
+        }
+        self.assertEqual(
+            toolchain_jobs,
+            set(EXPECTED_JOB_TIMEOUTS),
+            "floor: the jobs that run `swift build`/`swift test`/`xcodebuild` changed — "
+            "give any new one a `timeout-minutes` and add it to EXPECTED_JOB_TIMEOUTS",
+        )
+        for job in toolchain_jobs:
+            with self.subTest(job=job):
+                self.assertIn(job, self.timeouts, f"{job} runs the toolchain with no timeout-minutes")
+
+    def test_no_timeout_is_as_long_as_the_six_hour_default(self):
+        for job, minutes in self.timeouts.items():
+            with self.subTest(job=job):
+                self.assertGreater(minutes, 0)
+                self.assertLessEqual(minutes, 60)
+
+
 if __name__ == "__main__":
     unittest.main()
