@@ -13,7 +13,7 @@ public extension Timezone {
     /// A sample `Timezone` for use in previews and tests.
     static var sample: Timezone {
         Timezone(
-            iso31661: "US",
+            countryCode: "US",
             zones: ["America/New_York", "America/Los_Angeles"]
         )
     }
@@ -26,11 +26,11 @@ public extension [Timezone] {
     static var samples: [Timezone] {
         [
             Timezone(
-                iso31661: "US",
+                countryCode: "US",
                 zones: ["America/New_York", "America/Los_Angeles"]
             ),
             Timezone(
-                iso31661: "GB",
+                countryCode: "GB",
                 zones: ["Europe/London"]
             )
         ]

@@ -34,7 +34,7 @@ package extension TVSeries {
         productionCompanies: [ProductionCompany]? = nil,
         productionCountries: [ProductionCountry]? = nil,
         spokenLanguages: [SpokenLanguage]? = nil,
-        status: String? = nil,
+        status: TVSeriesStatus? = nil,
         type: String? = nil,
         popularity: Double? = nil,
         voteAverage: Double? = nil,

@@ -18,7 +18,7 @@ public extension MediaList {
             description: "The idea behind this list is to collect the live action "
                 + "comic book movies from within the Marvel franchise.",
             createdBy: "Travis Bell",
-            iso6391: "en",
+            languageCode: "en",
             itemCount: 68,
             favoriteCount: 0,
             posterPath: URL(string: "/coJVIUEOToAEGViuhclM7pXC75R.jpg"),

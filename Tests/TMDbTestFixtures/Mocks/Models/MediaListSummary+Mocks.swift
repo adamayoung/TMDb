@@ -16,8 +16,8 @@ package extension MediaListSummary {
         description: String? = "Test Description",
         itemCount: Int = 10,
         favoriteCount: Int = 5,
-        iso6391: String? = "en",
-        iso31661: String? = "US",
+        languageCode: String? = "en",
+        countryCode: String? = "US",
         listType: String? = "movie",
         posterPath: URL? = URL(string: "/poster.jpg")
     ) -> MediaListSummary {
@@ -27,8 +27,8 @@ package extension MediaListSummary {
             description: description,
             itemCount: itemCount,
             favoriteCount: favoriteCount,
-            iso6391: iso6391,
-            iso31661: iso31661,
+            languageCode: languageCode,
+            countryCode: countryCode,
             listType: listType,
             posterPath: posterPath
         )

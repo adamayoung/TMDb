@@ -10,6 +10,9 @@ import Foundation
 ///
 /// A model representing a movie release type.
 ///
+/// Read from a movie's release dates, and used to filter
+/// ``DiscoverService/movies(filter:sortedBy:page:language:)`` by release type.
+///
 public enum ReleaseType: Int, Codable, Equatable, Hashable, Sendable {
 
     ///
@@ -44,6 +47,15 @@ public enum ReleaseType: Int, Codable, Equatable, Hashable, Sendable {
 
     ///
     /// Unknown.
+    ///
+    /// Used when TMDb returns a release type this library does not yet model,
+    /// so decoding release dates does not fail on an unrecognised entry.
+    ///
+    /// This value is **decode-only**. A ``DiscoverMovieFilter`` whose
+    /// ``DiscoverMovieFilter/releaseTypes`` contains it makes
+    /// ``DiscoverService/movies(filter:sortedBy:page:language:)`` throw
+    /// ``TMDbError/badRequest(_:)`` rather than sending a release type TMDb does
+    /// not define.
     ///
     case unknown
 

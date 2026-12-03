@@ -119,6 +119,15 @@ struct DiscoverIntegrationTests {
         #expect(!movieList.results.isEmpty)
     }
 
+    @Test("movies with release types")
+    func moviesWithReleaseTypes() async throws {
+        let filter = DiscoverMovieFilter(releaseTypes: [.limited, .theatrical])
+
+        let movieList = try await discoverService.movies(filter: filter)
+
+        #expect(!movieList.results.isEmpty)
+    }
+
     @Test("TV series")
     func tvSeries() async throws {
         let tvSeriesList = try await discoverService.tvSeries()
@@ -135,6 +144,21 @@ struct DiscoverIntegrationTests {
         )
 
         #expect(!tvSeriesList.results.isEmpty)
+    }
+
+    /// `with_status` takes the numeric codes `0`–`5` while `/tv/{id}` spells
+    /// the same statuses out as strings; one ended series is fetched back to
+    /// check the two encodings line up.
+    @Test("TV series with status")
+    func tvSeriesWithStatus() async throws {
+        let filter = DiscoverTVSeriesFilter(withStatus: [.ended])
+
+        let tvSeriesList = try await discoverService.tvSeries(filter: filter)
+
+        let first = try #require(tvSeriesList.results.first)
+        let tvSeries = try await CredentialHelper.shared.makeClient().tvSeries
+            .details(forTVSeries: first.id)
+        #expect(tvSeries.status == .ended)
     }
 
     @Test("TV series including null first air dates")

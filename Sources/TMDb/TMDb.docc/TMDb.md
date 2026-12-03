@@ -235,7 +235,7 @@ Watch providers provided by [JustWatch](https://www.justwatch.com).
 - ``TVSeriesSort``
 - ``DiscoverTVSeriesFilter``
 - ``DiscoverFilterJoin``
-- ``MovieReleaseType``
+- ``ReleaseType``
 - ``TVSeriesStatus``
 - ``TVSeriesType``
 

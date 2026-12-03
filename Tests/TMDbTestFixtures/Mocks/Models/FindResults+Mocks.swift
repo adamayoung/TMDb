@@ -11,39 +11,27 @@ import TMDb
 package extension FindResults {
 
     static func mock(
-        movieResults: [Movie] = [],
-        personResults: [Person] = [],
-        tvResults: [TVSeries] = [],
-        tvSeasonResults: [TVSeason] = [],
-        tvEpisodeResults: [TVEpisode] = []
+        movies: [MovieListItem] = [],
+        tvSeries: [TVSeriesListItem] = [],
+        people: [PersonListItem] = [],
+        tvSeasons: [TVSeason] = [],
+        tvEpisodes: [TVEpisode] = []
     ) -> FindResults {
         FindResults(
-            movieResults: movieResults,
-            personResults: personResults,
-            tvResults: tvResults,
-            tvSeasonResults: tvSeasonResults,
-            tvEpisodeResults: tvEpisodeResults
+            movies: movies,
+            tvSeries: tvSeries,
+            people: people,
+            tvSeasons: tvSeasons,
+            tvEpisodes: tvEpisodes
         )
     }
 
     static var movieResult: FindResults {
-        FindResults(
-            movieResults: [.mock()],
-            personResults: [],
-            tvResults: [],
-            tvSeasonResults: [],
-            tvEpisodeResults: []
-        )
+        FindResults(movies: [.mock()])
     }
 
     static var tvSeriesResult: FindResults {
-        FindResults(
-            movieResults: [],
-            personResults: [],
-            tvResults: [.mock()],
-            tvSeasonResults: [],
-            tvEpisodeResults: []
-        )
+        FindResults(tvSeries: [.mock()])
     }
 
 }

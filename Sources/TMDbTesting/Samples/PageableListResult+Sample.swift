@@ -99,8 +99,8 @@ public extension PageableListResult where Result == MediaListSummary {
                     description: "Every film in the Marvel Cinematic Universe, in release order.",
                     itemCount: 35,
                     favoriteCount: 0,
-                    iso6391: "en",
-                    iso31661: "US",
+                    languageCode: "en",
+                    countryCode: "US",
                     listType: "movie",
                     posterPath: URL(string: "/yFSIUVTCvgYrpalUktulvk3Gi5Y.jpg")
                 )

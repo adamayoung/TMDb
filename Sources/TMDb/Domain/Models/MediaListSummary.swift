@@ -40,14 +40,14 @@ public struct MediaListSummary: Identifiable, Codable, Equatable, Hashable, Send
     public let favoriteCount: Int
 
     ///
-    /// ISO 639-1 language code.
+    /// ISO 639-1 language code of the list.
     ///
-    public let iso6391: String?
+    public let languageCode: String?
 
     ///
-    /// ISO 3166-1 country code.
+    /// ISO 3166-1 country code of the list.
     ///
-    public let iso31661: String?
+    public let countryCode: String?
 
     ///
     /// List type (e.g., "movie", "tv").
@@ -70,8 +70,8 @@ public struct MediaListSummary: Identifiable, Codable, Equatable, Hashable, Send
     ///    - description: List description.
     ///    - itemCount: Number of items in the list.
     ///    - favoriteCount: Number of users who have favorited this list.
-    ///    - iso6391: ISO 639-1 language code.
-    ///    - iso31661: ISO 3166-1 country code.
+    ///    - languageCode: ISO 639-1 language code of the list.
+    ///    - countryCode: ISO 3166-1 country code of the list.
     ///    - listType: List type (e.g., "movie", "tv"). Only present in movie lists responses.
     ///    - posterPath: Poster path for the list.
     ///
@@ -81,8 +81,8 @@ public struct MediaListSummary: Identifiable, Codable, Equatable, Hashable, Send
         description: String? = nil,
         itemCount: Int,
         favoriteCount: Int,
-        iso6391: String? = nil,
-        iso31661: String? = nil,
+        languageCode: String? = nil,
+        countryCode: String? = nil,
         listType: String? = nil,
         posterPath: URL? = nil
     ) {
@@ -91,10 +91,28 @@ public struct MediaListSummary: Identifiable, Codable, Equatable, Hashable, Send
         self.description = description
         self.itemCount = itemCount
         self.favoriteCount = favoriteCount
-        self.iso6391 = iso6391
-        self.iso31661 = iso31661
+        self.languageCode = languageCode
+        self.countryCode = countryCode
         self.listType = listType
         self.posterPath = posterPath
+    }
+
+}
+
+extension MediaListSummary {
+
+    /// `.convertFromSnakeCase` hands the decoder the camelCased key, so these raw
+    /// values must be spelled that way — `iso6391`, not `iso_639_1`.
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case description
+        case itemCount
+        case favoriteCount
+        case languageCode = "iso6391"
+        case countryCode = "iso31661"
+        case listType
+        case posterPath
     }
 
 }

@@ -33,7 +33,7 @@ struct ListIntegrationTests {
         #expect(list.name == "The Marvel Universe")
         #expect(list.description != nil)
         #expect(list.createdBy == "Travis Bell")
-        #expect(list.iso6391 == "en")
+        #expect(list.languageCode == "en")
         #expect(list.itemCount > 0)
     }
 
@@ -87,7 +87,7 @@ struct ListIntegrationTests {
 
         let status = try await listService.itemStatus(forMedia: movieID, inList: listID)
 
-        #expect(status.id == String(listID))
+        #expect(status.id == listID)
         #expect(status.isPresent == false || status.isPresent == true)
     }
 
