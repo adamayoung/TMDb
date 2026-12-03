@@ -2506,8 +2506,11 @@ GitHub concurrency cancel and `gh run cancel`, and needed a `force-cancel`.
 So `.timeLimit` is worth adding (it converts *slow* into *failed*, and it did
 localise the blast radius here), but do not describe it as protection against a
 lost continuation. The real backstops are a job-level `timeout-minutes`
-(absent on this repo's `build-test*` jobs — issue #435) and testing the
-primitive directly so the leak never ships.
+(set on every `ci.yml` job that runs the toolchain since #435, and pinned by
+`Scripts/tests/test_workflow_gates.py`) and testing the primitive directly so
+the leak never ships. Note a job timeout may still need a `force-cancel` if the
+hang wedges the runner, as above — it bounds the wait, it does not guarantee a
+clean stop.
 
 ### `withCheckedContinuation`'s body runs in the enclosing actor's isolation
 
