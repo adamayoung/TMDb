@@ -9,33 +9,155 @@ import Foundation
 @testable import TMDb
 @testable import TMDbIntelligence
 
+///
+/// A `NaturalLanguageSearchDataSource` double with configurable results and
+/// captured inputs.
+///
+/// State is `NSLock`-guarded, so one instance is safe to drive from the
+/// executor's concurrent fan-out.
+///
 final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource, @unchecked Sendable {
 
-    // Configurable return values.
-    var movieGenresResult: [Genre] = []
-    var tvSeriesGenresResult: [Genre] = []
-    var discoverMoviesResult: [MovieListItem] = []
-    var discoverTVSeriesResult: [TVSeriesListItem] = []
-    var searchMoviesResult: [MovieListItem] = []
-    var searchTVSeriesResult: [TVSeriesListItem] = []
-    var searchPeopleResult: [PersonListItem] = []
-    var searchCompaniesResult: [ProductionCompany] = []
-    var searchAllResult: (movies: [MovieListItem], tvSeries: [TVSeriesListItem], people: [PersonListItem]) = (
-        [],
-        [],
-        []
-    )
-    var recommendedMoviesResult: [MovieListItem] = []
-    var recommendedTVSeriesResult: [TVSeriesListItem] = []
-    var movieCreditsResult = ShowCredits(id: 0, cast: [], crew: [])
-    var tvSeriesCreditsResult = ShowCredits(id: 0, cast: [], crew: [])
-    var curatedMoviesResult: [MovieListItem] = []
-    var curatedTVSeriesResult: [TVSeriesListItem] = []
-    var trendingPeopleResult: [PersonListItem] = []
+    typealias SearchAllResult = (movies: [MovieListItem], tvSeries: [TVSeriesListItem], people: [PersonListItem])
+
+    private let lock = NSLock()
+    private var storage = Storage()
+
+    private struct Storage {
+        var movieGenresResult: [Genre] = []
+        var tvSeriesGenresResult: [Genre] = []
+        var discoverMoviesResult: [MovieListItem] = []
+        var discoverTVSeriesResult: [TVSeriesListItem] = []
+        var searchMoviesResult: [MovieListItem] = []
+        var searchTVSeriesResult: [TVSeriesListItem] = []
+        var searchPeopleResult: [PersonListItem] = []
+        var searchCompaniesResult: [ProductionCompany] = []
+        var searchAllResult: SearchAllResult = ([], [], [])
+        var recommendedMoviesResult: [MovieListItem] = []
+        var recommendedTVSeriesResult: [TVSeriesListItem] = []
+        var movieCreditsResult = ShowCredits(id: 0, cast: [], crew: [])
+        var tvSeriesCreditsResult = ShowCredits(id: 0, cast: [], crew: [])
+        var curatedMoviesResult: [MovieListItem] = []
+        var curatedTVSeriesResult: [TVSeriesListItem] = []
+        var trendingPeopleResult: [PersonListItem] = []
+        var personTVCreditsResult: [TVSeriesListItem] = []
+        var curatedMoviesError: (any Error)?
+        var searchAllError: (any Error)?
+        var discoverMoviesHandler: (@Sendable (DiscoverMovieFilter) -> [MovieListItem])?
+        var lastMovieFilter: DiscoverMovieFilter?
+        var lastTVFilter: DiscoverTVSeriesFilter?
+        var lastCuratedMovieKind: SearchPlan.ListKind?
+        var lastCuratedTVKind: SearchPlan.ListKind?
+        var searchPeopleQueries: [String] = []
+        var searchCompaniesQueries: [String] = []
+        var searchAllQueries: [String] = []
+        var discoverMoviesCallCount = 0
+        var personTVCreditsIDs: [Person.ID] = []
+    }
+
+    private func withLock<R>(_ body: (inout Storage) -> R) -> R {
+        lock.lock()
+        defer { lock.unlock() }
+        return body(&storage)
+    }
+
+}
+
+// MARK: - Configurable return values
+
+extension MockNaturalLanguageSearchDataSource {
+
+    var movieGenresResult: [Genre] {
+        get { withLock { $0.movieGenresResult } }
+        set { withLock { $0.movieGenresResult = newValue } }
+    }
+
+    var tvSeriesGenresResult: [Genre] {
+        get { withLock { $0.tvSeriesGenresResult } }
+        set { withLock { $0.tvSeriesGenresResult = newValue } }
+    }
+
+    var discoverMoviesResult: [MovieListItem] {
+        get { withLock { $0.discoverMoviesResult } }
+        set { withLock { $0.discoverMoviesResult = newValue } }
+    }
+
+    var discoverTVSeriesResult: [TVSeriesListItem] {
+        get { withLock { $0.discoverTVSeriesResult } }
+        set { withLock { $0.discoverTVSeriesResult = newValue } }
+    }
+
+    var searchMoviesResult: [MovieListItem] {
+        get { withLock { $0.searchMoviesResult } }
+        set { withLock { $0.searchMoviesResult = newValue } }
+    }
+
+    var searchTVSeriesResult: [TVSeriesListItem] {
+        get { withLock { $0.searchTVSeriesResult } }
+        set { withLock { $0.searchTVSeriesResult = newValue } }
+    }
+
+    var searchPeopleResult: [PersonListItem] {
+        get { withLock { $0.searchPeopleResult } }
+        set { withLock { $0.searchPeopleResult = newValue } }
+    }
+
+    var searchCompaniesResult: [ProductionCompany] {
+        get { withLock { $0.searchCompaniesResult } }
+        set { withLock { $0.searchCompaniesResult = newValue } }
+    }
+
+    var searchAllResult: SearchAllResult {
+        get { withLock { $0.searchAllResult } }
+        set { withLock { $0.searchAllResult = newValue } }
+    }
+
+    var recommendedMoviesResult: [MovieListItem] {
+        get { withLock { $0.recommendedMoviesResult } }
+        set { withLock { $0.recommendedMoviesResult = newValue } }
+    }
+
+    var recommendedTVSeriesResult: [TVSeriesListItem] {
+        get { withLock { $0.recommendedTVSeriesResult } }
+        set { withLock { $0.recommendedTVSeriesResult = newValue } }
+    }
+
+    var movieCreditsResult: ShowCredits {
+        get { withLock { $0.movieCreditsResult } }
+        set { withLock { $0.movieCreditsResult = newValue } }
+    }
+
+    var tvSeriesCreditsResult: ShowCredits {
+        get { withLock { $0.tvSeriesCreditsResult } }
+        set { withLock { $0.tvSeriesCreditsResult = newValue } }
+    }
+
+    var curatedMoviesResult: [MovieListItem] {
+        get { withLock { $0.curatedMoviesResult } }
+        set { withLock { $0.curatedMoviesResult = newValue } }
+    }
+
+    var curatedTVSeriesResult: [TVSeriesListItem] {
+        get { withLock { $0.curatedTVSeriesResult } }
+        set { withLock { $0.curatedTVSeriesResult = newValue } }
+    }
+
+    var trendingPeopleResult: [PersonListItem] {
+        get { withLock { $0.trendingPeopleResult } }
+        set { withLock { $0.trendingPeopleResult = newValue } }
+    }
+
+    var personTVCreditsResult: [TVSeriesListItem] {
+        get { withLock { $0.personTVCreditsResult } }
+        set { withLock { $0.personTVCreditsResult = newValue } }
+    }
 
     /// Thrown from `curatedMovies(_:)`, for exercising failures raised by plan
     /// *execution* rather than by planning.
-    var curatedMoviesError: (any Error)?
+    var curatedMoviesError: (any Error)? {
+        get { withLock { $0.curatedMoviesError } }
+        set { withLock { $0.curatedMoviesError = newValue } }
+    }
 
     /// Thrown from `searchAll(query:)`, for exercising failures raised by the
     /// literal-search fallback.
@@ -43,16 +165,65 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
     /// One mock instance backs both the executor and the fallback, so this also
     /// fires on the `find` execution path — distinguish the two by whether
     /// `MockSearchPlanGenerator.planError` is set.
-    var searchAllError: (any Error)?
+    var searchAllError: (any Error)? {
+        get { withLock { $0.searchAllError } }
+        set { withLock { $0.searchAllError = newValue } }
+    }
 
-    // Captured inputs.
-    private(set) var lastMovieFilter: DiscoverMovieFilter?
-    private(set) var lastTVFilter: DiscoverTVSeriesFilter?
-    private(set) var lastCuratedMovieKind: SearchPlan.ListKind?
-    private(set) var lastCuratedTVKind: SearchPlan.ListKind?
-    private(set) var searchPeopleQueries: [String] = []
-    private(set) var searchCompaniesQueries: [String] = []
-    private(set) var searchAllQueries: [String] = []
+    /// When set, supplies `discoverMovies` results per filter instead of
+    /// `discoverMoviesResult`.
+    var discoverMoviesHandler: (@Sendable (DiscoverMovieFilter) -> [MovieListItem])? {
+        get { withLock { $0.discoverMoviesHandler } }
+        set { withLock { $0.discoverMoviesHandler = newValue } }
+    }
+
+}
+
+// MARK: - Captured inputs
+
+extension MockNaturalLanguageSearchDataSource {
+
+    var lastMovieFilter: DiscoverMovieFilter? {
+        withLock { $0.lastMovieFilter }
+    }
+
+    var lastTVFilter: DiscoverTVSeriesFilter? {
+        withLock { $0.lastTVFilter }
+    }
+
+    var lastCuratedMovieKind: SearchPlan.ListKind? {
+        withLock { $0.lastCuratedMovieKind }
+    }
+
+    var lastCuratedTVKind: SearchPlan.ListKind? {
+        withLock { $0.lastCuratedTVKind }
+    }
+
+    var searchPeopleQueries: [String] {
+        withLock { $0.searchPeopleQueries }
+    }
+
+    var searchCompaniesQueries: [String] {
+        withLock { $0.searchCompaniesQueries }
+    }
+
+    var searchAllQueries: [String] {
+        withLock { $0.searchAllQueries }
+    }
+
+    var discoverMoviesCallCount: Int {
+        withLock { $0.discoverMoviesCallCount }
+    }
+
+    var personTVCreditsIDs: [Person.ID] {
+        withLock { $0.personTVCreditsIDs }
+    }
+
+}
+
+// MARK: - NaturalLanguageSearchDataSource
+
+extension MockNaturalLanguageSearchDataSource {
 
     func movieGenres() async throws -> [Genre] {
         movieGenresResult
@@ -62,21 +233,24 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
         tvSeriesGenresResult
     }
 
-    var discoverMoviesHandler: ((DiscoverMovieFilter) -> [MovieListItem])?
-    private(set) var discoverMoviesCallCount = 0
-
     func discoverMovies(filter: DiscoverMovieFilter, sortedBy: MovieSort?) async throws -> [MovieListItem] {
-        lastMovieFilter = filter
-        discoverMoviesCallCount += 1
-        return discoverMoviesHandler?(filter) ?? discoverMoviesResult
+        let (handler, result) = withLock { storage in
+            storage.lastMovieFilter = filter
+            storage.discoverMoviesCallCount += 1
+            return (storage.discoverMoviesHandler, storage.discoverMoviesResult)
+        }
+
+        return handler?(filter) ?? result
     }
 
     func discoverTVSeries(
         filter: DiscoverTVSeriesFilter,
         sortedBy: TVSeriesSort?
     ) async throws -> [TVSeriesListItem] {
-        lastTVFilter = filter
-        return discoverTVSeriesResult
+        withLock { storage in
+            storage.lastTVFilter = filter
+            return storage.discoverTVSeriesResult
+        }
     }
 
     func searchMovies(query: String) async throws -> [MovieListItem] {
@@ -88,25 +262,31 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
     }
 
     func searchPeople(query: String) async throws -> [PersonListItem] {
-        searchPeopleQueries.append(query)
-        return searchPeopleResult
+        withLock { storage in
+            storage.searchPeopleQueries.append(query)
+            return storage.searchPeopleResult
+        }
     }
 
     func searchCompanies(query: String) async throws -> [ProductionCompany] {
-        searchCompaniesQueries.append(query)
-        return searchCompaniesResult
+        withLock { storage in
+            storage.searchCompaniesQueries.append(query)
+            return storage.searchCompaniesResult
+        }
     }
 
-    func searchAll(
-        query: String
-    ) async throws -> (movies: [MovieListItem], tvSeries: [TVSeriesListItem], people: [PersonListItem]) {
+    func searchAll(query: String) async throws -> SearchAllResult {
         // Recorded before throwing, so a test can prove the fallback was
         // attempted and then failed.
-        searchAllQueries.append(query)
-        if let searchAllError {
-            throw searchAllError
+        let (error, result) = withLock { storage in
+            storage.searchAllQueries.append(query)
+            return (storage.searchAllError, storage.searchAllResult)
         }
-        return searchAllResult
+
+        if let error {
+            throw error
+        }
+        return result
     }
 
     func recommendedMovies(forMovie id: Movie.ID) async throws -> [MovieListItem] {
@@ -117,12 +297,11 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
         recommendedTVSeriesResult
     }
 
-    var personTVCreditsResult: [TVSeriesListItem] = []
-    private(set) var personTVCreditsIDs: [Person.ID] = []
-
     func tvSeriesCredits(forPerson id: Person.ID) async throws -> [TVSeriesListItem] {
-        personTVCreditsIDs.append(id)
-        return personTVCreditsResult
+        withLock { storage in
+            storage.personTVCreditsIDs.append(id)
+            return storage.personTVCreditsResult
+        }
     }
 
     func movieCredits(forMovie id: Movie.ID) async throws -> ShowCredits {
@@ -134,16 +313,22 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
     }
 
     func curatedMovies(_ kind: SearchPlan.ListKind) async throws -> [MovieListItem] {
-        lastCuratedMovieKind = kind
-        if let curatedMoviesError {
-            throw curatedMoviesError
+        let (error, result) = withLock { storage in
+            storage.lastCuratedMovieKind = kind
+            return (storage.curatedMoviesError, storage.curatedMoviesResult)
         }
-        return curatedMoviesResult
+
+        if let error {
+            throw error
+        }
+        return result
     }
 
     func curatedTVSeries(_ kind: SearchPlan.ListKind) async throws -> [TVSeriesListItem] {
-        lastCuratedTVKind = kind
-        return curatedTVSeriesResult
+        withLock { storage in
+            storage.lastCuratedTVKind = kind
+            return storage.curatedTVSeriesResult
+        }
     }
 
     func trendingPeople() async throws -> [PersonListItem] {

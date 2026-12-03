@@ -10,7 +10,7 @@ import Foundation
 /// Records the pages a paginated sequence fetches, in order, for prefetch tests.
 ///
 /// An actor so concurrent fetches (the current page plus an in-flight prefetch)
-/// record without a data race — unlike `MockAPIClient`, which is unsynchronised.
+/// record without a data race.
 actor PageFetchRecorder {
 
     private(set) var startedPages: [Int] = []

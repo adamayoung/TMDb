@@ -10,18 +10,37 @@ import Foundation
 
 final class AuthenticateURLMockBuilder: AuthenticateURLBuilding, @unchecked Sendable {
 
-    var authenticateURLResult: URL
-    private(set) var lastRequestToken: String?
-    private(set) var lastRedirectURL: URL?
+    private let lock = NSLock()
+    private var storage: Storage
+
+    private struct Storage {
+        var authenticateURLResult: URL
+        var lastRequestToken: String?
+        var lastRedirectURL: URL?
+    }
+
+    var authenticateURLResult: URL {
+        get { withLock { $0.authenticateURLResult } }
+        set { withLock { $0.authenticateURLResult = newValue } }
+    }
+
+    var lastRequestToken: String? {
+        withLock { $0.lastRequestToken }
+    }
+
+    var lastRedirectURL: URL? {
+        withLock { $0.lastRedirectURL }
+    }
 
     init() {
-        self.authenticateURLResult = {
+        let authenticateURLResult: URL = {
             guard let url = URL(string: "https://some.domain.com/authenticate") else {
                 fatalError()
             }
 
             return url
         }()
+        self.storage = Storage(authenticateURLResult: authenticateURLResult)
     }
 
     func authenticateURL(with requestToken: String) -> URL {
@@ -29,10 +48,18 @@ final class AuthenticateURLMockBuilder: AuthenticateURLBuilding, @unchecked Send
     }
 
     func authenticateURL(with requestToken: String, redirectURL: URL?) -> URL {
-        lastRequestToken = requestToken
-        lastRedirectURL = redirectURL
+        withLock { storage in
+            storage.lastRequestToken = requestToken
+            storage.lastRedirectURL = redirectURL
 
-        return authenticateURLResult
+            return storage.authenticateURLResult
+        }
+    }
+
+    private func withLock<R>(_ body: (inout Storage) -> R) -> R {
+        lock.lock()
+        defer { lock.unlock() }
+        return body(&storage)
     }
 
 }

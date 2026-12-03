@@ -18,8 +18,14 @@ import Testing
 package actor FetchGate {
 
     private var isOpen = false
-    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var waiters: [Int: Waiter] = [:]
+    private var nextWaiterID = 0
     private var entered = 0
+
+    private struct Waiter {
+        let continuation: CheckedContinuation<Void, Never>
+        let deadline: Task<Void, Never>
+    }
 
     package init() {}
 
@@ -28,26 +34,63 @@ package actor FetchGate {
         entered
     }
 
-    /// Suspends the caller until ``open()`` is called. Returns immediately once open.
-    package func wait() async {
+    ///
+    /// Suspends the caller until ``open()`` is called, or the deadline passes.
+    /// Returns immediately once open.
+    ///
+    /// The deadline exists so that a test which forgets to call ``open()`` — or
+    /// fails before reaching it — fails with a message instead of hanging the
+    /// suite: the parked continuation does not respond to cancellation, so
+    /// `.timeLimit` alone cannot break it. On expiry this records an issue and
+    /// returns, letting the gated work run on.
+    ///
+    package func wait(
+        within timeout: Duration = .seconds(30),
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) async {
         entered += 1
         if isOpen {
             return
         }
 
+        let id = nextWaiterID
+        nextWaiterID += 1
+
         await withCheckedContinuation { continuation in
-            waiters.append(continuation)
+            let deadline = Task {
+                try? await Task.sleep(for: timeout)
+                guard !Task.isCancelled else {
+                    return
+                }
+
+                await self.expire(id, after: timeout, sourceLocation: sourceLocation)
+            }
+
+            waiters[id] = Waiter(continuation: continuation, deadline: deadline)
         }
     }
 
     /// Releases every parked caller, and lets subsequent callers straight through.
     package func open() {
         isOpen = true
-        let pending = waiters
+        let pending = waiters.values
         waiters.removeAll()
-        for continuation in pending {
-            continuation.resume()
+        for waiter in pending {
+            waiter.deadline.cancel()
+            waiter.continuation.resume()
         }
+    }
+
+    private func expire(_ id: Int, after timeout: Duration, sourceLocation: SourceLocation) {
+        guard let waiter = waiters.removeValue(forKey: id) else {
+            return
+        }
+
+        Issue.record(
+            "A fetch waited \(timeout) at the gate and nobody opened it. Did the test forget to call open()?",
+            sourceLocation: sourceLocation
+        )
+        waiter.continuation.resume()
     }
 
     /// Parks callers arriving from now on. Already-released callers are unaffected.

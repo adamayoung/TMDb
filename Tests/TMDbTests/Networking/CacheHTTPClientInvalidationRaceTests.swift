@@ -68,9 +68,9 @@ struct CacheHTTPClientInvalidationRaceTests {
 
         // `waitUntilEntered` records an issue and *returns* on expiry rather than
         // throwing. Without this bail-out the mutation below would then dequeue
-        // the still-gated slot 0 and park with nobody left to open the gate — an
-        // unbounded hang that `.timeLimit` cannot break, because `FetchGate.wait()`
-        // suspends on a continuation that cancellation does not resume. Opening
+        // the still-gated slot 0 and park with nobody left to open the gate — a
+        // hang until `FetchGate.wait()`'s own deadline that `.timeLimit` cannot
+        // break, because it suspends on a continuation cancellation does not resume. Opening
         // the gate first releases the GET should it arrive late.
         guard await gate.enteredCount >= 1 else {
             await gate.open()

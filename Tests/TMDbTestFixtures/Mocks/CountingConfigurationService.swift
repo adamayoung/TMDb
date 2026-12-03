@@ -14,7 +14,7 @@ import TMDb
 /// records how many were ever in flight at once.
 ///
 /// State is `NSLock`-guarded so this is safe to drive from many concurrent
-/// callers — unlike `MockAPIClient`, whose mutable state is unsynchronised.
+/// callers.
 ///
 /// - Note: Only `apiConfiguration()` is implemented; the remaining requirements
 ///   trap, so an unexpected call is loud rather than silent.
