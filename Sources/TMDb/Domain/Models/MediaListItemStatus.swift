@@ -61,6 +61,8 @@ extension MediaListItemStatus {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
 
+        // `try?` also swallows a missing or null key here, but the string decode
+        // below then rethrows it as `keyNotFound`/`valueNotFound`, so nothing is lost.
         if let id = try? container.decode(Int.self, forKey: .id) {
             self.id = id
         } else {
