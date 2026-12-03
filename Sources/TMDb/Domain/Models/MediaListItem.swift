@@ -60,8 +60,8 @@ public struct MediaListItem: Identifiable, Codable, Equatable, Hashable, Sendabl
     ///
     /// A movie's `release_date`, or a TV series' `first_air_date`.
     ///
-    /// Empty strings are decoded as `nil`, as are strings this cannot parse as a
-    /// calendar day. A trailing time component is accepted and ignored.
+    /// Empty strings are decoded as `nil`. A trailing time component is accepted
+    /// and ignored.
     ///
     /// Midnight GMT on the day TMDb reports.
     ///
@@ -190,12 +190,14 @@ public extension MediaListItem {
     /// Both decode into ``title``, ``originalTitle`` and ``releaseDate``, so a
     /// caller never has to branch on ``mediaType``.
     ///
-    /// Empty date strings decode as `nil`, as do strings this cannot parse as a
-    /// calendar day. A trailing time component is accepted and ignored.
+    /// Empty date strings decode as `nil`. A trailing time component is
+    /// accepted and ignored.
     ///
     /// - Parameter decoder: The decoder to read data from.
     ///
-    /// - Throws: An error if decoding fails.
+    /// - Throws: An error if decoding fails, including
+    ///   `DecodingError.dataCorrupted` for a non-empty date string that is not a
+    ///   valid calendar day.
     ///
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -233,38 +235,66 @@ public extension MediaListItem {
         self.hasVideo = try container.decodeIfPresent(Bool.self, forKey: .hasVideo)
         self.isAdultOnly = try container.decodeIfPresent(Bool.self, forKey: .isAdultOnly)
 
-        // Handle empty release_date strings - decode as nil.
-        // Day-precision dates (e.g. "2025-04-30") are parsed at GMT midnight; an
-        // unparseable string decodes as nil, per the decode-tolerance policy
-        // (ADR-0019). A TV series sends `first_air_date` in place of
-        // `release_date`.
-        //
-        // This keeps its own `.iso8601` strategy rather than sharing
-        // `JSONDecoder.theMovieDatabaseDateStrategy`, and the difference is
-        // deliberate: `Date.ParseStrategy` on its own is *lenient*, rolling
-        // out-of-range components over ("2025-13-45" -> 2026-02-14,
-        // "0000-00-00" -> -0001-11-30), while `.iso8601` rejects them. Behind
-        // the `try?` above, sharing the raw strategy would silently turn a
-        // malformed date into a plausible wrong one instead of nil. (The shared
-        // decode path now validates too — `theMovieDatabaseDayPrecisionDate` —
-        // but `.iso8601` also accepts a trailing time, which this path relies
-        // on.) Measured in `MediaListItemDateToleranceTests`.
-        let dateString = try container.decodeIfPresent(
-            String.self, forKey: .releaseDate
-        ) ?? container.decodeIfPresent(String.self, forKey: .firstAirDate)
-
-        if let dateString, !dateString.isEmpty {
-            // `.gmt` is `ISO8601FormatStyle`'s default, but state it: this is
-            // the one decode path that opts out of the shared strategy, so the
-            // zone it agrees on should be visible rather than inherited.
-            self.releaseDate = try? Date(
-                dateString,
-                strategy: Date.ISO8601FormatStyle(timeZone: .gmt)
-                    .year().month().day().dateSeparator(.dash)
-            )
+        // A TV series sends `first_air_date` in place of `release_date`.
+        if let dateString = try container.decodeIfPresent(String.self, forKey: .releaseDate) {
+            self.releaseDate = try Self.dayPrecisionDate(from: dateString, forKey: .releaseDate, in: container)
         } else {
-            self.releaseDate = nil
+            self.releaseDate = try Self.dayPrecisionDate(
+                from: container.decodeIfPresent(String.self, forKey: .firstAirDate),
+                forKey: .firstAirDate,
+                in: container
+            )
         }
+    }
+
+    ///
+    /// Parses a day-precision date, treating an empty string as `nil` and
+    /// throwing for anything else that is not a valid calendar day.
+    ///
+    /// A malformed date throws rather than decoding as `nil`, matching
+    /// `decodeNonEmptyDateIfPresent(forKey:)` on every sibling model — limb 3
+    /// of the decode-tolerance policy (ADR-0019).
+    ///
+    /// This keeps its own `.iso8601` strategy rather than sharing
+    /// `JSONDecoder.theMovieDatabaseDateStrategy`: `.iso8601` rejects
+    /// out-of-range components ("2025-13-45", "0000-00-00") *and* accepts a
+    /// trailing time, which the shared day-precision strategy does not.
+    /// Measured in `MediaListItemDateToleranceTests`.
+    ///
+    /// - Parameters:
+    ///   - dateString: The raw date string, if the key was present.
+    ///   - key: The key the string was read from, for the error's coding path.
+    ///   - container: The container the string was read from.
+    ///
+    /// - Returns: Midnight GMT on the parsed day, or `nil` for a missing or empty
+    ///   string.
+    ///
+    /// - Throws: `DecodingError.dataCorrupted` if the string is not empty and
+    ///   cannot be parsed as a calendar day.
+    ///
+    private static func dayPrecisionDate(
+        from dateString: String?,
+        forKey key: CodingKeys,
+        in container: KeyedDecodingContainer<CodingKeys>
+    ) throws -> Date? {
+        guard let dateString, !dateString.isEmpty else {
+            return nil
+        }
+
+        // `.gmt` is `ISO8601FormatStyle`'s default, but state it: this is the
+        // one decode path that opts out of the shared strategy, so the zone it
+        // agrees on should be visible rather than inherited.
+        let strategy = Date.ISO8601FormatStyle(timeZone: .gmt)
+            .year().month().day().dateSeparator(.dash)
+        guard let date = try? Date(dateString, strategy: strategy) else {
+            throw DecodingError.dataCorruptedError(
+                forKey: key,
+                in: container,
+                debugDescription: "Expected a calendar day in the form yyyy-MM-dd."
+            )
+        }
+
+        return date
     }
 
     ///

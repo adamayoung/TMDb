@@ -31,7 +31,7 @@ final class TMDbAPIClient: UnmappedAPIClient {
     }
 
     func perform<Request: APIRequest>(_ request: Request) async throws -> Request.Response {
-        let httpRequest = try await buildHTTPRequest(from: request)
+        let httpRequest = try buildHTTPRequest(from: request)
 
         let httpResponse: HTTPResponse
         do {
@@ -51,15 +51,25 @@ final class TMDbAPIClient: UnmappedAPIClient {
             throw TMDbAPIError.network(NetworkErrorRedactor.redact(error))
         }
 
-        try await validate(response: httpResponse, with: serialiser, path: request.path)
+        try validate(response: httpResponse, with: serialiser, path: request.path)
 
+        // Only a custom `HTTPClient` can get here — `URLSession` always hands
+        // back a body, empty or not. A success with nothing to decode is a
+        // decode failure, not an unknown one: `.decode` says what went wrong.
         guard let data = httpResponse.data else {
-            throw TMDbAPIError.unknown
+            throw TMDbAPIError.decode(
+                DecodingError.dataCorrupted(
+                    DecodingError.Context(
+                        codingPath: [],
+                        debugDescription: "The response had a success status code but no body."
+                    )
+                )
+            )
         }
 
         let response: Request.Response
         do {
-            response = try await serialiser.decode(Request.Response.self, from: data)
+            response = try serialiser.decode(Request.Response.self, from: data)
         } catch let error {
             throw TMDbAPIError.decode(error)
         }
@@ -71,7 +81,7 @@ final class TMDbAPIClient: UnmappedAPIClient {
 
 extension TMDbAPIClient {
 
-    private func buildHTTPRequest(from request: some APIRequest) async throws -> HTTPRequest {
+    private func buildHTTPRequest(from request: some APIRequest) throws -> HTTPRequest {
         // Redacted for the same reason as `TMDbErrorContext.endpointPath`: this
         // value reaches a public error a caller may log.
         let redactedPath = EndpointPathRedactor.redact(request.path)
@@ -120,7 +130,7 @@ extension TMDbAPIClient {
         var data: Data?
         if let body = request.body {
             do {
-                data = try await serialiser.encode(body)
+                data = try serialiser.encode(body)
                 headers["Content-Type"] = serialiser.mimeType
             } catch let error {
                 throw TMDbAPIError.encode(error)
@@ -246,14 +256,14 @@ extension TMDbAPIClient {
         response: HTTPResponse,
         with serialiser: some Serialiser,
         path: String
-    ) async throws {
+    ) throws {
         let statusCode = response.statusCode
         if (200 ... 299).contains(statusCode) {
             return
         }
 
         let statusResponse: TMDbStatusResponse? = if let data = response.data {
-            try? await serialiser.decode(TMDbStatusResponse.self, from: data)
+            try? serialiser.decode(TMDbStatusResponse.self, from: data)
         } else {
             nil
         }

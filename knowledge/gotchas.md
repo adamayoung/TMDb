@@ -1391,6 +1391,13 @@ rejection is pinned by
 `DayPrecisionDateTests.dayPrecisionDateWithOutOfRangeComponentsThrows`, the
 `MediaListItem` side by `MediaListItemDateToleranceTests`.
 
+*2026-12-03 (#430):* `MediaListItem` no longer tolerates a malformed date — a
+non-empty string `.iso8601` rejects now throws `DecodingError.dataCorrupted`,
+matching `decodeNonEmptyDateIfPresent(forKey:)` on every sibling model (ADR-0019
+limb 3). It still keeps `.iso8601` rather than the shared strategy, for the
+trailing-time acceptance below; the rollover hazard above no longer applies to
+it, since nothing there is swallowed any more.
+
 `ISO8601FormatStyle` also **accepts a trailing time component and discards it**
 (`"2025-10-26T14:30:00Z"` → GMT midnight on the 26th), which is why the tolerant
 path survives the full-timestamp form some endpoints send.

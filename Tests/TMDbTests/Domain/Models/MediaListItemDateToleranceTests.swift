@@ -13,11 +13,10 @@ import Testing
 /// Characterisation of the accepted/rejected boundary for `MediaListItem`'s
 /// day-precision date.
 ///
-/// `MediaListItem` decodes its date with `try?`, so *any* parse failure becomes
-/// `nil` rather than an error. A change of parsing engine therefore cannot be
-/// caught by the happy-path tests — it would show up only as a release date
-/// silently becoming `nil`, or silently becoming a plausible wrong value, in a
-/// consumer's app.
+/// `MediaListItem` parses its date with its own `.iso8601` strategy, so a
+/// change of parsing engine cannot be caught by the happy-path tests — it would
+/// show up only as a decode that newly throws, or a release date that silently
+/// becomes a plausible wrong value, in a consumer's app.
 ///
 /// These cases pin the boundary so such a change is a measured decision rather
 /// than an assumed no-op. They are why `MediaListItem` still carries its own
@@ -28,20 +27,77 @@ import Testing
 /// validates the rolled-over day and throws (#491, `DayPrecisionDateTests`),
 /// but it still does not accept the trailing-time form pinned below.
 ///
+/// An empty string decodes as `nil`; any other unparseable string throws, as it
+/// does through `decodeNonEmptyDateIfPresent(forKey:)` on every sibling model
+/// (#430).
+///
 @Suite("MediaListItem date tolerance", .tags(.models))
 struct MediaListItemDateToleranceTests {
 
-    @Test(
-        "an unparseable release_date decodes as nil",
-        .tags(.decoding),
-        arguments: ["0000-00-00", "2025-13-45", "1999", "not-a-date", "2025/10/26", ""]
-    )
-    func unparseableReleaseDateDecodesAsNil(dateString: String) throws {
-        let data = Data(Self.json(releaseDate: dateString).utf8)
+    @Test("an empty release_date decodes as nil", .tags(.decoding))
+    func emptyReleaseDateDecodesAsNil() throws {
+        let data = Data(Self.json(releaseDate: "").utf8)
 
         let result = try JSONDecoder.theMovieDatabase.decode(MediaListItem.self, from: data)
 
         #expect(result.releaseDate == nil)
+    }
+
+    @Test("an absent release_date decodes as nil", .tags(.decoding))
+    func absentReleaseDateDecodesAsNil() throws {
+        let data = Data(Self.json(releaseDate: nil).utf8)
+
+        let result = try JSONDecoder.theMovieDatabase.decode(MediaListItem.self, from: data)
+
+        #expect(result.releaseDate == nil)
+    }
+
+    @Test(
+        "an unparseable release_date throws a data-corrupted error at its key",
+        .tags(.decoding),
+        arguments: ["0000-00-00", "2025-13-45", "1999", "not-a-date", "2025/10/26"]
+    )
+    func unparseableReleaseDateThrows(dateString: String) throws {
+        let data = Data(Self.json(releaseDate: dateString).utf8)
+
+        let error = #expect(throws: DecodingError.self) {
+            _ = try JSONDecoder.theMovieDatabase.decode(MediaListItem.self, from: data)
+        }
+
+        let decodingError = try #require(error)
+        guard case .dataCorrupted(let context) = decodingError else {
+            Issue.record("Expected DecodingError.dataCorrupted but got \(decodingError)")
+            return
+        }
+        #expect(context.codingPath.last?.stringValue == "release_date")
+    }
+
+    @Test("an unparseable first_air_date throws a data-corrupted error at its key", .tags(.decoding))
+    func unparseableFirstAirDateThrows() throws {
+        let data = Data(
+            """
+            {
+              "id": 6,
+              "name": "A Series",
+              "original_name": "A Series",
+              "overview": "An overview.",
+              "media_type": "tv",
+              "original_language": "en",
+              "first_air_date": "not-a-date"
+            }
+            """.utf8
+        )
+
+        let error = #expect(throws: DecodingError.self) {
+            _ = try JSONDecoder.theMovieDatabase.decode(MediaListItem.self, from: data)
+        }
+
+        let decodingError = try #require(error)
+        guard case .dataCorrupted(let context) = decodingError else {
+            Issue.record("Expected DecodingError.dataCorrupted but got \(decodingError)")
+            return
+        }
+        #expect(context.codingPath.last?.stringValue == "first_air_date")
     }
 
     /// The permissive half, and the half that actually constrains the parser
@@ -76,16 +132,17 @@ struct MediaListItemDateToleranceTests {
         #expect(releaseDate == Date(timeIntervalSince1970: expectedTimeIntervalSince1970))
     }
 
-    private static func json(releaseDate: String) -> String {
-        """
+    private static func json(releaseDate: String?) -> String {
+        let releaseDateField = releaseDate.map { ",\n  \"release_date\": \"\($0)\"" } ?? ""
+
+        return """
         {
           "id": 5,
           "title": "A Movie",
           "original_title": "A Movie",
           "overview": "An overview.",
           "media_type": "movie",
-          "original_language": "en",
-          "release_date": "\(releaseDate)"
+          "original_language": "en"\(releaseDateField)
         }
         """
     }

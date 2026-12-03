@@ -19,39 +19,39 @@ struct TMDbJSONSerialiserTests {
     }
 
     @Test("decode when data cannot be decoded throws decode error")
-    func decodeWhenDataCannotBeDecodedThrowsDecodeError() async throws {
+    func decodeWhenDataCannotBeDecodedThrowsDecodeError() throws {
         let data = Data("aaa".utf8)
 
-        await #expect(throws: Error.self) {
-            _ = try await serialiser.decode(MockObject.self, from: data)
+        #expect(throws: Error.self) {
+            _ = try serialiser.decode(MockObject.self, from: data)
         }
     }
 
     @Test("decode when data can be decoded returns decoded object")
-    func decodeWhenDataCanBeDecodedReturnsDecodedObject() async throws {
+    func decodeWhenDataCanBeDecodedReturnsDecodedObject() throws {
         let expectedResult = MockObject()
         let data = try expectedResult.data()
 
-        let result = try await serialiser.decode(MockObject.self, from: data)
+        let result = try serialiser.decode(MockObject.self, from: data)
 
         #expect(result == expectedResult)
     }
 
     @Test("enconde when data cannot be encoded throws encode error")
-    func encodeWhenDataCannotBeEncodedThrowsEncodeError() async throws {
+    func encodeWhenDataCannotBeEncodedThrowsEncodeError() throws {
         let data = Data()
 
-        await #expect(throws: Error.self) {
-            _ = try await serialiser.decode(MockObject.self, from: data)
+        #expect(throws: Error.self) {
+            _ = try serialiser.decode(MockObject.self, from: data)
         }
     }
 
     @Test("encode when data can be encoded returns data")
-    func encodeWhenDataCanBeEncodedReturnsData() async throws {
+    func encodeWhenDataCanBeEncodedReturnsData() throws {
         let value = MockObject()
         let expectedResult = try value.data()
 
-        let result = try await serialiser.encode(value)
+        let result = try serialiser.encode(value)
 
         #expect(result == expectedResult)
     }

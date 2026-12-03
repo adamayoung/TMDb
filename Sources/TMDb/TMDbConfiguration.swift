@@ -122,11 +122,54 @@ public struct TMDbConfiguration: Sendable, Equatable {
     /// - Country: `Locale.current.region?.identifier` (e.g., "US", "GB"). Returns `nil` if
     ///   the system locale has no region configured.
     ///
+    /// A locale with no determinable language — the `und` ("undetermined") identifier, or
+    /// an empty one — leaves ``defaultLanguage`` `nil` rather than sending a meaningless
+    /// `language` to TMDb.
+    ///
+    /// > Important: On a server, the process locale usually reflects how the host or
+    /// > container was configured rather than who the request is for — and a Linux
+    /// > container often has no locale configured at all. Server deployments should pass
+    /// > an explicit ``TMDbConfiguration`` (or ``default``) instead of relying on this.
+    ///
     public static var system: TMDbConfiguration {
+        system(for: .current)
+    }
+
+    ///
+    /// A configuration using the language and country of the given locale.
+    ///
+    /// This is ``system`` with the locale injected, so the `und` handling can be tested
+    /// against a fixed locale rather than whatever the test host is configured with.
+    ///
+    /// - Parameter locale: The locale to read the language and country from.
+    ///
+    /// - Returns: A configuration using the locale's language and country, each `nil` when
+    ///   the locale does not determine one.
+    ///
+    static func system(for locale: Locale) -> TMDbConfiguration {
         TMDbConfiguration(
-            defaultLanguage: Locale.current.language.minimalIdentifier,
-            defaultCountry: Locale.current.region?.identifier
+            defaultLanguage: determinedLanguage(of: locale),
+            defaultCountry: locale.region?.identifier
         )
+    }
+
+    private static func determinedLanguage(of locale: Locale) -> String? {
+        // Checked on the language code, not on `minimalIdentifier`: minimising
+        // an undetermined language can fill in a *likely* one, which would be a
+        // guess dressed up as the user's choice.
+        guard let languageCode = locale.language.languageCode?.identifier,
+              !languageCode.isEmpty,
+              languageCode != "und"
+        else {
+            return nil
+        }
+
+        let identifier = locale.language.minimalIdentifier
+        guard !identifier.isEmpty, identifier != "und", !identifier.hasPrefix("und-") else {
+            return nil
+        }
+
+        return identifier
     }
 
 }

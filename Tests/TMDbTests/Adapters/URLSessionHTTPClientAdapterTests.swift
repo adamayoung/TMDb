@@ -158,6 +158,37 @@ final class URLSessionHTTPClientAdapterTests {
         #expect(result2 == header2Value)
     }
 
+    @Test("a response that is not an HTTP response throws bad server response")
+    func nonHTTPResponseThrowsBadServerResponse() throws {
+        let url = try #require(URL(string: "file:///not-http"))
+        let response = URLResponse(url: url, mimeType: nil, expectedContentLength: 0, textEncodingName: nil)
+
+        let error = #expect(throws: URLError.self) {
+            _ = try URLSessionHTTPClientAdapter.httpResponse(from: Data(), response: response)
+        }
+
+        #expect(error?.code == .badServerResponse)
+    }
+
+    @Test("releasing an adapter leaves the injected session usable")
+    func releasingAdapterLeavesInjectedSessionUsable() async throws {
+        MockURLProtocol.responseStatusCode = 200
+        MockURLProtocol.data = Data("abc".utf8)
+        let url = try #require(URL(string: "/object"))
+        let session = try #require(urlSession)
+
+        // The adapter invalidates the cache-free session it created when it is
+        // released — never the caller's session, which may outlive it.
+        var adapter: URLSessionHTTPClientAdapter? = URLSessionHTTPClientAdapter(urlSession: session)
+        _ = adapter?.session(for: HTTPRequest(url: url, isUserSpecific: true))
+        adapter = nil
+
+        let response = try await URLSessionHTTPClientAdapter(urlSession: session)
+            .perform(request: HTTPRequest(url: url))
+
+        #expect(response.statusCode == 200)
+    }
+
     @Test("URLSessionHTTPClientAdapter conforms to Sendable")
     func conformsToSendable() {
         func requireSendable(_: (some Sendable).Type) {}

@@ -10,7 +10,6 @@ import Foundation
 ///
 /// Provides an interface for obtaining movie and TV series genres from TMDb.
 ///
-@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 final class TMDbGenreService: GenreService {
 
     private let apiClient: any APIClient

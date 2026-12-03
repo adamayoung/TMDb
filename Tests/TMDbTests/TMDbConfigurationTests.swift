@@ -51,18 +51,35 @@ struct TMDbConfigurationTests {
         #expect(configuration.defaultCountry == nil)
     }
 
-    @Test("system returns configuration with current locale language")
-    func systemLanguage() {
+    @Test("system returns the configuration for the current locale")
+    func systemUsesCurrentLocale() {
         let configuration = TMDbConfiguration.system
 
-        #expect(configuration.defaultLanguage == Locale.current.language.minimalIdentifier)
+        #expect(configuration == TMDbConfiguration.system(for: .current))
     }
 
-    @Test("system returns configuration with current locale country")
-    func systemCountry() {
-        let configuration = TMDbConfiguration.system
+    @Test("system for a locale returns its language and country")
+    func systemForLocaleReturnsLanguageAndCountry() {
+        let locale = Locale(identifier: "en_GB")
 
-        #expect(configuration.defaultCountry == Locale.current.region?.identifier)
+        let configuration = TMDbConfiguration.system(for: locale)
+
+        #expect(configuration.defaultLanguage == locale.language.minimalIdentifier)
+        #expect(configuration.defaultLanguage?.hasPrefix("en") == true)
+        #expect(configuration.defaultCountry == "GB")
+    }
+
+    @Test(
+        "system for a locale with an undetermined language returns a nil language",
+        arguments: ["und", "", "und_US"]
+    )
+    func systemForUndeterminedLocaleReturnsNilLanguage(identifier: String) {
+        let locale = Locale(identifier: identifier)
+
+        let configuration = TMDbConfiguration.system(for: locale)
+
+        #expect(configuration.defaultLanguage == nil)
+        #expect(configuration.defaultCountry == locale.region?.identifier)
     }
 
     @Test("system returns nil country when locale has no region")

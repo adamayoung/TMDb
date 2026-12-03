@@ -7,7 +7,6 @@
 
 import Foundation
 
-@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 final class TMDbReviewService: ReviewService {
 
     private let apiClient: any APIClient
@@ -27,7 +26,6 @@ final class TMDbReviewService: ReviewService {
 
 }
 
-@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension TMDbReviewService {
 
     private static func validate(id: Review.ID) throws(TMDbError) {

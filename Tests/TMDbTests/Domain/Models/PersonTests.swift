@@ -41,6 +41,29 @@ struct PersonTests {
         #expect(result.homepageURL == nil)
     }
 
+    @Test("JSON decoding of Person when birthday and deathday are empty strings", .tags(.decoding))
+    func decodeWhenBirthdayAndDeathdayAreEmptyStringsReturnsPerson() throws {
+        let data = Data(Self.json(birthday: "", deathday: "").utf8)
+
+        let result = try JSONDecoder.theMovieDatabase.decode(Person.self, from: data)
+
+        #expect(result.birthday == nil)
+        #expect(result.deathday == nil)
+    }
+
+    @Test(
+        "JSON decoding of Person when a date is malformed throws",
+        .tags(.decoding),
+        arguments: [("not-a-date", "2020-01-01"), ("1963-12-18", "2025-13-45")]
+    )
+    func decodeWhenDateIsMalformedThrows(birthday: String, deathday: String) {
+        let data = Data(Self.json(birthday: birthday, deathday: deathday).utf8)
+
+        #expect(throws: DecodingError.self) {
+            _ = try JSONDecoder.theMovieDatabase.decode(Person.self, from: data)
+        }
+    }
+
 }
 
 extension PersonTests {
@@ -69,6 +92,17 @@ extension PersonTests {
             homepageURL: nil,
             isAdultOnly: false
         )
+    }
+
+    private static func json(birthday: String, deathday: String) -> String {
+        """
+        {
+          "id": 287,
+          "name": "Brad Pitt",
+          "birthday": "\(birthday)",
+          "deathday": "\(deathday)"
+        }
+        """
     }
 
 }

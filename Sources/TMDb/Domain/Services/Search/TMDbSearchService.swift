@@ -7,7 +7,6 @@
 
 import Foundation
 
-@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 final class TMDbSearchService: SearchService {
 
     private let apiClient: any APIClient
@@ -139,7 +138,6 @@ final class TMDbSearchService: SearchService {
 
 }
 
-@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension TMDbSearchService {
 
     private static func validate(query: String) throws(TMDbError) {

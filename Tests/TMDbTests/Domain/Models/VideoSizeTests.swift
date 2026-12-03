@@ -37,6 +37,18 @@ struct VideoSizeTests {
         #expect(VideoSize.s2160.rawValue == 2160)
     }
 
+    @Test("unknown video size rawValue is the 0 sentinel")
+    func unknownVideoSizeReturnsSentinelRawValue() {
+        #expect(VideoSize.unknown.rawValue == 0)
+    }
+
+    @Test("encoding unknown video size emits the 0 sentinel", .tags(.encoding))
+    func encodeUnknownEmitsSentinel() throws {
+        let data = try JSONEncoder().encode([VideoSize.unknown])
+
+        #expect(String(bytes: data, encoding: .utf8) == "[0]")
+    }
+
     @Test("JSON decoding of VideoSize", .tags(.decoding))
     func decodeWhenInvalidValueReturnsUnknown() throws {
         let data = Data("{\"videoSize\": 999}".utf8)

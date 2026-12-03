@@ -267,6 +267,11 @@ import TMDb
 let tmdbClient = TMDbClient(apiKey: "<your-api-key>")
 ```
 
+On a server, pass an explicit configuration: the process locale describes the
+host rather than the person a request is for, and a Linux container often has
+no locale configured at all. An undetermined (`und`) system language is never
+sent.
+
 You can also configure the client with custom language and country settings:
 
 ```swift

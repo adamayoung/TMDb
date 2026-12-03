@@ -7,7 +7,6 @@
 
 import Foundation
 
-@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 final class TMDbListService: ListService {
 
     private let apiClient: any APIClient
@@ -99,7 +98,6 @@ final class TMDbListService: ListService {
 
 }
 
-@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension TMDbListService {
 
     private static func validate(name: String) throws(TMDbError) {
