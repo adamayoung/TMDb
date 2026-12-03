@@ -97,4 +97,3 @@ CHANGELOG records it) or is rejected outright (record that in
   that delivery. It can still land in 20.0.0 if 20.0.0 is untagged when you
   read this.
 - **Source:** issue #429 delivery (2026-12-03).
-
