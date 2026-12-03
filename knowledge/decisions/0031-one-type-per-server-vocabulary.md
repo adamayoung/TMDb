@@ -1,6 +1,6 @@
 # ADR-0031: One public type per TMDb vocabulary, with a decode-only `unknown`
 
-- **Status:** Accepted (in 20.0.0, unreleased)
+- **Status:** Accepted (shipped in 20.0.0)
 - **Date:** 2026-12-03
 - **Deciders:** Adam Young (issue #429 decisions of 2026-08-18; shape chosen
   during the 20.0.0 delivery)

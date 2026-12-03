@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
      knowledge/next-major.md first — it lists approved breaking changes
      waiting for exactly this bump. Ship them or consciously re-defer. -->
 
-## [20.0.0]
+## [20.0.0] - 2026-12-03
 
 ### Added
 
@@ -59,6 +59,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   already knows its parent, so TMDb does not repeat it. The two endpoints that
   do send it are `/find` and `/person/{id}/tagged_images`, where a season
   arrives with no surrounding context.
+
+- `client.v4Authentication` — TMDb v4 user authentication. Create a request
+  token, send the user to the approval URL, then exchange the approved token
+  for a long-lived user access token; revoke it with `deleteAccessToken(_:)`.
+  Adds `V4AuthenticationService`, `V4RequestToken` and `V4AccessToken`, plus
+  `MockV4AuthenticationService` and samples in `TMDbTesting`.
+
+  These endpoints authenticate with a bearer credential and reject a v3 API
+  key, so they require a client created with `TMDbClient(bearerToken:)` using
+  your API Read Access Token. See the *Authenticating with the v4 API* article.
 
 ### Fixed
 
@@ -338,6 +348,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.searchFailed` is never rescued by the literal-search fallback, which would
   otherwise retry against the API that just failed.
 
+- `lists.details(forList:)` and `lists.items(forList:)` no longer throw for a
+  list containing a TV series — which is most real lists. TMDb sends a list's TV
+  rows with `name`, `original_name` and `first_air_date` and **no** `title`,
+  `original_title` or `release_date`, while `MediaListItem` required the
+  movie-shaped keys. Both key pairs now decode into `title`, `originalTitle` and
+  `releaseDate`, as `CollectionListItem` already did, so callers never branch on
+  `mediaType`.
+
+- `PersonListItem.knownFor` no longer removes the whole person from a page when
+  one `known_for` entry has a `media_type` this library does not model. Only the
+  entry is skipped.
+
+- `credits.details(forCredit:)` no longer fails for a credit attached to an
+  unreleased movie or an unaired TV series. TMDb reports an absent date as an
+  empty string, which the day-precision date parser rejected, so the whole call
+  threw `TMDbError.decode`. `CreditMovie.releaseDate` and
+  `CreditTVSeries.firstAirDate` now decode an empty string as `nil`, matching
+  every sibling model.
+
+- 37 convenience methods on the public service protocols no longer share a
+  signature with the requirement they forward to. A default argument value is
+  not part of a signature for witness matching, so each of these *was* its
+  requirement's default implementation — a type conforming to, say,
+  `MovieService` without implementing `details(forMovie:language:)` compiled,
+  then recursed until the stack overflowed. Each convenience now drops the
+  parameter instead of defaulting it (`details(forMovie:)` forwarding to
+  `details(forMovie:language:)`), so omitting a requirement is a compile error
+  again.
+
+  **Calling code is unaffected** — `details(forMovie: 550)` and
+  `details(forMovie: 550, language: "en")` both still compile. The break is
+  narrow and deliberate: a conformer that relied on the accidental default now
+  fails to build, which is the point.
+
+  Affected: `AccountService`, `AuthenticationService`, `ConfigurationService`,
+  `FindService`, `GenreService`, `MovieService`, `PersonService`,
+  `SearchService`, `TVEpisodeService`, `TVSeasonService`, `TVSeriesService`,
+  `WatchProviderService`. The remaining 54 conveniences, which defaulted two or
+  more parameters each, are fixed by the entry above — in this same release, and
+  without any call-site change.
+
+- Code built against `TMDbIntelligence` for **tvOS or watchOS** with Xcode 27
+  compiles again. Xcode 27's tvOS SDK ships `FoundationModels` with every symbol
+  marked unavailable, so `#if canImport(FoundationModels)` became true there and
+  the target failed with 149 errors; watchOS broke the same way. Natural-language
+  search stays available on both platforms and uses the deterministic planner,
+  as it did before (#416).
+
+- With the opt-in in-memory response cache enabled, a GET that was still in
+  flight when a mutation succeeded no longer writes its pre-mutation response
+  back into the cache afterwards. The mutation clears the cache, but the late
+  response used to repopulate it and be served for up to the cache's TTL, which
+  defeated the "any successful mutation invalidates the whole cache" rule in the
+  very read-alongside-write case it exists for (#423).
+
+- A caller-supplied identifier that could break out of its own URL path segment
+  is now rejected before the request is sent, and throws
+  `TMDbError.invalidURL`. A `/`, `?`, `#` or dot-segment in an id (a pasted URL,
+  say) previously reached TMDb and came back as `.notFound`; in a guest session
+  id it could also add query items to the request ahead of `api_key`.
+  Legitimate identifiers are sent byte for byte as before (#421).
+
 ### Changed
 
 - **Breaking:** `TVSeries.status` changes from `String?` to `TVSeriesStatus?`,
@@ -526,61 +598,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   which were previously stored on disk. Responses authenticated with an
   application bearer token are unaffected and remain cached.
 
-### Fixed
-
-- `lists.details(forList:)` and `lists.items(forList:)` no longer throw for a
-  list containing a TV series — which is most real lists. TMDb sends a list's TV
-  rows with `name`, `original_name` and `first_air_date` and **no** `title`,
-  `original_title` or `release_date`, while `MediaListItem` required the
-  movie-shaped keys. Both key pairs now decode into `title`, `originalTitle` and
-  `releaseDate`, as `CollectionListItem` already did, so callers never branch on
-  `mediaType`.
-
-- `PersonListItem.knownFor` no longer removes the whole person from a page when
-  one `known_for` entry has a `media_type` this library does not model. Only the
-  entry is skipped.
-
-- `credits.details(forCredit:)` no longer fails for a credit attached to an
-  unreleased movie or an unaired TV series. TMDb reports an absent date as an
-  empty string, which the day-precision date parser rejected, so the whole call
-  threw `TMDbError.decode`. `CreditMovie.releaseDate` and
-  `CreditTVSeries.firstAirDate` now decode an empty string as `nil`, matching
-  every sibling model.
-
-- 37 convenience methods on the public service protocols no longer share a
-  signature with the requirement they forward to. A default argument value is
-  not part of a signature for witness matching, so each of these *was* its
-  requirement's default implementation — a type conforming to, say,
-  `MovieService` without implementing `details(forMovie:language:)` compiled,
-  then recursed until the stack overflowed. Each convenience now drops the
-  parameter instead of defaulting it (`details(forMovie:)` forwarding to
-  `details(forMovie:language:)`), so omitting a requirement is a compile error
-  again.
-
-  **Calling code is unaffected** — `details(forMovie: 550)` and
-  `details(forMovie: 550, language: "en")` both still compile. The break is
-  narrow and deliberate: a conformer that relied on the accidental default now
-  fails to build, which is the point.
-
-  Affected: `AccountService`, `AuthenticationService`, `ConfigurationService`,
-  `FindService`, `GenreService`, `MovieService`, `PersonService`,
-  `SearchService`, `TVEpisodeService`, `TVSeasonService`, `TVSeriesService`,
-  `WatchProviderService`. The remaining 54 conveniences, which defaulted two or
-  more parameters each, are fixed by the entry above — in this same release, and
-  without any call-site change.
-
-### Added
-
-- `client.v4Authentication` — TMDb v4 user authentication. Create a request
-  token, send the user to the approval URL, then exchange the approved token
-  for a long-lived user access token; revoke it with `deleteAccessToken(_:)`.
-  Adds `V4AuthenticationService`, `V4RequestToken` and `V4AccessToken`, plus
-  `MockV4AuthenticationService` and samples in `TMDbTesting`.
-
-  These endpoints authenticate with a bearer credential and reject a v3 API
-  key, so they require a client created with `TMDbClient(bearerToken:)` using
-  your API Read Access Token. See the *Authenticating with the v4 API* article.
-
 ## [19.0.0] - 2026-07-29
 
 ### Added
@@ -736,6 +753,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PersonService.personChanges(startDate:endDate:page:)` — use
   `PersonService.changes(startDate:endDate:page:)` instead.
 
+[20.0.0]: https://github.com/adamayoung/TMDb/releases/tag/20.0.0
 [19.0.0]: https://github.com/adamayoung/TMDb/releases/tag/19.0.0
 [18.1.0]: https://github.com/adamayoung/TMDb/releases/tag/18.1.0
 [18.0.1]: https://github.com/adamayoung/TMDb/releases/tag/18.0.1

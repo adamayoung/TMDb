@@ -1,6 +1,6 @@
 # ADR-0024: Keep the defaulted-witness guard, as a two-way completeness oracle
 
-- **Status:** Accepted (in 20.0.0, unreleased)
+- **Status:** Accepted (shipped in 20.0.0)
 - **Date:** 2026-08-14
 - **Deciders:** Adam Young
 

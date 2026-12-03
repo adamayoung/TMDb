@@ -1,6 +1,6 @@
 # ADR-0029: Day-precision dates are interpreted at GMT
 
-- **Status:** Accepted (in 20.0.0, unreleased)
+- **Status:** Accepted (shipped in 20.0.0)
 - **Date:** 2026-08-18
 - **Deciders:** Adam Young
 
