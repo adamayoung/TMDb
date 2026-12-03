@@ -44,6 +44,11 @@ package actor FetchGate {
     /// `.timeLimit` alone cannot break it. On expiry this records an issue and
     /// returns, letting the gated work run on.
     ///
+    /// - Important: By the time the deadline releases a caller the test has
+    ///   already failed, and the gated work then runs against whatever state the
+    ///   test left behind. Treat any later failure in the same test as a knock-on
+    ///   of the recorded issue, not a separate fault.
+    ///
     package func wait(
         within timeout: Duration = .seconds(30),
         sourceLocation: SourceLocation = #_sourceLocation
@@ -70,10 +75,11 @@ package actor FetchGate {
         }
     }
 
-    /// Releases every parked caller, and lets subsequent callers straight through.
+    /// Releases every parked caller in arrival order, and lets subsequent callers
+    /// straight through.
     package func open() {
         isOpen = true
-        let pending = waiters.values
+        let pending = waiters.sorted { $0.key < $1.key }.map(\.value)
         waiters.removeAll()
         for waiter in pending {
             waiter.deadline.cancel()
