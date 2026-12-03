@@ -33,9 +33,9 @@ public struct MediaList: Identifiable, Codable, Equatable, Hashable, Sendable {
     public let createdBy: String
 
     ///
-    /// ISO 639-1 language code.
+    /// ISO 639-1 language code of the list.
     ///
-    public let iso6391: String
+    public let languageCode: String
 
     ///
     /// Number of items in the list.
@@ -97,7 +97,7 @@ public struct MediaList: Identifiable, Codable, Equatable, Hashable, Sendable {
     ///    - name: List name.
     ///    - description: List description.
     ///    - createdBy: Username of the list creator.
-    ///    - iso6391: ISO 639-1 language code.
+    ///    - languageCode: ISO 639-1 language code of the list.
     ///    - itemCount: Number of items in the list.
     ///    - favoriteCount: Number of users who have favorited this list.
     ///    - posterPath: Poster path for the list.
@@ -111,7 +111,7 @@ public struct MediaList: Identifiable, Codable, Equatable, Hashable, Sendable {
         name: String,
         description: String? = nil,
         createdBy: String,
-        iso6391: String,
+        languageCode: String,
         itemCount: Int,
         favoriteCount: Int,
         posterPath: URL? = nil,
@@ -124,7 +124,7 @@ public struct MediaList: Identifiable, Codable, Equatable, Hashable, Sendable {
         self.name = name
         self.description = description
         self.createdBy = createdBy
-        self.iso6391 = iso6391
+        self.languageCode = languageCode
         self.itemCount = itemCount
         self.favoriteCount = favoriteCount
         self.posterPath = posterPath
@@ -146,7 +146,7 @@ extension MediaList {
         case name
         case description
         case createdBy
-        case iso6391
+        case languageCode = "iso6391"
         case itemCount
         case favoriteCount
         case posterPath
@@ -175,7 +175,7 @@ extension MediaList {
         self.name = try container.decode(String.self, forKey: .name)
         self.description = try container.decodeIfPresent(String.self, forKey: .description)
         self.createdBy = try container.decode(String.self, forKey: .createdBy)
-        self.iso6391 = try container.decode(String.self, forKey: .iso6391)
+        self.languageCode = try container.decode(String.self, forKey: .languageCode)
         self.itemCount = try container.decode(Int.self, forKey: .itemCount)
         self.favoriteCount = try container.decode(Int.self, forKey: .favoriteCount)
         self.posterPath = try container.decodeIfPresent(URL.self, forKey: .posterPath)

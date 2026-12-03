@@ -248,7 +248,7 @@ extension TVSeriesTests {
                     name: "English"
                 )
             ],
-            status: "Returning Series",
+            status: .returning,
             type: "Scripted",
             popularity: 53.516,
             voteAverage: 8.2,

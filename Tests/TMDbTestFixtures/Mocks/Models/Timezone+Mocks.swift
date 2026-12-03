@@ -11,11 +11,11 @@ import TMDb
 package extension Timezone {
 
     static func mock(
-        iso31661: String = "US",
+        countryCode: String = "US",
         zones: [String] = ["America/New_York", "America/Los_Angeles"]
     ) -> Timezone {
         Timezone(
-            iso31661: iso31661,
+            countryCode: countryCode,
             zones: zones
         )
     }
@@ -25,7 +25,7 @@ package extension Timezone {
 package extension [Timezone] {
 
     static var mocks: [Element] {
-        [.mock(), .mock(iso31661: "GB", zones: ["Europe/London"])]
+        [.mock(), .mock(countryCode: "GB", zones: ["Europe/London"])]
     }
 
 }

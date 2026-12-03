@@ -8,7 +8,7 @@
 import Foundation
 
 ///
-/// A model representing a show's status.
+/// A model representing a movie's status.
 ///
 public enum Status: String, Codable, Equatable, Hashable, Sendable {
 
@@ -46,7 +46,7 @@ public enum Status: String, Codable, Equatable, Hashable, Sendable {
     /// Unknown.
     ///
     /// Used when TMDb returns a status value this library does not yet model,
-    /// so decoding a `Movie` or `TVSeries` does not fail on an unrecognised
+    /// so decoding a `Movie` does not fail on an unrecognised
     /// status.
     ///
     case unknown

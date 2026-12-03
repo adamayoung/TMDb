@@ -70,3 +70,31 @@ CHANGELOG records it) or is rejected outright (record that in
   `.collection`, `TaggedImageMedia` adds `.tvEpisode`, and the package ships
   `CollectionService`. A reviewer caught that claim in #420's first draft.)
 - **Source:** issue #420 delivery (2026-08-13), code review.
+
+### Promote v4 to the unprefixed names — if TMDb deprecates v3
+
+- **What:** `client.lists` is the v3 list service and `client.v4Lists` the v4
+  one. Should TMDb ever deprecate v3, the v4 surface should take the plain
+  names. The inventory, so the eventual major doesn't rediscover it:
+  `TMDbClient.v4Lists` **and** `TMDbClient.v4Authentication`, plus
+  `V4ListService`, `V4AuthenticationService`, `V4List`, `V4ListSummary`,
+  `V4ListItem`, `V4ListItemComment`, `V4ListItemsResult`,
+  `V4ListItemStatusResult` and `MockV4ListService`.
+- **Why it waits — and the condition:** it renames everything, and v3 is not
+  deprecated. Do it only in the major that follows a TMDb v3 deprecation.
+  (`V4List.sortBy: String` vs `V4ListSummary.sortBy: Int` is deliberate and
+  documented. Leave it.)
+- **Source:** issue #429, item 6 (2026-12-03). Items 1–5 shipped in 20.0.0.
+
+### Type `TVSeries.type` with `TVSeriesType`
+
+- **What:** `TVSeries.type` is `String?`, while `DiscoverTVSeriesFilter.withType`
+  takes `TVSeriesType` (numeric codes). It is the pattern
+  [ADR-0031](decisions/0031-one-type-per-server-vocabulary.md) fixed for
+  `TVSeries.status`: give `TVSeriesType` string raw values plus a decode-only
+  `.unknown`, map to the filter codes internally, and retype the property.
+- **Why it waits:** it was outside issue #429's scope and was spotted during
+  that delivery. It can still land in 20.0.0 if 20.0.0 is untagged when you
+  read this.
+- **Source:** issue #429 delivery (2026-12-03).
+

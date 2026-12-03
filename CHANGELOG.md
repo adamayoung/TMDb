@@ -340,6 +340,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** `TVSeries.status` changes from `String?` to `TVSeriesStatus?`,
+  so a series' status can be switched over rather than string-matched against
+  `"Returning Series"`. `TVSeriesStatus` — previously only the discover filter's
+  `withStatus` type — now models both: its raw values are the strings `/tv/{id}`
+  sends, and the filter still sends the numeric `with_status` codes. It gains an
+  `.unknown` case, which a status this library does not model decodes to.
+  `.unknown` is **decode-only**: putting it in
+  `DiscoverTVSeriesFilter.withStatus` makes `discover.tvSeries` throw
+  `TMDbError.badRequest`. If you read `TVSeriesStatus.rawValue`, it is now the
+  status string rather than the filter code.
+
+- **Breaking:** `MovieReleaseType` is removed. `DiscoverMovieFilter.releaseTypes`
+  now takes `[ReleaseType]` — the type `ReleaseDate.type` already used for the
+  same TMDb vocabulary. Every case name carries over except
+  `.theatricalLimited`, which is `.limited`. `ReleaseType.unknown` is
+  **decode-only**: putting it in the filter makes `discover.movies` throw
+  `TMDbError.badRequest` rather than sending `with_release_type=7`, a code TMDb
+  does not define.
+
+- **Breaking:** `FindResults` returns list items, under renamed properties:
+
+  | Was | Now |
+  | --- | --- |
+  | `movieResults: [Movie]` | `movies: [MovieListItem]` |
+  | `tvResults: [TVSeries]` | `tvSeries: [TVSeriesListItem]` |
+  | `personResults: [Person]` | `people: [PersonListItem]` |
+  | `tvSeasonResults: [TVSeason]` | `tvSeasons: [TVSeason]` |
+  | `tvEpisodeResults: [TVEpisode]` | `tvEpisodes: [TVEpisode]` |
+
+  `/find` sends list-item-shaped rows, and the full detail types threw data
+  away: a movie or series came back with `genres` always `nil` (the endpoint
+  sends `genre_ids`, which `MovieListItem.genreIDs` and
+  `TVSeriesListItem.genreIDs` keep), and a person lost `original_name` and the
+  whole `known_for` array. Meanwhile the detail-only properties — `budget`,
+  `revenue`, `imdbID`, `biography`, `birthday` and the rest — were always `nil`.
+  Fetch the details by identifier when you need them. Seasons and episodes keep
+  their element types; only their property names change.
+
+- **Breaking:** `MediaListSummary.iso6391` and `iso31661`, `MediaList.iso6391`
+  and `Timezone.iso31661` are renamed `languageCode` and `countryCode`, matching
+  the other sixteen models that carry these codes. Their initialiser labels
+  change to match. The JSON keys are unchanged.
+
+- **Breaking:** `MediaListItemStatus.id` changes from `String` to `Int`, the type
+  `MediaList.id`, `MediaListSummary.id` and every `listID` parameter of
+  `ListService` already use. TMDb sends this one identifier as a JSON string; it
+  is now converted on decode, so `lists.itemStatus(forMedia:inList:)` returns the
+  same identifier you passed it.
+
 - **Breaking (policy):** conforming to a TMDb **service protocol** outside the
   package's own testing libraries is no longer supported. This covers the 28
   services reached from `TMDbClient` (`MovieService`, `TVSeriesService`, …) and

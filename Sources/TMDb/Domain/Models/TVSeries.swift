@@ -164,7 +164,10 @@ public struct TVSeries: Identifiable, Codable, Equatable, Hashable, Sendable {
     ///
     /// TV series status.
     ///
-    public let status: String?
+    /// A status TMDb sends that this library does not yet model decodes to
+    /// ``TVSeriesStatus/unknown``.
+    ///
+    public let status: TVSeriesStatus?
 
     ///
     /// TV series type.
@@ -255,7 +258,7 @@ public struct TVSeries: Identifiable, Codable, Equatable, Hashable, Sendable {
         productionCompanies: [ProductionCompany]? = nil,
         productionCountries: [ProductionCountry]? = nil,
         spokenLanguages: [SpokenLanguage]? = nil,
-        status: String? = nil,
+        status: TVSeriesStatus? = nil,
         type: String? = nil,
         popularity: Double? = nil,
         voteAverage: Double? = nil,
@@ -389,7 +392,7 @@ extension TVSeries {
         self.spokenLanguages = try container.decodeIfPresent(
             [SpokenLanguage].self, forKey: .spokenLanguages
         )
-        self.status = try container.decodeIfPresent(String.self, forKey: .status)
+        self.status = try container.decodeIfPresent(TVSeriesStatus.self, forKey: .status)
         self.type = try container.decodeIfPresent(String.self, forKey: .type)
         self.popularity = try container.decodeIfPresent(Double.self, forKey: .popularity)
         self.voteAverage = try container.decodeIfPresent(Double.self, forKey: .voteAverage)

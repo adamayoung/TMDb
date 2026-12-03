@@ -221,4 +221,41 @@ struct TMDbDiscoverServiceTests {
         #expect(apiClient.lastRequest as? DiscoverTVSeriesRequest == expectedRequest)
     }
 
+    @Test("movies with an unknown release type throws bad request without a call")
+    func moviesWithUnknownReleaseTypeThrows() async throws {
+        let filter = DiscoverMovieFilter(releaseTypes: [.theatrical, .unknown])
+
+        await #expect(throws: TMDbError.badRequest(
+            TMDbErrorContext(statusMessage: "Release type filter must not contain unknown")
+        )) {
+            _ = try await service.movies(filter: filter)
+        }
+
+        #expect(apiClient.requests.isEmpty)
+    }
+
+    @Test("movies with known release types sends them")
+    func moviesWithKnownReleaseTypesSendsThem() async throws {
+        let filter = DiscoverMovieFilter(releaseTypes: [.limited, .theatrical])
+        apiClient.addResponse(.success(MoviePageableList.mock()))
+
+        _ = try await service.movies(filter: filter)
+
+        let request = try #require(apiClient.lastRequest as? DiscoverMoviesRequest)
+        #expect(request.queryItems["with_release_type"] == "2|3")
+    }
+
+    @Test("tvSeries with an unknown status throws bad request without a call")
+    func tvSeriesWithUnknownStatusThrows() async throws {
+        let filter = DiscoverTVSeriesFilter(withStatus: [.ended, .unknown])
+
+        await #expect(throws: TMDbError.badRequest(
+            TMDbErrorContext(statusMessage: "Status filter must not contain unknown")
+        )) {
+            _ = try await service.tvSeries(filter: filter)
+        }
+
+        #expect(apiClient.requests.isEmpty)
+    }
+
 }

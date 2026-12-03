@@ -38,7 +38,7 @@ struct MediaListTests {
         #expect(result.name == "The Marvel Universe")
         #expect(result.description != nil)
         #expect(result.createdBy == "Travis Bell")
-        #expect(result.iso6391 == "en")
+        #expect(result.languageCode == "en")
         #expect(result.itemCount == 69)
         #expect(result.favoriteCount == 0)
         #expect(result.posterPath?.absoluteString == "/coJVIUEOToAEGViuhclM7pXC75R.jpg")
@@ -169,7 +169,7 @@ struct MediaListTests {
         #expect(result.name == original.name)
         #expect(result.description == original.description)
         #expect(result.createdBy == original.createdBy)
-        #expect(result.iso6391 == original.iso6391)
+        #expect(result.languageCode == original.languageCode)
         #expect(result.itemCount == original.itemCount)
         #expect(result.favoriteCount == original.favoriteCount)
         #expect(result.posterPath == original.posterPath)
@@ -180,7 +180,7 @@ struct MediaListTests {
         #expect(result.items.map(\.title) == original.items.map(\.title))
 
         // Guards against a snake_case raw value silently dropping a property.
-        #expect(result.iso6391 == "en")
+        #expect(result.languageCode == "en")
         #expect(result.favoriteCount == 0)
         #expect(result.createdBy == "Travis Bell")
         #expect(result.itemCount == 69)

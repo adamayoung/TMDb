@@ -133,6 +133,10 @@ public struct DiscoverTVSeriesFilter: Equatable, Hashable, Sendable {
     ///
     /// TV series status filter.
     ///
+    /// ``TVSeriesStatus/unknown`` is decode-only: a filter containing it makes
+    /// ``DiscoverService/tvSeries(filter:sortedBy:page:language:)`` throw
+    /// ``TMDbError/badRequest(_:)``.
+    ///
     public let withStatus: [TVSeriesStatus]?
 
     ///

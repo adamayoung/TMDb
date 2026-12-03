@@ -125,7 +125,11 @@ public struct DiscoverMovieFilter: Equatable, Hashable, Sendable {
     ///
     /// Release type filter.
     ///
-    public let releaseTypes: [MovieReleaseType]?
+    /// ``ReleaseType/unknown`` is decode-only: a filter containing it makes
+    /// ``DiscoverService/movies(filter:sortedBy:page:language:)`` throw
+    /// ``TMDbError/badRequest(_:)``.
+    ///
+    public let releaseTypes: [ReleaseType]?
 
     ///
     /// A list of cast member Person identifiers to filter by.
@@ -250,7 +254,7 @@ public struct DiscoverMovieFilter: Equatable, Hashable, Sendable {
         certificationMin: String? = nil,
         certificationMax: String? = nil,
         certificationCountry: String? = nil,
-        releaseTypes: [MovieReleaseType]? = nil,
+        releaseTypes: [ReleaseType]? = nil,
         withCast: [Person.ID]? = nil,
         withCrew: [Person.ID]? = nil,
         withOriginCountry: String? = nil,
