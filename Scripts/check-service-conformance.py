@@ -124,7 +124,10 @@ def check(found: dict[str, tuple[str, str]], declared_mocks: dict[str, set[tuple
 
         expected = SERVICES[name]
         if not note:
-            errors.append(f"{name}: missing the conformance note (\"Conforming to this protocol outside `{expected}` ...\").")
+            errors.append(
+                f"{name}: missing the conformance note "
+                f"(\"Conforming to this protocol outside `{expected}` ...\")."
+            )
             continue
         if note.group(1) != expected:
             errors.append(f"{name}: the note names `{note.group(1)}`, expected `{expected}`.")

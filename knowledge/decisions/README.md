@@ -40,20 +40,21 @@ paragraph is what sanctions them (2026-08-22 audit).
 | [0014](0014-subagent-model-tiers.md) | Model-tier policy for skills and subagents | 2026-07-06 | Accepted (amended in part by [0020](0020-review-knowledge-audit-tier.md)) |
 | [0015](0015-durable-deliver-run-state.md) | Durable `/deliver` run state in `.git/deliver/` | 2026-07-29 | Accepted (unreleased — tooling only) |
 | [0016](0016-panel-jurors-and-workflows-directory.md) | Auto-mode panel as three independent jurors, in `.claude/workflows/` | 2026-07-29 | Accepted (unreleased — tooling only) |
-| [0017](0017-v4-api-client.md) | A third `TMDbAPIClient` instance for the v4 API | 2026-08-07 | Accepted (in 20.0.0, unreleased) |
-| [0018](0018-cancellation-as-tmdberror-case.md) | Surface task cancellation as `TMDbError.cancelled` | 2026-08-12 | Accepted (in 20.0.0, unreleased) |
-| [0019](0019-decode-tolerance-policy.md) | One decode-tolerance policy: skip an unmodelled `media_type`, stay loud otherwise | 2026-08-12 | Accepted (in 20.0.0, unreleased) |
+| [0017](0017-v4-api-client.md) | A third `TMDbAPIClient` instance for the v4 API | 2026-08-07 | Accepted (shipped in 20.0.0) |
+| [0018](0018-cancellation-as-tmdberror-case.md) | Surface task cancellation as `TMDbError.cancelled` | 2026-08-12 | Accepted (shipped in 20.0.0) |
+| [0019](0019-decode-tolerance-policy.md) | One decode-tolerance policy: skip an unmodelled `media_type`, stay loud otherwise | 2026-08-12 | Accepted (shipped in 20.0.0) |
 | [0020](0020-review-knowledge-audit-tier.md) | `/review-knowledge` audits on Opus; cross-examination stays on Fable | 2026-08-13 | Accepted (unreleased — tooling only) |
-| [0021](0021-extensible-public-vocabularies.md) | Three shapes for a growable public vocabulary | 2026-08-13 | Accepted (in 20.0.0, unreleased) |
-| [0022](0022-reject-traversal-capable-path-segments.md) | Reject traversal-capable path segments at the `TMDbAPIClient` choke point | 2026-08-13 | Accepted (in 20.0.0, unreleased) |
+| [0021](0021-extensible-public-vocabularies.md) | Three shapes for a growable public vocabulary | 2026-08-13 | Accepted (shipped in 20.0.0) |
+| [0022](0022-reject-traversal-capable-path-segments.md) | Reject traversal-capable path segments at the `TMDbAPIClient` choke point | 2026-08-13 | Accepted (shipped in 20.0.0) |
 | [0023](0023-python-strict-parser-for-fixture-hygiene.md) | Enforce fixture hygiene with an independent strict parser, not a Swift test | 2026-08-14 | Accepted (unreleased — tooling only) |
-| [0024](0024-two-way-witness-guard.md) | Keep the defaulted-witness guard, as a two-way completeness oracle | 2026-08-14 | Accepted (in 20.0.0, unreleased) |
-| [0025](0025-redact-transport-error-payload.md) | Redact the transport error carried by `TMDbError.network` | 2026-08-20 | Accepted (in 20.0.0, unreleased) |
+| [0024](0024-two-way-witness-guard.md) | Keep the defaulted-witness guard, as a two-way completeness oracle | 2026-08-14 | Accepted (shipped in 20.0.0) |
+| [0025](0025-redact-transport-error-payload.md) | Redact the transport error carried by `TMDbError.network` | 2026-08-20 | Accepted (shipped in 20.0.0) |
 | [0026](0026-unattended-selection-needs-an-author-check.md) | An unattended run must not read its authorisation from the work it selected | 2026-08-20 | Accepted (unreleased — tooling only) |
 | [0027](0027-run-list-ordering-in-scripts.md) | Compute the triage run-list in `Scripts/`, not in a workflow | 2026-08-20 | Accepted (unreleased — tooling only) |
 | [0028](0028-selection-policy-as-a-token-of-mode.md) | A selection policy is a token of `mode`, not a field beside it | 2026-08-20 | Accepted (unreleased — tooling only) |
-| [0029](0029-day-precision-dates-at-gmt.md) | Day-precision dates are interpreted at GMT | 2026-08-18 | Accepted (in 20.0.0, unreleased) |
-| [0030](0030-service-protocols-not-for-conformance.md) | Service protocols are not for conformance outside the testing libraries | 2026-08-18 | Accepted (in 20.0.0, unreleased) |
+| [0029](0029-day-precision-dates-at-gmt.md) | Day-precision dates are interpreted at GMT | 2026-08-18 | Accepted (shipped in 20.0.0) |
+| [0030](0030-service-protocols-not-for-conformance.md) | Service protocols are not for conformance outside the testing libraries | 2026-08-18 | Accepted (shipped in 20.0.0) |
+| [0031](0031-one-type-per-server-vocabulary.md) | One public type per TMDb vocabulary, with a decode-only `unknown` | 2026-12-03 | Accepted (shipped in 20.0.0) |
 
 > **Keep the Status column true.** "In X, unreleased" becomes "shipped in X" when
 > X is **tagged** — a `CHANGELOG.md` section is not a release. For breaking changes

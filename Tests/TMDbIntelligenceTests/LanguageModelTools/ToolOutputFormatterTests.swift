@@ -220,7 +220,7 @@ struct ToolOutputFormatterTests {
             numberOfSeasons: 5,
             genres: [Genre(id: 18, name: "Drama")],
             firstAirDate: Date(iso8601: "2008-01-20T00:00:00Z"),
-            status: "Ended",
+            status: .ended,
             voteAverage: 8.9
         )
 

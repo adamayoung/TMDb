@@ -15,20 +15,12 @@ deferred *because* it is breaking. **Remove an entry when it ships** (the
 CHANGELOG records it) or is rejected outright (record that in
 `skill-improvement-log.md`).
 
-> **Status: the 20.0.0 window is OPEN.** The `Network.homepage` rename shipped
-> into it (2026-08-07), and on 2026-08-12 issue #419 reopened `TMDbError` to add
-> `.cancelled` — which finally met the deferred `invalidRating` entry's own
-> condition. That entry was settled (rejected outright) and removed; see
-> [ADR-0018](decisions/0018-cancellation-as-tmdberror-case.md) and the
-> `skill-improvement-log.md` entry of the same date. Anything added here now is
-> queued for **21.0.0** unless 20.0.0 is still untagged when you read this.
->
-> **Still untagged as of 2026-08-22** (latest tag is `19.0.0`), so the two
-> `TMDbIntelligence` vocabulary entries added that day are deferred by **scope
-> choice, not by the window** — they were consciously left out of issue #420's
-> delivery to keep its diff focused, and could still land in 20.0.0 if someone
-> picks them up before the tag. Re-check with `git tag --sort=-v:refname` rather
-> than trusting this line.
+> **Status: 20.0.0 shipped on 2026-12-03, and the 21.0.0 window is OPEN.**
+> Anything added here is queued for **21.0.0**. Every entry below was carried
+> forward from the 20.0.0 window on purpose: each is conditional (it waits on a
+> trigger named in its own text, not just on a major), and none of them landed in
+> 20.0.0. Re-check with `git tag --sort=-v:refname` rather than trusting this
+> line.
 >
 > **This file has earned its keep once.** It was written on 2026-07-27 and read
 > on 2026-07-28, while 19.0.0 was assembled but still untagged — which is the
@@ -70,3 +62,18 @@ CHANGELOG records it) or is rejected outright (record that in
   `.collection`, `TaggedImageMedia` adds `.tvEpisode`, and the package ships
   `CollectionService`. A reviewer caught that claim in #420's first draft.)
 - **Source:** issue #420 delivery (2026-08-13), code review.
+
+### Promote v4 to the unprefixed names — if TMDb deprecates v3
+
+- **What:** `client.lists` is the v3 list service and `client.v4Lists` the v4
+  one. Should TMDb ever deprecate v3, the v4 surface should take the plain
+  names. The inventory, so the eventual major doesn't rediscover it:
+  `TMDbClient.v4Lists` **and** `TMDbClient.v4Authentication`, plus
+  `V4ListService`, `V4AuthenticationService`, `V4List`, `V4ListSummary`,
+  `V4ListItem`, `V4ListItemComment`, `V4ListItemsResult`,
+  `V4ListItemStatusResult` and `MockV4ListService`.
+- **Why it waits — and the condition:** it renames everything, and v3 is not
+  deprecated. Do it only in the major that follows a TMDb v3 deprecation.
+  (`V4List.sortBy: String` vs `V4ListSummary.sortBy: Int` is deliberate and
+  documented. Leave it.)
+- **Source:** issue #429, item 6 (2026-12-03). Items 1–5 shipped in 20.0.0.

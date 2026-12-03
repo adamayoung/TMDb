@@ -1,6 +1,6 @@
 # ADR-0021: Three shapes for a growable public vocabulary
 
-- **Status:** Accepted (in 20.0.0, unreleased)
+- **Status:** Accepted (shipped in 20.0.0)
 - **Date:** 2026-08-13
 - **Deciders:** Adam Young
 

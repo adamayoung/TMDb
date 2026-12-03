@@ -30,9 +30,9 @@ struct FindIntegrationTests {
 
         let results = try await findService.find(externalID: externalID, externalSource: .imdbID)
 
-        #expect(!results.movieResults.isEmpty)
-        #expect(results.movieResults.first?.id == 278)
-        #expect(results.movieResults.first?.title == "The Shawshank Redemption")
+        #expect(!results.movies.isEmpty)
+        #expect(results.movies.first?.id == 278)
+        #expect(results.movies.first?.title == "The Shawshank Redemption")
     }
 
     @Test("find TV series by TVDB ID")
@@ -42,9 +42,30 @@ struct FindIntegrationTests {
 
         let results = try await findService.find(externalID: externalID, externalSource: .tvdbID)
 
-        #expect(!results.tvResults.isEmpty)
-        #expect(results.tvResults.first?.id == 1396)
-        #expect(results.tvResults.first?.name == "Breaking Bad")
+        #expect(!results.tvSeries.isEmpty)
+        #expect(results.tvSeries.first?.id == 1396)
+        #expect(results.tvSeries.first?.name == "Breaking Bad")
+    }
+
+    ///
+    /// `/find` sends list-item-shaped people, including `original_name` and
+    /// `known_for`, which `PersonListItem` decodes. The previous `Person` element
+    /// type threw both away.
+    ///
+    @Test("find person by IMDb ID")
+    func findPersonByIMDbID() async throws {
+        // Leonardo DiCaprio
+        let externalID = "nm0000138"
+
+        let results = try await findService.find(externalID: externalID, externalSource: .imdbID)
+
+        let person = try #require(results.people.first)
+        #expect(person.id == 6193)
+        #expect(person.name == "Leonardo DiCaprio")
+        #expect(!person.originalName.isEmpty)
+        #expect(!(person.knownFor ?? []).isEmpty)
+        #expect(results.movies.isEmpty)
+        #expect(results.tvSeries.isEmpty)
     }
 
     ///
@@ -61,7 +82,7 @@ struct FindIntegrationTests {
 
         let results = try await findService.find(externalID: externalID, externalSource: .tvdbID)
 
-        let tvSeason = try #require(results.tvSeasonResults.first)
+        let tvSeason = try #require(results.tvSeasons.first)
         #expect(tvSeason.id == 59780)
         #expect(tvSeason.seasonNumber == 1)
         #expect(tvSeason.showID == 46648)
@@ -73,9 +94,9 @@ struct FindIntegrationTests {
 
         let results = try await findService.find(externalID: externalID, externalSource: .imdbID)
 
-        #expect(results.movieResults.isEmpty)
-        #expect(results.tvResults.isEmpty)
-        #expect(results.personResults.isEmpty)
+        #expect(results.movies.isEmpty)
+        #expect(results.tvSeries.isEmpty)
+        #expect(results.people.isEmpty)
     }
 
     @Test("find with empty external ID throws bad request")

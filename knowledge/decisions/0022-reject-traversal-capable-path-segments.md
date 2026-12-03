@@ -1,6 +1,6 @@
 # ADR-0022: Reject traversal-capable path segments at the `TMDbAPIClient` choke point
 
-- **Status:** Accepted (in 20.0.0, unreleased)
+- **Status:** Accepted (shipped in 20.0.0)
 - **Date:** 2026-08-13
 - **Deciders:** Adam Young (issue #421 delivery)
 

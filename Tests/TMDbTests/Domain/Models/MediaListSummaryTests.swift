@@ -36,8 +36,8 @@ struct MediaListSummaryTests {
         #expect(result.description == "Test Description")
         #expect(result.itemCount == 10)
         #expect(result.favoriteCount == 5)
-        #expect(result.iso6391 == "en")
-        #expect(result.iso31661 == "US")
+        #expect(result.languageCode == "en")
+        #expect(result.countryCode == "US")
         #expect(result.listType == "movie")
         #expect(result.posterPath == URL(string: "/poster.jpg"))
     }
@@ -92,10 +92,32 @@ struct MediaListSummaryTests {
         #expect(result.description == "TV Series List")
         #expect(result.itemCount == 30)
         #expect(result.favoriteCount == 15)
-        #expect(result.iso6391 == "en")
-        #expect(result.iso31661 == "US")
+        #expect(result.languageCode == "en")
+        #expect(result.countryCode == "US")
         #expect(result.listType == nil)
         #expect(result.posterPath == URL(string: "/tv_poster.jpg"))
+    }
+
+    /// The ISO-named wire keys are mapped onto `languageCode`/`countryCode` by
+    /// hand-written `CodingKeys`, and `.convertFromSnakeCase` means a raw value
+    /// spelled `iso_639_1` rather than `iso6391` would silently decode `nil`.
+    @Test("a MediaListSummary round-trips its language and country codes", .tags(.encoding))
+    func roundTripsLanguageAndCountryCodes() throws {
+        let original = MediaListSummary(
+            id: 1,
+            name: "Test List",
+            itemCount: 10,
+            favoriteCount: 5,
+            languageCode: "en",
+            countryCode: "US"
+        )
+
+        let encoded = try JSONEncoder.theMovieDatabase.encode(original)
+        let result = try JSONDecoder.theMovieDatabase.decode(MediaListSummary.self, from: encoded)
+
+        #expect(result == original)
+        #expect(result.languageCode == "en")
+        #expect(result.countryCode == "US")
     }
 
 }

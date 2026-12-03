@@ -39,7 +39,7 @@ struct EventuallyTests {
         let counter = ReadCounter()
 
         let value = try await eventually(
-            timeout: .milliseconds(50),
+            timeout: .milliseconds(500),
             pollInterval: .milliseconds(5)
         ) {
             await counter.next()

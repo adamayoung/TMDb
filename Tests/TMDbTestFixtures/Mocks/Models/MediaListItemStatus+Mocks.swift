@@ -11,7 +11,7 @@ import TMDb
 package extension MediaListItemStatus {
 
     static func mock(
-        id: String = "1",
+        id: Int = 1,
         isPresent: Bool = false
     ) -> MediaListItemStatus {
         MediaListItemStatus(

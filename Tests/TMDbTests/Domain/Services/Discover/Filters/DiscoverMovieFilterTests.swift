@@ -239,7 +239,7 @@ struct DiscoverMovieFilterTests { // swiftlint:disable:this type_body_length
 
     @Test("init with release types sets property")
     func initWithReleaseTypesSetsProperty() {
-        let releaseTypes: [MovieReleaseType] = [.theatrical, .digital]
+        let releaseTypes: [ReleaseType] = [.theatrical, .digital]
 
         let filter = DiscoverMovieFilter(releaseTypes: releaseTypes)
 

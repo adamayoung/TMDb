@@ -162,14 +162,14 @@ public struct TVSeries: Identifiable, Codable, Equatable, Hashable, Sendable {
     public let spokenLanguages: [SpokenLanguage]?
 
     ///
-    /// TV series status.
+    /// TV series status. An unmodelled status decodes to ``TVSeriesStatus/unknown``.
     ///
-    public let status: String?
+    public let status: TVSeriesStatus?
 
     ///
-    /// TV series type.
+    /// TV series type. An unmodelled type decodes to ``TVSeriesType/unknown``.
     ///
-    public let type: String?
+    public let type: TVSeriesType?
 
     ///
     /// TV series current popularity.
@@ -255,8 +255,8 @@ public struct TVSeries: Identifiable, Codable, Equatable, Hashable, Sendable {
         productionCompanies: [ProductionCompany]? = nil,
         productionCountries: [ProductionCountry]? = nil,
         spokenLanguages: [SpokenLanguage]? = nil,
-        status: String? = nil,
-        type: String? = nil,
+        status: TVSeriesStatus? = nil,
+        type: TVSeriesType? = nil,
         popularity: Double? = nil,
         voteAverage: Double? = nil,
         voteCount: Int? = nil,
@@ -389,8 +389,8 @@ extension TVSeries {
         self.spokenLanguages = try container.decodeIfPresent(
             [SpokenLanguage].self, forKey: .spokenLanguages
         )
-        self.status = try container.decodeIfPresent(String.self, forKey: .status)
-        self.type = try container.decodeIfPresent(String.self, forKey: .type)
+        self.status = try container.decodeIfPresent(TVSeriesStatus.self, forKey: .status)
+        self.type = try container.decodeIfPresent(TVSeriesType.self, forKey: .type)
         self.popularity = try container.decodeIfPresent(Double.self, forKey: .popularity)
         self.voteAverage = try container.decodeIfPresent(Double.self, forKey: .voteAverage)
         self.voteCount = try container.decodeIfPresent(Int.self, forKey: .voteCount)

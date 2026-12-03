@@ -17,7 +17,7 @@ package extension MediaList {
             // swiftlint:disable:next line_length
             "The idea behind this list is to collect the live action comic book movies from within the Marvel franchise.",
         createdBy: String = "Travis Bell",
-        iso6391: String = "en",
+        languageCode: String = "en",
         itemCount: Int = 69,
         favoriteCount: Int = 0,
         posterPath: URL? = URL(string: "/coJVIUEOToAEGViuhclM7pXC75R.jpg"),
@@ -31,7 +31,7 @@ package extension MediaList {
             name: name,
             description: description,
             createdBy: createdBy,
-            iso6391: iso6391,
+            languageCode: languageCode,
             itemCount: itemCount,
             favoriteCount: favoriteCount,
             posterPath: posterPath,

@@ -216,8 +216,8 @@ extension ToolOutputFormatter {
         if let rating = ratingToken(tvSeries.voteAverage) {
             facts.append(rating)
         }
-        if let status = tvSeries.status, !status.isEmpty {
-            facts.append("status: \(sanitize(status))")
+        if let status = tvSeries.status {
+            facts.append("status: \(status.rawValue)")
         }
         if !facts.isEmpty {
             lines.append(facts.joined(separator: " | "))

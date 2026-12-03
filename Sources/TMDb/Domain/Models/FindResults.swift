@@ -10,55 +10,72 @@ import Foundation
 ///
 /// A model representing the results of a find by external ID query.
 ///
+/// `/find` returns list-item-shaped rows, so movies, TV series and people use the
+/// same ``MovieListItem``, ``TVSeriesListItem`` and ``PersonListItem`` types as
+/// search, discover and every other list surface. Fetch the details of a result
+/// by its identifier when you need more than a list item carries.
+///
 public struct FindResults: Codable, Equatable, Hashable, Sendable {
 
     ///
     /// Movies matching the external ID.
     ///
-    public let movieResults: [Movie]
-
-    ///
-    /// People matching the external ID.
-    ///
-    public let personResults: [Person]
+    public let movies: [MovieListItem]
 
     ///
     /// TV series matching the external ID.
     ///
-    public let tvResults: [TVSeries]
+    public let tvSeries: [TVSeriesListItem]
+
+    ///
+    /// People matching the external ID.
+    ///
+    public let people: [PersonListItem]
 
     ///
     /// TV seasons matching the external ID.
     ///
-    public let tvSeasonResults: [TVSeason]
+    public let tvSeasons: [TVSeason]
 
     ///
     /// TV episodes matching the external ID.
     ///
-    public let tvEpisodeResults: [TVEpisode]
+    public let tvEpisodes: [TVEpisode]
 
     ///
     /// Creates a find results object.
     ///
     /// - Parameters:
-    ///   - movieResults: Movies matching the external ID.
-    ///   - personResults: People matching the external ID.
-    ///   - tvResults: TV series matching the external ID.
-    ///   - tvSeasonResults: TV seasons matching the external ID.
-    ///   - tvEpisodeResults: TV episodes matching the external ID.
+    ///   - movies: Movies matching the external ID.
+    ///   - tvSeries: TV series matching the external ID.
+    ///   - people: People matching the external ID.
+    ///   - tvSeasons: TV seasons matching the external ID.
+    ///   - tvEpisodes: TV episodes matching the external ID.
     ///
     public init(
-        movieResults: [Movie] = [],
-        personResults: [Person] = [],
-        tvResults: [TVSeries] = [],
-        tvSeasonResults: [TVSeason] = [],
-        tvEpisodeResults: [TVEpisode] = []
+        movies: [MovieListItem] = [],
+        tvSeries: [TVSeriesListItem] = [],
+        people: [PersonListItem] = [],
+        tvSeasons: [TVSeason] = [],
+        tvEpisodes: [TVEpisode] = []
     ) {
-        self.movieResults = movieResults
-        self.personResults = personResults
-        self.tvResults = tvResults
-        self.tvSeasonResults = tvSeasonResults
-        self.tvEpisodeResults = tvEpisodeResults
+        self.movies = movies
+        self.tvSeries = tvSeries
+        self.people = people
+        self.tvSeasons = tvSeasons
+        self.tvEpisodes = tvEpisodes
+    }
+
+}
+
+extension FindResults {
+
+    private enum CodingKeys: String, CodingKey {
+        case movies = "movieResults"
+        case tvSeries = "tvResults"
+        case people = "personResults"
+        case tvSeasons = "tvSeasonResults"
+        case tvEpisodes = "tvEpisodeResults"
     }
 
 }
