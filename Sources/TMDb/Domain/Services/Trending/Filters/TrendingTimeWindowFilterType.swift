@@ -8,7 +8,7 @@
 import Foundation
 
 ///
-/// Sort specifier when fetching TV series.
+/// The time window to fetch trending movies, TV series or people over.
 ///
 public enum TrendingTimeWindowFilterType: String, Sendable {
 

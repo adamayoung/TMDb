@@ -62,6 +62,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A `TMDbClient` no longer leaks a `URLSession` when it is released. The client
+  creates a private, cache-free session for user-specific requests and never
+  invalidated it, so an app or test suite that built clients repeatedly
+  accumulated sessions and their connection pools. Your own injected session is
+  left untouched (#430).
+
+- `TMDbConfiguration.system` — the default for every `TMDbClient` initializer —
+  no longer sends `language=und` when the system locale's language is
+  undetermined, as it often is in a Linux container with no locale configured.
+  The default language is left unset instead. Server deployments should pass an
+  explicit configuration (#430).
+
+- A list item (`lists.details(forList:)`, `lists.items(forList:)`) with a
+  malformed, non-empty `release_date` or `first_air_date` now throws a
+  `DecodingError`, as every other model's dates do, instead of quietly decoding
+  as `nil`. An empty date still decodes as `nil` (#430).
+
+- `Person.birthday` and `Person.deathday` now decode an empty string as `nil`,
+  matching `Person.homepageURL`, instead of failing the whole person (#430).
+
+- With a custom `HTTPClient`, a successful response with no body now throws
+  `TMDbError.decode` rather than a context-free `.unknown`; and a response that
+  is not an HTTP response now throws `.network` (#430).
+
+- `VideoSize.unknown` now encodes as `0` instead of `2161`, a fake size one past
+  `.s2160` (#430).
+
 - A malformed day-precision date now fails to decode instead of quietly becoming
   a different, plausible-looking date. The parser rolled impossible components
   over, so `"release_date": "2025-13-45"` decoded as 14 February 2026 and

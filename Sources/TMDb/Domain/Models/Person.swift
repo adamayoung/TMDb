@@ -183,8 +183,8 @@ extension Person {
             String.self, forKey: .knownForDepartment
         )
         self.biography = try container.decodeIfPresent(String.self, forKey: .biography)
-        self.birthday = try container.decodeIfPresent(Date.self, forKey: .birthday)
-        self.deathday = try container.decodeIfPresent(Date.self, forKey: .deathday)
+        self.birthday = try container.decodeNonEmptyDateIfPresent(forKey: .birthday)
+        self.deathday = try container.decodeNonEmptyDateIfPresent(forKey: .deathday)
         self.gender = (try? container.decodeIfPresent(Gender.self, forKey: .gender)) ?? .unknown
         self.placeOfBirth = try container.decodeIfPresent(String.self, forKey: .placeOfBirth)
         self.profilePath = try container.decodeIfPresent(URL.self, forKey: .profilePath)

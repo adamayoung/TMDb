@@ -19,3 +19,6 @@ junit-swift-testing.xml
 
 # Git worktrees
 .worktrees/
+# Python bytecode (from the Scripts/ self-tests)
+__pycache__/
+*.pyc

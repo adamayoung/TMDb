@@ -25,13 +25,13 @@ final class TMDbV4JSONSerialiser: Serialiser {
 
     init() {}
 
-    func decode<T: Decodable>(_ type: T.Type, from data: Data) async throws -> T {
+    func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
         let decoder = JSONDecoder.theMovieDatabaseV4
 
         return try decoder.decode(type, from: data)
     }
 
-    func encode(_ value: some Encodable) async throws -> Data {
+    func encode(_ value: some Encodable) throws -> Data {
         let encoder = JSONEncoder.theMovieDatabaseV4
 
         return try encoder.encode(value)
