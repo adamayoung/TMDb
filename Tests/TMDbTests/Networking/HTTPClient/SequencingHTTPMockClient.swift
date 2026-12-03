@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Testing
 @testable import TMDb
 
 final class SequencingHTTPMockClient: HTTPClient, @unchecked Sendable {
