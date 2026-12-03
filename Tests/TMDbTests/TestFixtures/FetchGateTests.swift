@@ -8,7 +8,6 @@
 import Foundation
 import Testing
 
-@Suite
 struct FetchGateTests {
 
     @Test("wait returns once the gate is opened")

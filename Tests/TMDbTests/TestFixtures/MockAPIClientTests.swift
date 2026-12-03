@@ -9,11 +9,10 @@ import Foundation
 import Testing
 @testable import TMDb
 
-@Suite
 struct MockAPIClientTests {
 
     @Test("perform from many concurrent callers records every request and serves every stub")
-    func performFromManyConcurrentCallersRecordsEveryRequest() async throws {
+    func performFromManyConcurrentCallersRecordsEveryRequest() async {
         let apiClient = MockAPIClient()
         let callCount = 200
         for _ in 0 ..< callCount {
@@ -23,7 +22,7 @@ struct MockAPIClientTests {
         let served = await withTaskGroup(of: Bool.self) { group in
             for _ in 0 ..< callCount {
                 group.addTask {
-                    (try? await apiClient.perform(MovieGenresRequest(language: nil))) != nil
+                    await (try? apiClient.perform(MovieGenresRequest(language: nil))) != nil
                 }
             }
 

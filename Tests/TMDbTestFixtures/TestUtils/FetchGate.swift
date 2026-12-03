@@ -63,7 +63,7 @@ package actor FetchGate {
                     return
                 }
 
-                await self.expire(id, after: timeout, sourceLocation: sourceLocation)
+                self.expire(id, after: timeout, sourceLocation: sourceLocation)
             }
 
             waiters[id] = Waiter(continuation: continuation, deadline: deadline)
