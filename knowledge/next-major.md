@@ -85,15 +85,3 @@ CHANGELOG records it) or is rejected outright (record that in
   (`V4List.sortBy: String` vs `V4ListSummary.sortBy: Int` is deliberate and
   documented. Leave it.)
 - **Source:** issue #429, item 6 (2026-12-03). Items 1–5 shipped in 20.0.0.
-
-### Type `TVSeries.type` with `TVSeriesType`
-
-- **What:** `TVSeries.type` is `String?`, while `DiscoverTVSeriesFilter.withType`
-  takes `TVSeriesType` (numeric codes). It is the pattern
-  [ADR-0031](decisions/0031-one-type-per-server-vocabulary.md) fixed for
-  `TVSeries.status`: give `TVSeriesType` string raw values plus a decode-only
-  `.unknown`, map to the filter codes internally, and retype the property.
-- **Why it waits:** it was outside issue #429's scope and was spotted during
-  that delivery. It can still land in 20.0.0 if 20.0.0 is untagged when you
-  read this.
-- **Source:** issue #429 delivery (2026-12-03).

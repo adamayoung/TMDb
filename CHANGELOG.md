@@ -351,6 +351,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `TMDbError.badRequest`. If you read `TVSeriesStatus.rawValue`, it is now the
   status string rather than the filter code.
 
+- **Breaking:** `TVSeries.type` changes from `String?` to `TVSeriesType?`, the
+  same change `TVSeries.status` gets. `TVSeriesType`'s raw values are now the
+  strings `/tv/{id}` sends (`"Scripted"`, `"Talk Show"`…) rather than the
+  numeric `with_type` codes, which the discover filter still sends. It gains an
+  `.unknown` case, which a type this library does not model decodes to.
+  `.unknown` is **decode-only**: putting it in `DiscoverTVSeriesFilter.withType`
+  makes `discover.tvSeries` throw `TMDbError.badRequest`. If you read
+  `TVSeriesType.rawValue`, it is now the type string rather than the filter
+  code.
+
 - **Breaking:** `MovieReleaseType` is removed. `DiscoverMovieFilter.releaseTypes`
   now takes `[ReleaseType]` — the type `ReleaseDate.type` already used for the
   same TMDb vocabulary. Every case name carries over except

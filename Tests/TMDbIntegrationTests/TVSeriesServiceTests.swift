@@ -33,6 +33,7 @@ struct TVSeriesServiceTests {
         #expect(tvSeries.name == "Loki")
         let status = try #require(tvSeries.status)
         #expect(status != .unknown)
+        #expect(tvSeries.type == .scripted)
 
         let season = try #require(tvSeries.seasons?.first)
         #expect(season.episodeCount != nil)

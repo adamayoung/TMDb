@@ -143,7 +143,8 @@ private extension APIRequestQueryItems {
 
         if let withType = filter.withType {
             self[.withType] = withType
-                .map { "\($0.rawValue)" }
+                .compactMap(\.discoverFilterCode)
+                .map { "\($0)" }
                 .joined(separator: "|")
         }
 

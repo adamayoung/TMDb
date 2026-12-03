@@ -142,6 +142,10 @@ public struct DiscoverTVSeriesFilter: Equatable, Hashable, Sendable {
     ///
     /// Show type filter.
     ///
+    /// ``TVSeriesType/unknown`` is decode-only: a filter containing it makes
+    /// ``DiscoverService/tvSeries(filter:sortedBy:page:language:)`` throw
+    /// ``TMDbError/badRequest(_:)``.
+    ///
     public let withType: [TVSeriesType]?
 
     ///

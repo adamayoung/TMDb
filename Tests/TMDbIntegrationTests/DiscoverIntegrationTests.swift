@@ -161,6 +161,21 @@ struct DiscoverIntegrationTests {
         #expect(tvSeries.status == .ended)
     }
 
+    /// `with_type` takes the numeric codes `0`–`6` while `/tv/{id}` spells the
+    /// same types out as strings; one talk show is fetched back to check the
+    /// two encodings line up, including the two-word `"Talk Show"`.
+    @Test("TV series with type")
+    func tvSeriesWithType() async throws {
+        let filter = DiscoverTVSeriesFilter(withType: [.talkShow])
+
+        let tvSeriesList = try await discoverService.tvSeries(filter: filter)
+
+        let first = try #require(tvSeriesList.results.first)
+        let tvSeries = try await CredentialHelper.shared.makeClient().tvSeries
+            .details(forTVSeries: first.id)
+        #expect(tvSeries.type == .talkShow)
+    }
+
     @Test("TV series including null first air dates")
     func tvSeriesIncludingNullFirstAirDates() async throws {
         let filter = DiscoverTVSeriesFilter(includeNullFirstAirDates: true)
