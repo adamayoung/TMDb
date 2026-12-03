@@ -9,34 +9,95 @@ import Foundation
 @testable import TMDb
 @testable import TMDbIntelligence
 
-final class MockPersonNameExtractor: PersonNameExtracting, @unchecked Sendable {
-    var result: [String] = []
+///
+/// A minimal lock-guarded box, so the small planner doubles below can be shared
+/// across concurrent callers without each repeating the lock boilerplate.
+///
+private final class Locked<Value>: @unchecked Sendable {
+
+    private let lock = NSLock()
+    private var value: Value
+
+    init(_ value: Value) {
+        self.value = value
+    }
+
+    func withLock<R>(_ body: (inout Value) -> R) -> R {
+        lock.lock()
+        defer { lock.unlock() }
+        return body(&value)
+    }
+
+}
+
+final class MockPersonNameExtractor: PersonNameExtracting, Sendable {
+    private let state = Locked<[String]>([])
+    var result: [String] {
+        get { state.withLock { $0 } }
+        set { state.withLock { $0 = newValue } }
+    }
+
     func people(in prompt: String) -> [String] {
         result
     }
 }
 
-final class MockPromptLanguageDetector: PromptLanguageDetecting, @unchecked Sendable {
-    var isNonEnglish = false
-    private(set) var calls: [String] = []
+final class MockPromptLanguageDetector: PromptLanguageDetecting, Sendable {
+    private struct Storage {
+        var isNonEnglish = false
+        var calls: [String] = []
+    }
+
+    private let state = Locked(Storage())
+    var isNonEnglish: Bool {
+        get { state.withLock { $0.isNonEnglish } }
+        set { state.withLock { $0.isNonEnglish = newValue } }
+    }
+
+    var calls: [String] {
+        state.withLock { $0.calls }
+    }
+
     func isConfidentlyNonEnglish(_ prompt: String) -> Bool {
-        calls.append(prompt)
-        return isNonEnglish
+        state.withLock { storage in
+            storage.calls.append(prompt)
+            return storage.isNonEnglish
+        }
     }
 }
 
-final class MockIntentClassifier: IntentClassifying, @unchecked Sendable {
-    var intent: SearchPlan.Intent?
+final class MockIntentClassifier: IntentClassifying, Sendable {
+    private let state = Locked<SearchPlan.Intent?>(nil)
+    var intent: SearchPlan.Intent? {
+        get { state.withLock { $0 } }
+        set { state.withLock { $0 = newValue } }
+    }
+
     func classify(_ prompt: String) -> SearchPlan.Intent? {
         intent
     }
 }
 
-final class MockDeterministicSearchPlanning: DeterministicSearchPlanning, @unchecked Sendable {
-    var plan: SearchPlan?
-    private(set) var calls: [String] = []
+final class MockDeterministicSearchPlanning: DeterministicSearchPlanning, Sendable {
+    private struct Storage {
+        var plan: SearchPlan?
+        var calls: [String] = []
+    }
+
+    private let state = Locked(Storage())
+    var plan: SearchPlan? {
+        get { state.withLock { $0.plan } }
+        set { state.withLock { $0.plan = newValue } }
+    }
+
+    var calls: [String] {
+        state.withLock { $0.calls }
+    }
+
     func confidentPlan(for prompt: String) -> SearchPlan? {
-        calls.append(prompt)
-        return plan
+        state.withLock { storage in
+            storage.calls.append(prompt)
+            return storage.plan
+        }
     }
 }
