@@ -40,7 +40,10 @@ public enum VideoSize: Int, Codable, Equatable, Hashable, Sendable {
     ///
     /// Unknown.
     ///
-    case unknown
+    /// Its raw value is the sentinel `0`, which no real video size uses, so
+    /// encoding it never emits a plausible-looking size.
+    ///
+    case unknown = 0
 
     ///
     /// Creates a new instance by decoding from the given decoder.

@@ -179,9 +179,9 @@ struct TMDbAPIClientTests {
         #expect(thrownError == .network(networkError))
     }
 
-    @Test("perform when response has no data throws unknown error")
+    @Test("perform when success response has no data throws decode error")
     @MainActor
-    func performWhenResponseHasNoDataThrowsUnknownError() async throws {
+    func performWhenSuccessResponseHasNoDataThrowsDecodeError() async throws {
         let stubRequest = APIStubRequest<String, String>(path: "/endpoint")
         httpClient.result = .success(HTTPResponse(statusCode: 200, data: nil))
 
@@ -192,7 +192,14 @@ struct TMDbAPIClientTests {
             thrownError = error
         }
 
-        #expect(thrownError == .unknown)
+        guard case .decode(let underlyingError) = thrownError else {
+            Issue.record("Expected decode error but got \(String(describing: thrownError))")
+            return
+        }
+        guard case .dataCorrupted = underlyingError as? DecodingError else {
+            Issue.record("Expected DecodingError.dataCorrupted but got \(underlyingError)")
+            return
+        }
     }
 
     @Test("perform when decode fails throws decode error")

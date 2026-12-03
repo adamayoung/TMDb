@@ -71,9 +71,16 @@ struct MovieIntegrationTests {
         #expect(movie.id == movieID)
         let collection = try #require(movie.belongsToCollection)
         #expect(collection.id == 1241)
-        #expect(collection.name == "Harry Potter Collection")
-        #expect(collection.posterPath != nil)
-        #expect(collection.backdropPath != nil)
+        // The name and artwork are community-editable, so assert their shape
+        // rather than their values: a renamed collection or a removed poster is
+        // TMDb's data changing, not this library breaking.
+        #expect(!collection.name.isEmpty)
+        if let posterPath = collection.posterPath {
+            #expect(!posterPath.absoluteString.isEmpty)
+        }
+        if let backdropPath = collection.backdropPath {
+            #expect(!backdropPath.absoluteString.isEmpty)
+        }
     }
 
     @Test("credits")

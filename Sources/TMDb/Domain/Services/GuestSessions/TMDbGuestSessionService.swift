@@ -7,7 +7,6 @@
 
 import Foundation
 
-@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 final class TMDbGuestSessionService: GuestSessionService {
 
     private let apiClient: any APIClient
@@ -66,7 +65,6 @@ final class TMDbGuestSessionService: GuestSessionService {
 
 }
 
-@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension TMDbGuestSessionService {
 
     private static func validate(guestSessionID: String) throws(TMDbError) {

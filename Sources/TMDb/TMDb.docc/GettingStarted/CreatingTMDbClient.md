@@ -47,6 +47,13 @@ let tmdbClient = TMDbClient(
 )
 ```
 
+``TMDbConfiguration/system`` is the default for every `TMDbClient` initializer.
+On a server, pass explicit values instead: the process locale describes the
+host, not the person a request is for, and a Linux container often has no
+locale configured at all. When the locale's language is undetermined (`und`),
+``TMDbConfiguration/system`` sends no default language rather than a
+meaningless one.
+
 ### Configuration with custom HTTP Client
 
 TMDb can be configured with your own adapter to perform network tasks. It allows

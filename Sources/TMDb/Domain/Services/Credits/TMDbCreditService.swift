@@ -7,7 +7,6 @@
 
 import Foundation
 
-@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 final class TMDbCreditService: CreditService {
 
     private let apiClient: any APIClient
@@ -25,7 +24,6 @@ final class TMDbCreditService: CreditService {
 
 }
 
-@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension TMDbCreditService {
 
     private static func validate(id: Credit.ID) throws(TMDbError) {

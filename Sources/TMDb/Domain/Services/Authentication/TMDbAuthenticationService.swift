@@ -7,7 +7,6 @@
 
 import Foundation
 
-@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 final class TMDbAuthenticationService: AuthenticationService {
 
     private let apiClient: any APIClient
@@ -84,7 +83,6 @@ final class TMDbAuthenticationService: AuthenticationService {
 
 }
 
-@available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension TMDbAuthenticationService {
 
     private static func validate(accessToken: String) throws(TMDbError) {

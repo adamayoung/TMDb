@@ -46,12 +46,26 @@ final class URLSessionHTTPClientAdapter: HTTPClient, Sendable {
         self.noCacheURLSession = URLSession(configuration: configuration)
     }
 
+    /// Releases the cache-free session this adapter created.
+    ///
+    /// A `URLSession` holds its delegate queue and connection pool until it is
+    /// invalidated, so an app that builds a `TMDbClient` per screen (or a test
+    /// suite that builds one per test) would otherwise accumulate them. Only
+    /// `noCacheURLSession` is invalidated: the injected session belongs to the
+    /// caller, who may still be using it — and invalidating `URLSession.shared`
+    /// is not allowed.
+    ///
+    /// `finishTasksAndInvalidate()` lets any task already in flight complete.
+    deinit {
+        noCacheURLSession.finishTasksAndInvalidate()
+    }
+
     func perform(request: HTTPRequest) async throws -> HTTPResponse {
         let urlRequest = Self.urlRequest(from: request)
 
         let (data, response) = try await perform(urlRequest, using: session(for: request))
 
-        return Self.httpResponse(from: data, response: response)
+        return try Self.httpResponse(from: data, response: response)
     }
 
     ///
@@ -88,9 +102,23 @@ extension URLSessionHTTPClientAdapter {
         return urlRequest
     }
 
-    private static func httpResponse(from data: Data, response: URLResponse) -> HTTPResponse {
+    ///
+    /// Converts a `URLSession` result into an ``HTTPResponse``.
+    ///
+    /// - Parameters:
+    ///   - data: The response body.
+    ///   - response: The response metadata.
+    ///
+    /// - Returns: The HTTP response.
+    ///
+    /// - Throws: `URLError(.badServerResponse)` when the response is not an
+    ///   `HTTPURLResponse`. That surfaces as `TMDbAPIError.network` — a
+    ///   transport failure with a cause — rather than an invented status code
+    ///   that would collapse into a context-free `TMDbAPIError.unknown`.
+    ///
+    static func httpResponse(from data: Data, response: URLResponse) throws -> HTTPResponse {
         guard let httpURLResponse = response as? HTTPURLResponse else {
-            return HTTPResponse(statusCode: -1, data: nil)
+            throw URLError(.badServerResponse)
         }
 
         let statusCode = httpURLResponse.statusCode

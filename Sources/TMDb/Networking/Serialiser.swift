@@ -11,8 +11,8 @@ protocol Serialiser: Sendable {
 
     var mimeType: String { get }
 
-    func decode<T: Decodable>(_ type: T.Type, from data: Data) async throws -> T
+    func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T
 
-    func encode(_ value: some Encodable) async throws -> Data
+    func encode(_ value: some Encodable) throws -> Data
 
 }
