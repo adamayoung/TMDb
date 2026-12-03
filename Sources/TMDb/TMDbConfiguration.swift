@@ -164,12 +164,7 @@ public struct TMDbConfiguration: Sendable, Equatable {
             return nil
         }
 
-        let identifier = locale.language.minimalIdentifier
-        guard !identifier.isEmpty, identifier != "und", !identifier.hasPrefix("und-") else {
-            return nil
-        }
-
-        return identifier
+        return locale.language.minimalIdentifier
     }
 
 }
