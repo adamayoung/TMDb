@@ -249,7 +249,7 @@ extension TVSeriesTests {
                 )
             ],
             status: .returning,
-            type: "Scripted",
+            type: .scripted,
             popularity: 53.516,
             voteAverage: 8.2,
             voteCount: 4682,

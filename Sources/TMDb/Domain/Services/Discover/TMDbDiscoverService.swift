@@ -43,6 +43,7 @@ final class TMDbDiscoverService: DiscoverService {
         language: String? = nil
     ) async throws(TMDbError) -> TVSeriesPageableList {
         try Self.validate(statuses: filter?.withStatus)
+        try Self.validate(types: filter?.withType)
 
         let languageCode = language ?? configuration.defaultLanguage
         let request = DiscoverTVSeriesRequest(
@@ -78,6 +79,17 @@ extension TMDbDiscoverService {
         guard statuses?.contains(.unknown) != true else {
             throw .badRequest(
                 TMDbErrorContext(statusMessage: "Status filter must not contain unknown")
+            )
+        }
+    }
+
+    /// `TVSeriesType.unknown` exists so a type TMDb adds later decodes instead of
+    /// failing a whole response. It has no `with_type` code, so it is caught
+    /// here rather than sent.
+    private static func validate(types: [TVSeriesType]?) throws(TMDbError) {
+        guard types?.contains(.unknown) != true else {
+            throw .badRequest(
+                TMDbErrorContext(statusMessage: "Type filter must not contain unknown")
             )
         }
     }

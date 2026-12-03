@@ -47,8 +47,9 @@ We will keep **one public type per TMDb vocabulary** and use it on both sides:
   or silently drop the `.unknown` element.
 - Changing the raw value of an existing filter type is source-breaking for
   anyone who read `.rawValue`. That is why this landed in a major.
-- `TVSeries.type: String?` alongside the filter's `TVSeriesType` is the same
-  pattern, not yet fixed. It needs the same treatment in a future major.
+- `TVSeries.type` and the filter's `TVSeriesType` were the same split. Issue
+  #533 applied the same treatment in 20.0.0 (`TVSeriesType.discoverFilterCode`
+  maps to `with_type`'s `0`–`6`).
 
 ## Alternatives considered
 

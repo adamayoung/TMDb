@@ -167,9 +167,9 @@ public struct TVSeries: Identifiable, Codable, Equatable, Hashable, Sendable {
     public let status: TVSeriesStatus?
 
     ///
-    /// TV series type.
+    /// TV series type. An unmodelled type decodes to ``TVSeriesType/unknown``.
     ///
-    public let type: String?
+    public let type: TVSeriesType?
 
     ///
     /// TV series current popularity.
@@ -256,7 +256,7 @@ public struct TVSeries: Identifiable, Codable, Equatable, Hashable, Sendable {
         productionCountries: [ProductionCountry]? = nil,
         spokenLanguages: [SpokenLanguage]? = nil,
         status: TVSeriesStatus? = nil,
-        type: String? = nil,
+        type: TVSeriesType? = nil,
         popularity: Double? = nil,
         voteAverage: Double? = nil,
         voteCount: Int? = nil,
@@ -390,7 +390,7 @@ extension TVSeries {
             [SpokenLanguage].self, forKey: .spokenLanguages
         )
         self.status = try container.decodeIfPresent(TVSeriesStatus.self, forKey: .status)
-        self.type = try container.decodeIfPresent(String.self, forKey: .type)
+        self.type = try container.decodeIfPresent(TVSeriesType.self, forKey: .type)
         self.popularity = try container.decodeIfPresent(Double.self, forKey: .popularity)
         self.voteAverage = try container.decodeIfPresent(Double.self, forKey: .voteAverage)
         self.voteCount = try container.decodeIfPresent(Int.self, forKey: .voteCount)

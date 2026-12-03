@@ -258,4 +258,28 @@ struct TMDbDiscoverServiceTests {
         #expect(apiClient.requests.isEmpty)
     }
 
+    @Test("tvSeries with an unknown type throws bad request without a call")
+    func tvSeriesWithUnknownTypeThrows() async throws {
+        let filter = DiscoverTVSeriesFilter(withType: [.scripted, .unknown])
+
+        await #expect(throws: TMDbError.badRequest(
+            TMDbErrorContext(statusMessage: "Type filter must not contain unknown")
+        )) {
+            _ = try await service.tvSeries(filter: filter)
+        }
+
+        #expect(apiClient.requests.isEmpty)
+    }
+
+    @Test("tvSeries with known types sends their filter codes")
+    func tvSeriesWithKnownTypesSendsFilterCodes() async throws {
+        let filter = DiscoverTVSeriesFilter(withType: [.talkShow, .video])
+        apiClient.addResponse(.success(TVSeriesPageableList.mock()))
+
+        _ = try await service.tvSeries(filter: filter)
+
+        let request = try #require(apiClient.lastRequest as? DiscoverTVSeriesRequest)
+        #expect(request.queryItems["with_type"] == "5|6")
+    }
+
 }
