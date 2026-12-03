@@ -162,10 +162,7 @@ public struct TVSeries: Identifiable, Codable, Equatable, Hashable, Sendable {
     public let spokenLanguages: [SpokenLanguage]?
 
     ///
-    /// TV series status.
-    ///
-    /// A status TMDb sends that this library does not yet model decodes to
-    /// ``TVSeriesStatus/unknown``.
+    /// TV series status. An unmodelled status decodes to ``TVSeriesStatus/unknown``.
     ///
     public let status: TVSeriesStatus?
 
