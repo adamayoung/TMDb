@@ -1,6 +1,6 @@
 # ADR-0030: Service protocols are not for conformance outside the testing libraries
 
-- **Status:** Accepted (in 20.0.0, unreleased)
+- **Status:** Accepted (shipped in 20.0.0)
 - **Date:** 2026-08-18 (decided on issue #427); recorded 2026-12-03
 - **Deciders:** Adam Young
 
