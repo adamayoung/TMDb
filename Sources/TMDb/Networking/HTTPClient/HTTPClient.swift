@@ -15,6 +15,10 @@ public protocol HTTPClient: Sendable {
     ///
     /// Performs an HTTP request.
     ///
+    /// Custom clients translate `request.method` using its `rawValue`, which
+    /// is the supported translation pattern. New methods may be added in
+    /// minor releases, so do not switch over it exhaustively.
+    ///
     /// - Parameter request: The HTTP request.
     ///
     /// - Throws: `Error`.
