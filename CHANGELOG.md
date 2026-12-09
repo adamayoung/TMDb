@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
      knowledge/next-major.md first — it lists approved breaking changes
      waiting for exactly this bump. Ship them or consciously re-defer. -->
 
+## [21.0.0] - Unreleased
+
+### Changed
+
+- **Breaking:** `HTTPRequest.Method` is now a struct with static members
+  (`.get`, `.post`, `.put`, `.delete`) instead of an enum, so new methods
+  can be added in minor releases without breaking exhaustive switches.
+  Construct a method the library does not name yet with
+  `HTTPRequest.Method(rawValue:)`, which is now non-failable, and translate
+  a method in a custom `HTTPClient` using its `rawValue`. Closes #428.
+
 ## [20.0.0] - 2026-12-03
 
 ### Added

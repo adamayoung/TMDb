@@ -82,29 +82,58 @@ public struct HTTPRequest: Sendable {
 public extension HTTPRequest {
 
     ///
-    /// An enumeration representing HTTP methods.
+    /// A structure representing HTTP methods.
     ///
-    enum Method: String, Sendable {
+    /// `Method` is an extensible struct rather than an enum: new methods may
+    /// be added in minor releases, so do not switch over it exhaustively.
+    /// Custom ``HTTPClient`` implementations should translate a method using
+    /// its ``rawValue``.
+    ///
+    /// Use ``init(rawValue:)`` to construct a method the library does not
+    /// name yet, such as `PATCH`.
+    ///
+    struct Method: Sendable, Equatable, Hashable, CustomStringConvertible {
+
+        ///
+        /// The method's raw value, for example `"GET"`.
+        ///
+        public let rawValue: String
+
+        ///
+        /// Create a method from its raw value.
+        ///
+        /// - Parameter rawValue: The method token, for example `"PATCH"`.
+        ///
+        public init(rawValue: String) {
+            self.rawValue = rawValue
+        }
 
         ///
         /// HTTP GET method.
         ///
-        case get = "GET"
+        public static let get = Method(rawValue: "GET")
 
         ///
         /// HTTP POST method.
         ///
-        case post = "POST"
+        public static let post = Method(rawValue: "POST")
 
         ///
         /// HTTP DELETE method.
         ///
-        case delete = "DELETE"
+        public static let delete = Method(rawValue: "DELETE")
 
         ///
         /// HTTP PUT method.
         ///
-        case put = "PUT"
+        public static let put = Method(rawValue: "PUT")
+
+        ///
+        /// A textual representation of the method, equal to its ``rawValue``.
+        ///
+        public var description: String {
+            rawValue
+        }
 
     }
 
