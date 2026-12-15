@@ -15,6 +15,7 @@ TMDbClient (main facade)
 ├── AuthenticationService
 ├── V4AuthenticationService
 ├── V4ListService
+├── V4AccountService
 ├── CertificationService
 ├── ChangesService
 ├── CollectionService

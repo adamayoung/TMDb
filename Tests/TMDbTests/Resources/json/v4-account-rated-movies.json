@@ -1,0 +1,55 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/dUVbWINfRMGojGZRcO6GF1Z2nV8.jpg",
+      "genre_ids": [
+        12,
+        14,
+        28
+      ],
+      "id": 120,
+      "original_language": "en",
+      "original_title": "The Lord of the Rings: The Fellowship of the Ring",
+      "overview": "Young hobbit Frodo Baggins, after inheriting a mysterious ring from his uncle Bilbo, must leave his home in order to keep it from falling into the hands of its evil creator. Along the way, a fellowship is formed to protect the ringbearer and make sure that the ring arrives at its final destination: Mt. Doom, the only place where it can be destroyed.",
+      "popularity": 79.298,
+      "poster_path": "/6oom5QYQ2yQTMJIbnvbkBL9cHo6.jpg",
+      "release_date": "2001-12-18",
+      "title": "The Lord of the Rings: The Fellowship of the Ring",
+      "video": false,
+      "vote_average": 8.4,
+      "vote_count": 22626,
+      "account_rating": {
+        "created_at": "2012-02-15T15:18:04.000Z",
+        "value": 8.0
+      }
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/YL3GPOiDcNraIJOVDCZsoOBoDy.jpg",
+      "genre_ids": [
+        878,
+        28,
+        12,
+        53
+      ],
+      "id": 106,
+      "original_language": "en",
+      "original_title": "Predator",
+      "overview": "A team of elite commandos on a secret mission in a Central American jungle come to find themselves hunted by an extraterrestrial warrior.",
+      "popularity": 61.013,
+      "poster_path": "/9XibNLfmUWCg0PPydmyoCl1KxvF.jpg",
+      "release_date": "1987-06-12",
+      "title": "Predator",
+      "video": false,
+      "vote_average": 7.491,
+      "vote_count": 6958,
+      "account_rating": {
+        "value": 6
+      }
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 2
+}

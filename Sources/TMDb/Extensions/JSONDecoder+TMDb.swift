@@ -95,11 +95,18 @@ extension JSONDecoder {
         return decoder
     }
 
-    /// The v4 API returns **both** date shapes, sometimes in one response:
-    /// account-list summaries carry `"2026-08-06 23:26:00 UTC"` while list
-    /// items carry `"1999-10-15"`. Neither v3 decoder handles both.
+    /// ISO 8601 with fractional seconds (e.g. "2012-02-15T15:18:04.000Z").
+    private static let iso8601FractionalStrategy = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+
+    /// ISO 8601 with whole seconds (e.g. "2012-02-15T15:18:04Z").
+    private static let iso8601Strategy = Date.ISO8601FormatStyle()
+
+    /// The v4 API returns **three** date shapes, sometimes in one response:
+    /// account-list summaries carry `"2026-08-06 23:26:00 UTC"`, list items
+    /// carry `"1999-10-15"`, and account ratings carry ISO 8601
+    /// `"2012-02-15T15:18:04.000Z"`. No v3 decoder handles all of them.
     ///
-    /// The timestamp form is tried first because the day-precision strategy
+    /// The timestamp forms are tried first because the day-precision strategy
     /// cannot consume a timestamp that has already failed, and the fallback
     /// reuses the v3 day-precision strategy — including its GMT time zone — so
     /// the same `release_date` decodes to the same instant whichever API
@@ -115,12 +122,20 @@ extension JSONDecoder {
                 return date
             }
 
+            if let date = try? Date(dateString, strategy: iso8601FractionalStrategy) {
+                return date
+            }
+
+            if let date = try? Date(dateString, strategy: iso8601Strategy) {
+                return date
+            }
+
             do {
                 return try theMovieDatabaseDayPrecisionDate(from: dateString)
             } catch {
                 throw DecodingError.dataCorruptedError(
                     in: container,
-                    debugDescription: "Date string matches neither yyyy-MM-dd HH:mm:ss UTC nor yyyy-MM-dd: \(dateString). Underlying error: \(error)"
+                    debugDescription: "Date string matches none of yyyy-MM-dd HH:mm:ss UTC, ISO 8601 or yyyy-MM-dd: \(dateString). Underlying error: \(error)"
                 )
             }
         }
