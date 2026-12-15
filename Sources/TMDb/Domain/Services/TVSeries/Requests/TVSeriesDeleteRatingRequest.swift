@@ -9,20 +9,18 @@ import Foundation
 
 final class TVSeriesDeleteRatingRequest: DecodableAPIRequest<SuccessResult> {
 
-    init(tvSeriesID: TVSeries.ID, sessionID: String) {
-        let path = "/tv/\(tvSeriesID)/rating"
-        let queryItems = APIRequestQueryItems(sessionID: sessionID)
-
-        super.init(path: path, queryItems: queryItems, method: .delete)
+    convenience init(tvSeriesID: TVSeries.ID, sessionID: String) {
+        self.init(tvSeriesID: tvSeriesID, credential: .user(sessionID: sessionID))
     }
 
-}
+    convenience init(tvSeriesID: TVSeries.ID, guestSessionID: String) {
+        self.init(tvSeriesID: tvSeriesID, credential: .guest(guestSessionID: guestSessionID))
+    }
 
-private extension APIRequestQueryItems {
+    private init(tvSeriesID: TVSeries.ID, credential: RatingSessionCredential) {
+        let path = "/tv/\(tvSeriesID)/rating"
 
-    init(sessionID: String) {
-        self.init()
-        self[.sessionID] = sessionID
+        super.init(path: path, queryItems: credential.queryItems, method: .delete)
     }
 
 }

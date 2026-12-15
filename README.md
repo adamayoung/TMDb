@@ -470,6 +470,10 @@ try await tmdbClient.account.addFavourite(
 // Rate a movie
 try await tmdbClient.movies.addRating(8.5, toMovie: movieID, session: session)
 
+// Or rate as a guest, without a TMDb account
+let guestSession = try await tmdbClient.authentication.guestSession()
+try await tmdbClient.movies.addRating(8.5, toMovie: movieID, guestSession: guestSession)
+
 // Get the movie watchlist
 let watchlist = try await tmdbClient.account.movieWatchlist(
     authenticatedSession: authenticatedSession

@@ -101,7 +101,7 @@ extension TMDbAPIClient {
         // wholly public ones, so treating it as user-scoped would disable
         // caching for every `TMDbClient(bearerToken:)`.
         let carriesUserToken = headers["Authorization"] != nil
-        let carriesSession = queryItems["session_id"] != nil
+        let carriesSession = queryItems["session_id"] != nil || queryItems["guest_session_id"] != nil
         let isGuestSession = request.path.contains("guest_session")
         let isUserSpecific = carriesUserToken || carriesSession || isGuestSession
 
