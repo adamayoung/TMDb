@@ -374,6 +374,45 @@ public protocol MovieService: Sendable {
     func deleteRating(forMovie movieID: Movie.ID, session: Session) async throws(TMDbError)
 
     ///
+    /// Adds a rating for a movie on behalf of a guest session.
+    ///
+    /// A guest session is created with
+    /// ``AuthenticationService/guestSession()``, and its ratings are read back with
+    /// ``GuestSessionService``.
+    ///
+    /// [TMDb API - Movies: Add Rating](https://developer.themoviedb.org/reference/movie-add-rating)
+    ///
+    /// - Precondition: `rating` must be between `0.5` and `10.0` in increments of `0.5`.
+    ///
+    /// - Parameters:
+    ///    - rating: The rating value.
+    ///    - movieID: The identifier of the movie.
+    ///    - guestSession: The guest session.
+    ///
+    /// - Throws: TMDb error ``TMDbError``. ``TMDbError/invalidRating`` if `rating` is out of range, and
+    /// ``TMDbError/badRequest(_:)`` if the guest session's identifier is empty.
+    ///
+    func addRating(
+        _ rating: Double,
+        toMovie movieID: Movie.ID,
+        guestSession: GuestSession
+    ) async throws(TMDbError)
+
+    ///
+    /// Deletes a guest session's rating for a movie.
+    ///
+    /// [TMDb API - Movies: Delete Rating](https://developer.themoviedb.org/reference/movie-delete-rating)
+    ///
+    /// - Parameters:
+    ///    - movieID: The identifier of the movie.
+    ///    - guestSession: The guest session.
+    ///
+    /// - Throws: TMDb error ``TMDbError``. ``TMDbError/badRequest(_:)`` if the guest session's identifier is
+    /// empty.
+    ///
+    func deleteRating(forMovie movieID: Movie.ID, guestSession: GuestSession) async throws(TMDbError)
+
+    ///
     /// Returns alternative titles for a movie.
     ///
     /// [TMDb API - Movies: Alternative Titles](https://developer.themoviedb.org/reference/movie-alternative-titles)

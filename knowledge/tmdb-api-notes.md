@@ -139,6 +139,27 @@ a definitive answer about the *parameter*. Here they were a rate limit, and only
 the error **body** disproved it. A uniform failure across a sweep is evidence
 about the sweep, not about what you were varying.
 
+## Guest sessions
+
+### `guest_session_id` works for rating writes, not for `account_states`
+
+*2026-12-15, #540.* The v3 spec lists `guest_session_id` as an alternative to
+`session_id` on `POST`/`DELETE` of `/movie/{id}/rating`, `/tv/{id}/rating` and
+`/tv/{id}/season/{s}/episode/{e}/rating`, and live it works (`status_code` 1 on
+add, 13 on delete). The spec also lists it on the three `account_states`
+endpoints, but live `GET /movie/550/account_states?guest_session_id=…` answers
+`success: false, status_code: 3` ("Authentication failed"). So the package has
+guest overloads for the rating writes only; don't add them for `accountStates`.
+
+### A guest's rated lists 404 until the first rating lands
+
+*2026-12-15, #540.* `GET /guest_session/{id}/rated/{movies,tv,tv/episodes}`
+returns **404** (`status_code` 34) for a guest with no ratings, not an empty
+page, and keeps doing so for a second or two after the first successful rating
+write. Read-back tests treat `notFound` as "none yet" inside `eventually`. With
+a rating present all three return 200 (the earlier HTTP 500s that disabled the
+empty-list integration tests weren't seen on this date).
+
 ## HTTP caching
 
 ### Every GET response is HTTP-cacheable — `Cache-Control: public, max-age` + `ETag`
@@ -232,7 +253,8 @@ that logs or surfaces a request path:
 
 - **Path segments:** `guest_session_id` (`/guest_session/{id}/rated/…`, a
   bearer-like credential) and `account_id` (`/account/{id}/…`, personal data).
-- **Query items:** `api_key`, `session_id`.
+- **Query items:** `api_key`, `session_id`, and `guest_session_id` on the
+  rating writes.
 - **Request bodies:** `username`, `password`, `request_token`.
 
 So a path is *not* automatically safe to expose. This is why `TMDbErrorContext`

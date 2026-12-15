@@ -9,12 +9,18 @@ import Foundation
 
 final class DeleteMovieRatingRequest: DecodableAPIRequest<SuccessResult> {
 
-    init(movieID: Movie.ID, sessionID: String) {
-        let path = "/movie/\(movieID)/rating"
-        var queryItems = APIRequestQueryItems()
-        queryItems[.sessionID] = sessionID
+    convenience init(movieID: Movie.ID, sessionID: String) {
+        self.init(movieID: movieID, credential: .user(sessionID: sessionID))
+    }
 
-        super.init(path: path, queryItems: queryItems, method: .delete)
+    convenience init(movieID: Movie.ID, guestSessionID: String) {
+        self.init(movieID: movieID, credential: .guest(guestSessionID: guestSessionID))
+    }
+
+    private init(movieID: Movie.ID, credential: RatingSessionCredential) {
+        let path = "/movie/\(movieID)/rating"
+
+        super.init(path: path, queryItems: credential.queryItems, method: .delete)
     }
 
 }

@@ -65,6 +65,10 @@ public final class MockMovieService: MovieService, @unchecked Sendable {
         var addRatingResult: Result<Void, TMDbError> = .success(())
         var deleteRatingCalls: [DeleteRatingCall] = []
         var deleteRatingResult: Result<Void, TMDbError> = .success(())
+        var addRatingWithGuestSessionCalls: [AddRatingWithGuestSessionCall] = []
+        var addRatingWithGuestSessionResult: Result<Void, TMDbError> = .success(())
+        var deleteRatingWithGuestSessionCalls: [DeleteRatingWithGuestSessionCall] = []
+        var deleteRatingWithGuestSessionResult: Result<Void, TMDbError> = .success(())
         var alternativeTitlesCalls: [AlternativeTitlesCall] = []
         var alternativeTitlesResult: Result<AlternativeTitleCollection, TMDbError> =
             .success(.sample)
@@ -1112,6 +1116,127 @@ public final class MockMovieService: MovieService, @unchecked Sendable {
                 DeleteRatingCall(movieID: movieID, session: session)
             )
             return storage.deleteRatingResult
+        }
+
+        return try result.get()
+    }
+
+    // MARK: - addRating (guest session)
+
+    ///
+    /// The arguments of a single call to ``addRating(_:toMovie:guestSession:)``.
+    ///
+    public struct AddRatingWithGuestSessionCall: Sendable {
+        ///
+        /// The `rating` argument the method was called with.
+        ///
+        public let rating: Double
+        ///
+        /// The `movieID` argument the method was called with.
+        ///
+        public let movieID: Movie.ID
+        ///
+        /// The `guestSession` argument the method was called with.
+        ///
+        public let guestSession: GuestSession
+    }
+
+    ///
+    /// The recorded calls to ``addRating(_:toMovie:guestSession:)``, in the order they were made.
+    ///
+    public var addRatingWithGuestSessionCalls: [AddRatingWithGuestSessionCall] {
+        withLock { storage.addRatingWithGuestSessionCalls }
+    }
+
+    ///
+    /// The stubbed result returned by ``addRating(_:toMovie:guestSession:)``.
+    ///
+    public var addRatingWithGuestSessionResult: Result<Void, TMDbError> {
+        get { withLock { storage.addRatingWithGuestSessionResult } }
+        set { withLock { storage.addRatingWithGuestSessionResult = newValue } }
+    }
+
+    ///
+    /// Records the call and returns ``addRatingWithGuestSessionResult``.
+    ///
+    /// - Parameters:
+    ///   - rating: The rating to add.
+    ///   - movieID: The identifier of the movie.
+    ///   - guestSession: The guest session.
+    ///
+    /// - Throws: TMDb error `TMDbError`.
+    ///
+    public func addRating(
+        _ rating: Double,
+        toMovie movieID: Movie.ID,
+        guestSession: GuestSession
+    ) async throws(TMDbError) {
+        let result = withLock {
+            storage.addRatingWithGuestSessionCalls.append(
+                AddRatingWithGuestSessionCall(
+                    rating: rating,
+                    movieID: movieID,
+                    guestSession: guestSession
+                )
+            )
+            return storage.addRatingWithGuestSessionResult
+        }
+
+        return try result.get()
+    }
+
+    // MARK: - deleteRating (guest session)
+
+    ///
+    /// The arguments of a single call to ``deleteRating(forMovie:guestSession:)``.
+    ///
+    public struct DeleteRatingWithGuestSessionCall: Sendable {
+        ///
+        /// The `movieID` argument the method was called with.
+        ///
+        public let movieID: Movie.ID
+        ///
+        /// The `guestSession` argument the method was called with.
+        ///
+        public let guestSession: GuestSession
+    }
+
+    ///
+    /// The recorded calls to ``deleteRating(forMovie:guestSession:)``, in the order they were made.
+    ///
+    public var deleteRatingWithGuestSessionCalls: [DeleteRatingWithGuestSessionCall] {
+        withLock { storage.deleteRatingWithGuestSessionCalls }
+    }
+
+    ///
+    /// The stubbed result returned by ``deleteRating(forMovie:guestSession:)``.
+    ///
+    public var deleteRatingWithGuestSessionResult: Result<Void, TMDbError> {
+        get { withLock { storage.deleteRatingWithGuestSessionResult } }
+        set { withLock { storage.deleteRatingWithGuestSessionResult = newValue } }
+    }
+
+    ///
+    /// Records the call and returns ``deleteRatingWithGuestSessionResult``.
+    ///
+    /// - Parameters:
+    ///   - movieID: The identifier of the movie.
+    ///   - guestSession: The guest session.
+    ///
+    /// - Throws: TMDb error `TMDbError`.
+    ///
+    public func deleteRating(
+        forMovie movieID: Movie.ID,
+        guestSession: GuestSession
+    ) async throws(TMDbError) {
+        let result = withLock {
+            storage.deleteRatingWithGuestSessionCalls.append(
+                DeleteRatingWithGuestSessionCall(
+                    movieID: movieID,
+                    guestSession: guestSession
+                )
+            )
+            return storage.deleteRatingWithGuestSessionResult
         }
 
         return try result.get()

@@ -38,4 +38,32 @@ extension TMDbTVSeriesService {
         _ = try await apiClient.perform(request)
     }
 
+    func addRating(
+        _ rating: Double,
+        toTVSeries tvSeriesID: TVSeries.ID,
+        guestSession: GuestSession
+    ) async throws(TMDbError) {
+        try rating.validateAsRating()
+        try guestSession.validate()
+
+        let request = TVSeriesAddRatingRequest(
+            rating: rating,
+            tvSeriesID: tvSeriesID,
+            guestSessionID: guestSession.guestSessionID
+        )
+
+        _ = try await apiClient.perform(request)
+    }
+
+    func deleteRating(forTVSeries tvSeriesID: TVSeries.ID, guestSession: GuestSession) async throws(TMDbError) {
+        try guestSession.validate()
+
+        let request = TVSeriesDeleteRatingRequest(
+            tvSeriesID: tvSeriesID,
+            guestSessionID: guestSession.guestSessionID
+        )
+
+        _ = try await apiClient.perform(request)
+    }
+
 }

@@ -54,6 +54,8 @@
 - ``accountStates(forTVSeries:session:)``
 - ``addRating(_:toTVSeries:session:)``
 - ``deleteRating(forTVSeries:session:)``
+- ``addRating(_:toTVSeries:guestSession:)``
+- ``deleteRating(forTVSeries:guestSession:)``
 
 ### Auto-Pagination
 
