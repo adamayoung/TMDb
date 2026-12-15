@@ -9,21 +9,19 @@ import Foundation
 
 final class TVSeriesAddRatingRequest: CodableAPIRequest<RatingBody, SuccessResult> {
 
-    init(rating: Double, tvSeriesID: TVSeries.ID, sessionID: String) {
-        let path = "/tv/\(tvSeriesID)/rating"
-        let queryItems = APIRequestQueryItems(sessionID: sessionID)
-        let body = RatingBody(value: rating)
-
-        super.init(path: path, queryItems: queryItems, method: .post, body: body)
+    convenience init(rating: Double, tvSeriesID: TVSeries.ID, sessionID: String) {
+        self.init(rating: rating, tvSeriesID: tvSeriesID, credential: .user(sessionID: sessionID))
     }
 
-}
+    convenience init(rating: Double, tvSeriesID: TVSeries.ID, guestSessionID: String) {
+        self.init(rating: rating, tvSeriesID: tvSeriesID, credential: .guest(guestSessionID: guestSessionID))
+    }
 
-private extension APIRequestQueryItems {
+    private init(rating: Double, tvSeriesID: TVSeries.ID, credential: RatingSessionCredential) {
+        let path = "/tv/\(tvSeriesID)/rating"
+        let body = RatingBody(value: rating)
 
-    init(sessionID: String) {
-        self.init()
-        self[.sessionID] = sessionID
+        super.init(path: path, queryItems: credential.queryItems, method: .post, body: body)
     }
 
 }
