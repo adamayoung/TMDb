@@ -57,6 +57,17 @@ Dates diverge too: account-list summaries carry `created_at`/`updated_at` as
 already handles) while list *items* carry plain `yyyy-MM-dd`. Neither existing
 decoder handles both, so a v4 decoder needs a strategy that tries each in turn.
 
+### v4 account ratings add a third date shape, ISO 8601
+
+*2026-12-15 (#541), from the v4 OpenAPI examples — the cloud session that built
+it had no user token; `V4AccountIntegrationTests` checks it live.* The
+`/4/account/{id}/{movie|tv}/rated` items carry
+`account_rating: {"created_at": "2012-02-15T15:18:04.000Z", "value": 8.0}` next
+to the usual list-item fields. That ISO 8601 form (fractional seconds, `Z`) is
+neither of the two shapes the rest of v4 uses, so `JSONDecoder.theMovieDatabaseV4`
+now tries it too. The favourites, watchlist and recommendations endpoints send
+plain v3-shaped movie/TV list items (recommendations add `media_type`).
+
 ### v4 list quirks: a state-changing GET, a 404-means-false status, and out-of-band comments
 
 *2026-08-07.* Four shapes that will not be guessed from the docs:

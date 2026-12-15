@@ -70,6 +70,7 @@ A Swift Package for The Movie Database (TMDb) <https://www.themoviedb.org>
 | **authentication** | Session management, guest sessions, request tokens |
 | **v4Authentication** | TMDb v4 user authentication: request tokens, approval URLs, user access tokens (requires a bearer-token client) |
 | **v4Lists** | TMDb v4 lists: mixed movie/TV lists, private lists, per-item comments |
+| **v4Account** | TMDb v4 account reads with a user access token: favourites, watchlist, rated items, personalised recommendations |
 | **genres** | Genre lists for movies and TV shows |
 | **keywords** | Keyword details and movies by keyword |
 | **networks** | TV network details, alternative names, logos |
