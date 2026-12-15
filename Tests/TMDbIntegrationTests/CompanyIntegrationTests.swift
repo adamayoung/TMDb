@@ -80,4 +80,15 @@ struct CompanyIntegrationTests {
         #expect(result.id == companyID)
     }
 
+    @Test("images logos carry their original file type")
+    func imagesLogosCarryFileType() async throws {
+        // Paramount (company 4) has a deep, long-stable logo set, mostly SVG masters.
+        let companyID = 4
+
+        let result = try await companyService.images(forCompany: companyID)
+
+        #expect(!result.logos.isEmpty)
+        #expect(result.logos.contains { $0.fileType != nil })
+    }
+
 }
