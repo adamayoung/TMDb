@@ -34,6 +34,7 @@ struct KeywordIntegrationTests {
     }
 
     @Test("movies")
+    @available(*, deprecated, message: "Exercises the deprecated keyword movies API.")
     func movies() async throws {
         let keywordID = 378
 
@@ -45,6 +46,7 @@ struct KeywordIntegrationTests {
     }
 
     @Test("movies with page and language")
+    @available(*, deprecated, message: "Exercises the deprecated keyword movies API.")
     func moviesWithPageAndLanguage() async throws {
         let keywordID = 378
 
@@ -59,6 +61,7 @@ struct KeywordIntegrationTests {
     }
 
     @Test("allMovies paginates across pages")
+    @available(*, deprecated, message: "Exercises the deprecated keyword movies API.")
     func allMovies() async throws {
         let keywordID = 378
 

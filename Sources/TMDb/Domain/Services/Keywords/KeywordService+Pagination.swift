@@ -25,6 +25,11 @@ public extension KeywordService {
     ///
     /// [TMDb API - Keywords: Movies](https://developer.themoviedb.org/reference/keyword-movies)
     ///
+    /// - Important: TMDb has deprecated this endpoint and may remove it. Use
+    ///   ``DiscoverService/allMovies(filter:sortedBy:language:)`` with a
+    ///   ``DiscoverMovieFilter`` whose ``DiscoverMovieFilter/keywords`` holds the
+    ///   keyword identifier instead.
+    ///
     /// - Parameters:
     ///    - keywordID: The identifier of the keyword.
     ///    - language: ISO 639-1 language code to display results in. Defaults to the client's configured default
@@ -32,6 +37,11 @@ public extension KeywordService {
     ///
     /// - Returns: An async sequence that yields individual ``MovieListItem`` objects.
     ///
+    @available(
+        *,
+        deprecated,
+        message: "Deprecated by TMDb. Use DiscoverService.allMovies(filter:) with DiscoverMovieFilter.keywords."
+    )
     func allMovies(
         forKeyword keywordID: Keyword.ID,
         language: String? = nil
@@ -50,6 +60,11 @@ public extension KeywordService {
     ///
     /// [TMDb API - Keywords: Movies](https://developer.themoviedb.org/reference/keyword-movies)
     ///
+    /// - Important: TMDb has deprecated this endpoint and may remove it. Use
+    ///   ``DiscoverService/allMoviesPages(filter:sortedBy:language:)`` with a
+    ///   ``DiscoverMovieFilter`` whose ``DiscoverMovieFilter/keywords`` holds the
+    ///   keyword identifier instead.
+    ///
     /// - Parameters:
     ///    - keywordID: The identifier of the keyword.
     ///    - language: ISO 639-1 language code to display results in. Defaults to the client's configured default
@@ -57,6 +72,11 @@ public extension KeywordService {
     ///
     /// - Returns: An async sequence that yields ``PageableListResult`` pages containing ``MovieListItem`` objects.
     ///
+    @available(
+        *,
+        deprecated,
+        message: "Deprecated by TMDb. Use DiscoverService.allMoviesPages(filter:) with DiscoverMovieFilter.keywords."
+    )
     func allMoviesPages(
         forKeyword keywordID: Keyword.ID,
         language: String? = nil
