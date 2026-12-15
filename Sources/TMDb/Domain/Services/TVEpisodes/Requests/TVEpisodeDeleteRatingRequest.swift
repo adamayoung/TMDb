@@ -7,36 +7,51 @@
 
 import Foundation
 
-final class TVEpisodeDeleteRatingRequest:
-DecodableAPIRequest<SuccessResult> {
+final class TVEpisodeDeleteRatingRequest: DecodableAPIRequest<SuccessResult> {
 
-    init(
+    convenience init(
         episodeNumber: Int,
         seasonNumber: Int,
         tvSeriesID: TVSeries.ID,
         sessionID: String
     ) {
-        let path = "/tv/\(tvSeriesID)"
-            + "/season/\(seasonNumber)"
-            + "/episode/\(episodeNumber)/rating"
-        let queryItems = APIRequestQueryItems(
-            sessionID: sessionID
-        )
-
-        super.init(
-            path: path,
-            queryItems: queryItems,
-            method: .delete
+        self.init(
+            episodeNumber: episodeNumber,
+            seasonNumber: seasonNumber,
+            tvSeriesID: tvSeriesID,
+            credential: .user(sessionID: sessionID)
         )
     }
 
-}
+    convenience init(
+        episodeNumber: Int,
+        seasonNumber: Int,
+        tvSeriesID: TVSeries.ID,
+        guestSessionID: String
+    ) {
+        self.init(
+            episodeNumber: episodeNumber,
+            seasonNumber: seasonNumber,
+            tvSeriesID: tvSeriesID,
+            credential: .guest(guestSessionID: guestSessionID)
+        )
+    }
 
-private extension APIRequestQueryItems {
+    private init(
+        episodeNumber: Int,
+        seasonNumber: Int,
+        tvSeriesID: TVSeries.ID,
+        credential: RatingSessionCredential
+    ) {
+        let path = "/tv/\(tvSeriesID)"
+            + "/season/\(seasonNumber)"
+            + "/episode/\(episodeNumber)/rating"
 
-    init(sessionID: String) {
-        self.init()
-        self[.sessionID] = sessionID
+        super.init(
+            path: path,
+            queryItems: credential.queryItems,
+            method: .delete
+        )
     }
 
 }

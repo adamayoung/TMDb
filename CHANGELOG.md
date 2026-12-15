@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Guest sessions can now create and delete ratings. `MovieService`,
+  `TVSeriesService` and `TVEpisodeService` each gain `addRating` and
+  `deleteRating` overloads that take a `GuestSession` in place of a `Session`,
+  so an app can offer rating without a TMDb login. Read the ratings back with
+  `client.guestSessions`. `MockMovieService`, `MockTVSeriesService` and
+  `MockTVEpisodeService` in `TMDbTesting` record and stub the new methods. See
+  the *Managing User Accounts* article.
+
 ### Deprecated
 
 - `KeywordService.movies(forKeyword:page:language:)`, `movies(forKeyword:)`,

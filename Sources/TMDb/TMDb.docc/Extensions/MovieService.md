@@ -33,6 +33,8 @@
 - ``accountStates(forMovie:session:)``
 - ``addRating(_:toMovie:session:)``
 - ``deleteRating(forMovie:session:)``
+- ``addRating(_:toMovie:guestSession:)``
+- ``deleteRating(forMovie:guestSession:)``
 
 ### Auto-Pagination
 

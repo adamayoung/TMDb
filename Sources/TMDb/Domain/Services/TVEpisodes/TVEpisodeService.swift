@@ -208,6 +208,59 @@ public protocol TVEpisodeService: Sendable {
     ) async throws(TMDbError)
 
     ///
+    /// Adds a rating for a TV episode on behalf of a guest session.
+    ///
+    /// A guest session is created with
+    /// ``AuthenticationService/guestSession()``, and its ratings are read back with
+    /// ``GuestSessionService``.
+    ///
+    /// [TMDb API - TV Episode: Add
+    /// Rating](https://developer.themoviedb.org/reference/tv-episode-add-rating)
+    ///
+    /// - Precondition: `rating` must be between 0.5 and 10.0, in
+    ///   increments of 0.5.
+    ///
+    /// - Parameters:
+    ///   - rating: The rating value.
+    ///   - episodeNumber: The episode number of a TV series.
+    ///   - seasonNumber: The season number of a TV series.
+    ///   - tvSeriesID: The identifier of the TV series.
+    ///   - guestSession: The guest session.
+    ///
+    /// - Throws: TMDb error ``TMDbError``. ``TMDbError/invalidRating`` if `rating` is out of range, and
+    ///   ``TMDbError/badRequest(_:)`` if the guest session's identifier is empty.
+    ///
+    func addRating(
+        _ rating: Double,
+        toEpisode episodeNumber: Int,
+        inSeason seasonNumber: Int,
+        inTVSeries tvSeriesID: TVSeries.ID,
+        guestSession: GuestSession
+    ) async throws(TMDbError)
+
+    ///
+    /// Deletes a guest session's rating for a TV episode.
+    ///
+    /// [TMDb API - TV Episode: Delete
+    /// Rating](https://developer.themoviedb.org/reference/tv-episode-delete-rating)
+    ///
+    /// - Parameters:
+    ///   - episodeNumber: The episode number of a TV series.
+    ///   - seasonNumber: The season number of a TV series.
+    ///   - tvSeriesID: The identifier of the TV series.
+    ///   - guestSession: The guest session.
+    ///
+    /// - Throws: TMDb error ``TMDbError``. ``TMDbError/badRequest(_:)`` if the guest session's identifier is
+    ///   empty.
+    ///
+    func deleteRating(
+        forEpisode episodeNumber: Int,
+        inSeason seasonNumber: Int,
+        inTVSeries tvSeriesID: TVSeries.ID,
+        guestSession: GuestSession
+    ) async throws(TMDbError)
+
+    ///
     /// Returns a collection of external links for a TV episode.
     ///
     /// [TMDb API - TV Episode: External
