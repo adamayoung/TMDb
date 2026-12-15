@@ -23,6 +23,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `V4AccountService`, `V4AccountSortBy`, `all…` / `all…Pages` pagination, and
   `MockV4AccountService` plus samples in `TMDbTesting` (#541).
 
+- Guest sessions can now create and delete ratings. `MovieService`,
+  `TVSeriesService` and `TVEpisodeService` each gain `addRating` and
+  `deleteRating` overloads that take a `GuestSession` in place of a `Session`,
+  so an app can offer rating without a TMDb login. Read the ratings back with
+  `client.guestSessions`. `MockMovieService`, `MockTVSeriesService` and
+  `MockTVEpisodeService` in `TMDbTesting` record and stub the new methods. See
+  the *Managing User Accounts* article.
+
 ## [20.0.0] - 2026-12-03
 
 ### Added
