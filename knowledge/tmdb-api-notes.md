@@ -641,6 +641,35 @@ whose IMDb id upstream has been mapped to the same string.
 
 ## Unmodelled fields
 
+### `first_credit_air_date` on person TV credits is undocumented
+
+*2026-12-15.* `/person/{id}/tv_credits` and `/combined_credits` send
+`first_credit_air_date` on every TV cast and crew row, though the OpenAPI spec
+doesn't list it. It's the air date of the first episode the person is credited
+on, which can be years after the series' `first_air_date` (person 287, Growing
+Pains: 1985-09-24 vs 1987-11-10). It's sometimes `null`, so it decodes through
+`decodeNonEmptyDateIfPresent` like `first_air_date`. Modelled as
+`firstCreditAirDate` on `TVSeriesCastCredit` / `TVSeriesCrewCredit` (#544).
+
+### Logo `file_type` names the original, not the served file
+
+*2026-12-15.* Company and network logo rows in `/company/{id}/images` and
+`/network/{id}/images` carry `file_type` (`.svg` or `.png`). `file_path` is
+always a raster `.png`, even when `file_type` is `.svg`: TMDb keeps a vector
+master and serves a PNG rendering. Poster/backdrop rows don't send it. Modelled
+as `fileType` on `ImageMetadata` and `NetworkLogo` (#544).
+
+### `/watch/providers/movie|tv` rows carry per-country `display_priorities`
+
+*2026-12-15.* Each catalogue row has a `display_priorities` object keyed by
+ISO 3166-1 code (`{"GB": 7, "US": 13, …}`) next to the scalar
+`display_priority`. The per-title `/movie/{id}/watch/providers` rows don't send
+it. Modelled as `WatchProvider.displayPriorities`, with
+`displayPriority(forCountry:)` falling back to the scalar (#544). Its keys are
+upper-case country codes. The key strategies don't touch `[String: _]` keys
+(checked on Swift 6.1 Linux: `.convertToSnakeCase` encodes `["GB": 1]` as
+`{"GB":1}`), so they survive a decode/encode round trip.
+
 ### `softcore` is on every movie and TV row, package-wide
 
 *2026-08-12, measured across ~7,900 records spanning search, discover, trending,

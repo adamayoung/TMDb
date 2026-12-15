@@ -21,6 +21,26 @@ struct TVSeriesCastCreditTests {
         #expect(result == credit)
     }
 
+    @Test("JSON decoding of TVSeriesCastCredit with a null first credit air date", .tags(.decoding))
+    func decodeWithNullFirstCreditAirDateReturnsNilFirstCreditAirDate() throws {
+        let result = try JSONDecoder.theMovieDatabase.decode(
+            TVSeriesCastCredit.self, fromResource: "tv-series-cast-credit-null-first-credit-air-date"
+        )
+
+        #expect(result.firstAirDate == credit.firstAirDate)
+        #expect(result.firstCreditAirDate == nil)
+    }
+
+    @Test("JSON decoding of TVSeriesCastCredit with an empty first credit air date", .tags(.decoding))
+    func decodeWithEmptyFirstCreditAirDateReturnsNilFirstCreditAirDate() throws {
+        let result = try JSONDecoder.theMovieDatabase.decode(
+            TVSeriesCastCredit.self, fromResource: "tv-series-cast-credit-empty-first-credit-air-date"
+        )
+
+        #expect(result.firstAirDate == credit.firstAirDate)
+        #expect(result.firstCreditAirDate == nil)
+    }
+
 }
 
 extension TVSeriesCastCreditTests {
@@ -35,6 +55,7 @@ extension TVSeriesCastCreditTests {
             overview: "Growing Pains is an American television sitcom about an affluent family, residing in Huntington, Long Island, New York, with a working mother and a stay-at-home psychiatrist father raising three children together, which aired on ABC from September 24, 1985, to April 25, 1992.",
             genreIDs: [35],
             firstAirDate: DateFormatter.theMovieDatabase.date(from: "1985-09-24"),
+            firstCreditAirDate: DateFormatter.theMovieDatabase.date(from: "1987-11-10"),
             originCountries: ["US"],
             posterPath: URL(string: "/eKyeUFwjc0LhPSp129IHpXniJVR.jpg"),
             backdropPath: URL(string: "/xYpXcp7S8pStWihcksTQQue3jlV.jpg"),

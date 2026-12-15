@@ -35,6 +35,7 @@ struct WatchProviderIntegrationTests {
         let watchProviders = try await watchProviderService.movieWatchProviders()
 
         #expect(!watchProviders.isEmpty)
+        #expect(watchProviders.contains { !($0.displayPriorities ?? [:]).isEmpty })
     }
 
     @Test("tvSeriesWatchProviders")
@@ -42,6 +43,7 @@ struct WatchProviderIntegrationTests {
         let watchProviders = try await watchProviderService.tvSeriesWatchProviders()
 
         #expect(!watchProviders.isEmpty)
+        #expect(watchProviders.contains { !($0.displayPriorities ?? [:]).isEmpty })
     }
 
 }
