@@ -140,6 +140,24 @@ struct TMDbAPIClientCredentialTests {
         #expect(request.isUserSpecific)
     }
 
+    @Test("isUserSpecific is set for a request carrying a guest_session_id query item")
+    @MainActor
+    func isUserSpecificSetForGuestSessionIDQueryItemRequest() async throws {
+        // The rating writes take the guest session as a `guest_session_id`
+        // query item rather than a `/guest_session/` path segment.
+        let client = apiClient(credential: .apiKey("abc123"))
+        let stubRequest = APIStubRequest<String, String>(
+            path: "/movie/550/rating",
+            queryItems: ["guest_session_id": "guest-session"]
+        )
+        httpClient.result = .success(HTTPResponse())
+
+        _ = try? await client.perform(stubRequest)
+
+        let request = try #require(httpClient.lastRequest)
+        #expect(request.isUserSpecific)
+    }
+
     @Test("isUserSpecific is set for a guest session request")
     @MainActor
     func isUserSpecificSetForGuestSessionRequest() async throws {

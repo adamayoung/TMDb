@@ -207,6 +207,31 @@ final class TMDbMovieService: MovieService {
         _ = try await apiClient.perform(request)
     }
 
+    func addRating(
+        _ rating: Double,
+        toMovie movieID: Movie.ID,
+        guestSession: GuestSession
+    ) async throws(TMDbError) {
+        try rating.validateAsRating()
+        try guestSession.validate()
+
+        let request = AddMovieRatingRequest(
+            rating: rating,
+            movieID: movieID,
+            guestSessionID: guestSession.guestSessionID
+        )
+
+        _ = try await apiClient.perform(request)
+    }
+
+    func deleteRating(forMovie movieID: Movie.ID, guestSession: GuestSession) async throws(TMDbError) {
+        try guestSession.validate()
+
+        let request = DeleteMovieRatingRequest(movieID: movieID, guestSessionID: guestSession.guestSessionID)
+
+        _ = try await apiClient.perform(request)
+    }
+
     func alternativeTitles(
         forMovie movieID: Movie.ID,
         country: String? = nil,
