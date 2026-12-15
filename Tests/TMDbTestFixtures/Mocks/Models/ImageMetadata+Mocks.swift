@@ -18,7 +18,8 @@ package extension ImageMetadata {
         aspectRatio: Float = 1,
         voteAverage: Float = 5,
         voteCount: Int = 100,
-        languageCode: String = "en"
+        languageCode: String = "en",
+        countryCode: String? = "US"
     ) -> ImageMetadata {
         ImageMetadata(
             filePath: filePath,
@@ -27,7 +28,8 @@ package extension ImageMetadata {
             aspectRatio: aspectRatio,
             voteAverage: voteAverage,
             voteCount: voteCount,
-            languageCode: languageCode
+            languageCode: languageCode,
+            countryCode: countryCode
         )
     }
     // swiftlint:enable force_unwrapping

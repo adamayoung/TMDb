@@ -22,7 +22,8 @@ struct ImageMetadataTests {
             aspectRatio: 1.77777777777778,
             voteAverage: 5.7,
             voteCount: 957,
-            languageCode: "en"
+            languageCode: "en",
+            countryCode: "US"
         )
     }
 
@@ -44,6 +45,33 @@ struct ImageMetadataTests {
         #expect(result.voteAverage == imageMetadata.voteAverage)
         #expect(result.voteCount == imageMetadata.voteCount)
         #expect(result.languageCode == imageMetadata.languageCode)
+        #expect(result.countryCode == imageMetadata.countryCode)
+    }
+
+    @Test("JSON decoding of ImageMetadata without language or country", .tags(.decoding))
+    func decodeWithoutLocaleReturnsImageMetadata() throws {
+        let result = try JSONDecoder.theMovieDatabase.decode(
+            ImageMetadata.self, fromResource: "image-metadata-without-locale"
+        )
+
+        #expect(result.filePath == imageMetadata.filePath)
+        #expect(result.languageCode == nil)
+        #expect(result.countryCode == nil)
+    }
+
+    @Test("init defaults countryCode to nil")
+    func initDefaultsCountryCodeToNil() throws {
+        let metadata = try ImageMetadata(
+            filePath: #require(URL(string: "/fCayJrkfRaCRCTh8GqN30f8oyQF.jpg")),
+            width: 1280,
+            height: 720,
+            aspectRatio: 1.77777777777778,
+            voteAverage: 5.7,
+            voteCount: 957,
+            languageCode: "en"
+        )
+
+        #expect(metadata.countryCode == nil)
     }
 
 }

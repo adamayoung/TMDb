@@ -584,6 +584,21 @@ empty strings, not `null` and not absent. `TVSeriesTranslationData` types
 *Measured 2026-08-14 while re-capturing orphaned fixtures (#457), except where
 an entry carries its own date.*
 
+### Images and videos are tagged with a region (`iso_3166_1`) the image docs deny
+
+*2026-12-15, `/movie/550/images` and `/movie/550/videos`.* The image-languages
+guide (updated 2025-10-01) says regional variants "are not supported for images
+at this time", but live images carry `iso_3166_1` next to `iso_639_1`: Fight
+Club posters come as `(en, US)`, `(pt, BR)`, `(pt, PT)`, `(ru, RU)`; logos as
+`(es, ES)` and `(es, MX)`. Language-less backdrops send `null` for both.
+`include_image_language=pt-BR` returns only the `(pt, BR)` images, and
+`include_video_language=pt-BR` likewise only the Brazilian trailer.
+
+The package's `*ImageFilter` requests strip the region (`pt-BR` → `pt`) and
+append `null` before sending, so an image filter never narrows by region; the
+`*VideoFilter` requests pass locale codes through untouched. Pick regional
+artwork client-side with `ImageMetadata.countryCode` (#542).
+
 ### `/tv/{id}/watch/providers` keys `results` by country — an object, not an array
 
 `results` is a **map** from ISO-3166-1 country code to a per-country object, not

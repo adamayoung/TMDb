@@ -53,6 +53,19 @@ public struct VideoMetadata: Identifiable, Codable, Equatable, Hashable, Sendabl
     public let publishedAt: Date
 
     ///
+    /// ISO 639-1 language code of the video.
+    ///
+    public let languageCode: String?
+
+    ///
+    /// ISO 3166-1 country code of the video.
+    ///
+    /// Together with ``languageCode`` this identifies the video's locale, for example
+    /// a Brazilian Portuguese (`pt`, `BR`) trailer.
+    ///
+    public let countryCode: String?
+
+    ///
     /// Creates a video metadata object.
     ///
     /// - Parameters:
@@ -64,6 +77,8 @@ public struct VideoMetadata: Identifiable, Codable, Equatable, Hashable, Sendabl
     ///    - size: Video size.
     ///    - official: Whether this is an official video.
     ///    - publishedAt: Date the video was published.
+    ///    - languageCode: ISO 639-1 language code of the video.
+    ///    - countryCode: ISO 3166-1 country code of the video.
     ///
     public init(
         id: String,
@@ -73,7 +88,9 @@ public struct VideoMetadata: Identifiable, Codable, Equatable, Hashable, Sendabl
         type: VideoType,
         size: VideoSize,
         official: Bool,
-        publishedAt: Date
+        publishedAt: Date,
+        languageCode: String? = nil,
+        countryCode: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -83,6 +100,8 @@ public struct VideoMetadata: Identifiable, Codable, Equatable, Hashable, Sendabl
         self.size = size
         self.official = official
         self.publishedAt = publishedAt
+        self.languageCode = languageCode
+        self.countryCode = countryCode
     }
 
 }
@@ -98,6 +117,8 @@ extension VideoMetadata {
         case size
         case official
         case publishedAt
+        case languageCode = "iso6391"
+        case countryCode = "iso31661"
     }
 
     public init(from decoder: Decoder) throws {
@@ -110,6 +131,8 @@ extension VideoMetadata {
         self.type = try container.decode(VideoType.self, forKey: .type)
         self.size = try container.decode(VideoSize.self, forKey: .size)
         self.official = try container.decode(Bool.self, forKey: .official)
+        self.languageCode = try container.decodeIfPresent(String.self, forKey: .languageCode)
+        self.countryCode = try container.decodeIfPresent(String.self, forKey: .countryCode)
 
         // Decode published date using ISO8601 internet date time with fractional seconds
         // (e.g. "2024-10-15T18:59:47.000Z").

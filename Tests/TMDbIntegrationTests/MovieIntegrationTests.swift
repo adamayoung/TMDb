@@ -147,6 +147,34 @@ struct MovieIntegrationTests {
         #expect(video.publishedAt > Date(timeIntervalSince1970: 0))
     }
 
+    @Test("images carry country codes that tell regional artwork apart")
+    func imagesCarryCountryCodesThatTellRegionalArtworkApart() async throws {
+        let movieID = 550
+
+        let imageCollection = try await movieService.images(
+            forMovie: movieID,
+            filter: MovieImageFilter(languages: ["pt"])
+        )
+
+        let portuguesePosters = imageCollection.posters.filter { $0.languageCode == "pt" }
+        #expect(portuguesePosters.contains { $0.countryCode == "BR" })
+        #expect(portuguesePosters.contains { $0.countryCode == "PT" })
+    }
+
+    @Test("videos filtered by locale carry language and country codes")
+    func videosFilteredByLocaleCarryLanguageAndCountryCodes() async throws {
+        let movieID = 550
+
+        let videoCollection = try await movieService.videos(
+            forMovie: movieID,
+            filter: MovieVideoFilter(languages: ["pt-BR"])
+        )
+
+        let video = try #require(videoCollection.results.first)
+        #expect(video.languageCode == "pt")
+        #expect(video.countryCode == "BR")
+    }
+
     @Test("recommendations")
     func recommendations() async throws {
         let movieID = 921_636
