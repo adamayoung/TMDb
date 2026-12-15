@@ -19,8 +19,8 @@ package extension VideoMetadata {
         size: VideoSize = .s1080,
         official: Bool = true,
         publishedAt: Date = Date(timeIntervalSince1970: 0),
-        languageCode: String? = "en",
-        countryCode: String? = "US"
+        languageCode: String? = nil,
+        countryCode: String? = nil
     ) -> VideoMetadata {
         VideoMetadata(
             id: id,

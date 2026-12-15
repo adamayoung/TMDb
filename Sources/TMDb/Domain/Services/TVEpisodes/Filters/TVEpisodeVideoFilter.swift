@@ -21,7 +21,7 @@ public struct TVEpisodeVideoFilter: Sendable {
     public let languages: [String]?
 
     ///
-    /// Creates a TV season video filter.
+    /// Creates a TV episode video filter.
     ///
     /// - Parameter languages: A list of ISO 639-1 language codes (`pt`) or locale codes (`pt-BR`)
     ///   to filter videos by.

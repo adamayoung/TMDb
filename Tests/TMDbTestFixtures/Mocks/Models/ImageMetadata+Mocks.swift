@@ -19,7 +19,7 @@ package extension ImageMetadata {
         voteAverage: Float = 5,
         voteCount: Int = 100,
         languageCode: String = "en",
-        countryCode: String? = "US"
+        countryCode: String? = nil
     ) -> ImageMetadata {
         ImageMetadata(
             filePath: filePath,
