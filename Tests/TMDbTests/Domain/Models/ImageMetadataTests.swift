@@ -45,6 +45,7 @@ struct ImageMetadataTests {
         #expect(result.voteAverage == imageMetadata.voteAverage)
         #expect(result.voteCount == imageMetadata.voteCount)
         #expect(result.languageCode == imageMetadata.languageCode)
+        #expect(result.fileType == nil)
         #expect(result.countryCode == imageMetadata.countryCode)
     }
 
@@ -72,6 +73,16 @@ struct ImageMetadataTests {
         )
 
         #expect(metadata.countryCode == nil)
+    }
+
+    @Test("JSON decoding of ImageMetadata for a logo with a file type", .tags(.decoding))
+    func decodeLogoReturnsImageMetadataWithFileType() throws {
+        let result = try JSONDecoder.theMovieDatabase.decode(
+            ImageMetadata.self, fromResource: "image-metadata-logo"
+        )
+
+        #expect(result.filePath == URL(string: "/tlVSws0RvvtPBwViUyOFAO0vcQS.png"))
+        #expect(result.fileType == ".svg")
     }
 
 }

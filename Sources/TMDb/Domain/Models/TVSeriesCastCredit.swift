@@ -53,6 +53,15 @@ public struct TVSeriesCastCredit: Identifiable, Codable, Equatable, Hashable, Se
     public let firstAirDate: Date?
 
     ///
+    /// The air date of the first episode the person is credited on.
+    ///
+    /// Unlike ``firstAirDate``, which is when the series itself began, this is when the person
+    /// first appeared in it, so a filmography can be ordered by the person's own timeline.
+    /// Midnight GMT on the day TMDb reports. Undocumented by TMDb, so `nil` when absent.
+    ///
+    public let firstCreditAirDate: Date?
+
+    ///
     /// TV series countries of origin.
     ///
     public let originCountries: [String]
@@ -117,6 +126,7 @@ public struct TVSeriesCastCredit: Identifiable, Codable, Equatable, Hashable, Se
     ///    - overview: TV series overview.
     ///    - genreIDs: TV series genre identifiers.
     ///    - firstAirDate: TV series's first air date.
+    ///    - firstCreditAirDate: The air date of the first episode the person is credited on.
     ///    - originCountries: TV series countries of origin.
     ///    - posterPath: TV series poster path.
     ///    - backdropPath: TV series backdrop path.
@@ -136,6 +146,7 @@ public struct TVSeriesCastCredit: Identifiable, Codable, Equatable, Hashable, Se
         overview: String,
         genreIDs: [Genre.ID],
         firstAirDate: Date? = nil,
+        firstCreditAirDate: Date? = nil,
         originCountries: [String],
         posterPath: URL? = nil,
         backdropPath: URL? = nil,
@@ -154,6 +165,7 @@ public struct TVSeriesCastCredit: Identifiable, Codable, Equatable, Hashable, Se
         self.overview = overview
         self.genreIDs = genreIDs
         self.firstAirDate = firstAirDate
+        self.firstCreditAirDate = firstCreditAirDate
         self.originCountries = originCountries
         self.posterPath = posterPath
         self.backdropPath = backdropPath
@@ -178,6 +190,7 @@ extension TVSeriesCastCredit {
         case overview
         case genreIDs = "genreIds"
         case firstAirDate
+        case firstCreditAirDate
         case originCountries = "originCountry"
         case posterPath
         case backdropPath
@@ -215,6 +228,7 @@ extension TVSeriesCastCredit {
         self.overview = try container.decode(String.self, forKey: .overview)
         self.genreIDs = try container.decode([Genre.ID].self, forKey: .genreIDs)
         self.firstAirDate = try container.decodeNonEmptyDateIfPresent(forKey: .firstAirDate)
+        self.firstCreditAirDate = try container.decodeNonEmptyDateIfPresent(forKey: .firstCreditAirDate)
         self.originCountries = try container.decode([String].self, forKey: .originCountries)
         self.posterPath = try container.decodeIfPresent(URL.self, forKey: .posterPath)
         self.backdropPath = try container.decodeIfPresent(URL.self, forKey: .backdropPath)
