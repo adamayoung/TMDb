@@ -57,6 +57,14 @@ public struct ImageMetadata: Identifiable, Codable, Equatable, Hashable, Sendabl
     public let voteCount: Int?
 
     ///
+    /// The file type of the original image TMDb holds, such as `.svg` or `.png`.
+    ///
+    /// Sent for company and network logos. A logo whose original is a vector (`.svg`) is still
+    /// served as a raster image at ``filePath``. `nil` for other image kinds.
+    ///
+    public let fileType: String?
+
+    ///
     /// Creates an image metadata object.
     ///
     /// - Parameters:
@@ -67,6 +75,7 @@ public struct ImageMetadata: Identifiable, Codable, Equatable, Hashable, Sendabl
     ///    - voteAverage: The average of user votes on this image.
     ///    - voteCount: The number of user votes on this image.
     ///    - languageCode: ISO 639-1 language code.
+    ///    - fileType: The file type of the original image TMDb holds.
     ///
     public init(
         filePath: URL,
@@ -75,7 +84,8 @@ public struct ImageMetadata: Identifiable, Codable, Equatable, Hashable, Sendabl
         aspectRatio: Float,
         voteAverage: Float?,
         voteCount: Int?,
-        languageCode: String? = nil
+        languageCode: String? = nil,
+        fileType: String? = nil
     ) {
         self.filePath = filePath
         self.width = width
@@ -84,6 +94,7 @@ public struct ImageMetadata: Identifiable, Codable, Equatable, Hashable, Sendabl
         self.languageCode = languageCode
         self.voteAverage = voteAverage
         self.voteCount = voteCount
+        self.fileType = fileType
     }
 
 }
@@ -98,6 +109,7 @@ extension ImageMetadata {
         case languageCode = "iso6391"
         case voteAverage
         case voteCount
+        case fileType
     }
 
 }
