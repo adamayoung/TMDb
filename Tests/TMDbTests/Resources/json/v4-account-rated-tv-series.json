@@ -1,0 +1,58 @@
+{
+  "page": 1,
+  "results": [
+    {
+      "adult": false,
+      "backdrop_path": "/2yZXtM2Kky1Sy0kachbDlwybl3y.jpg",
+      "genre_ids": [
+        10765,
+        18,
+        9648
+      ],
+      "id": 1705,
+      "origin_country": [
+        "US"
+      ],
+      "original_language": "en",
+      "original_name": "Fringe",
+      "overview": "FBI Special Agent Olivia Dunham, brilliant but formerly institutionalized scientist Walter Bishop and his scheming, reluctant son Peter uncover a deadly mystery involving a series of unbelievable events and realize they may be a part of a larger, more disturbing pattern that blurs the line between science fiction and technology.",
+      "popularity": 145.5,
+      "poster_path": "/sY9hg5dLJ93RJOyKEiu1nAtBRND.jpg",
+      "first_air_date": "2008-09-09",
+      "name": "Fringe",
+      "vote_average": 8.11,
+      "vote_count": 2053,
+      "account_rating": {
+        "created_at": "2013-10-10T21:03:56.499Z",
+        "value": 9.0
+      }
+    },
+    {
+      "adult": false,
+      "backdrop_path": "/dGzPJnh8YcUS4J10sNunohaXMVn.jpg",
+      "genre_ids": [
+        37,
+        80,
+        18
+      ],
+      "id": 1406,
+      "origin_country": [
+        "US"
+      ],
+      "original_language": "en",
+      "original_name": "Deadwood",
+      "overview": "The story of the early days of Deadwood, South Dakota; woven around actual historic events with most of the main characters based on real people. Deadwood starts as a gold mining camp and gradually turns from a lawless wild-west community into an organized wild-west civilized town. The story focuses on the real-life characters Seth Bullock and Al Swearengen.",
+      "popularity": 34.398,
+      "poster_path": "/4Yp35DVbVOAWkfQUIQ7pbh3u0aN.jpg",
+      "first_air_date": "2004-03-21",
+      "name": "Deadwood",
+      "vote_average": 8.094,
+      "vote_count": 673,
+      "account_rating": {
+        "value": 6
+      }
+    }
+  ],
+  "total_pages": 1,
+  "total_results": 2
+}

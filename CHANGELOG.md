@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `client.v4Account` — reads a TMDb account's favourites, watchlist and rated
+  movies and TV series through the v4 API, with the user access token from
+  `client.v4Authentication`, so a v4-only app no longer has to convert to a v3
+  session first. Also adds TMDb's **personalised recommendations**
+  (`movieRecommendations` / `tvSeriesRecommendations`), which have no v3
+  equivalent. Rated items come back as `V4RatedMovie` / `V4RatedTVSeries`,
+  carrying the user's `V4AccountRating` next to the list item. Adds
+  `V4AccountService`, `V4AccountSortBy`, `all…` / `all…Pages` pagination, and
+  `MockV4AccountService` plus samples in `TMDbTesting` (#541).
+
 - Guest sessions can now create and delete ratings. `MovieService`,
   `TVSeriesService` and `TVEpisodeService` each gain `addRating` and
   `deleteRating` overloads that take a `GuestSession` in place of a `Session`,

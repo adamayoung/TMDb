@@ -41,5 +41,6 @@
 - ``authentication``
 - ``v4Authentication``
 - ``v4Lists``
+- ``v4Account``
 - ``changes``
 - ``guestSessions``
