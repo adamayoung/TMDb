@@ -90,3 +90,18 @@ CHANGELOG records it) or is rejected outright (record that in
   (`V4List.sortBy: String` vs `V4ListSummary.sortBy: Int` is deliberate and
   documented. Leave it.)
 - **Source:** issue #429, item 6 (2026-12-03). Items 1–5 shipped in 20.0.0.
+
+### Remove the deprecated `KeywordService` movie methods
+
+- **What:** delete `KeywordService.movies(forKeyword:page:language:)` (a protocol
+  requirement), its `movies(forKeyword:)` convenience, the
+  `allMovies(forKeyword:language:)` / `allMoviesPages(forKeyword:language:)`
+  pagination helpers, `KeywordMoviesRequest`, the `TMDbKeywordService`
+  implementation, the `MockKeywordService` movie stubs and their tests.
+- **Why it waits:** removing a public API is breaking. They were deprecated in a
+  minor (issue #543) because TMDb deprecated `GET /3/keyword/{id}/movies` in
+  favour of `/discover/movie?with_keywords=`, which `DiscoverService` already
+  covers.
+- **Condition:** none beyond the major. Remove sooner (as a fix) only if TMDb
+  actually retires the endpoint.
+- **Source:** issue #543 (2026-12-15).

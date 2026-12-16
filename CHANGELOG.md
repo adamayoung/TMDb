@@ -31,6 +31,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MockTVEpisodeService` in `TMDbTesting` record and stub the new methods. See
   the *Managing User Accounts* article.
 
+### Deprecated
+
+- `KeywordService.movies(forKeyword:page:language:)`, `movies(forKeyword:)`,
+  `allMovies(forKeyword:language:)` and `allMoviesPages(forKeyword:language:)` —
+  TMDb has deprecated the `/keyword/{keyword_id}/movies` endpoint they wrap. Use
+  `DiscoverService.movies(filter:)` (or `allMovies(filter:)`) with a
+  `DiscoverMovieFilter(keywords: [keywordID])` instead. They are queued for
+  removal in the next major version.
+
 ## [20.0.0] - 2026-12-03
 
 ### Added

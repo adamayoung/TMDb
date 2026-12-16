@@ -23,6 +23,7 @@ struct TMDbKeywordServicePaginationTests {
     // MARK: - allMovies
 
     @Test("allMovies yields items from multiple pages")
+    @available(*, deprecated, message: "Exercises the deprecated keyword movies API.")
     func allMoviesYieldsItemsFromMultiplePages() async throws {
         let page1 = MoviePageableList.mock(page: 1, totalPages: 2)
         let page2 = MoviePageableList.mock(page: 2, totalPages: 2)
@@ -40,6 +41,7 @@ struct TMDbKeywordServicePaginationTests {
     }
 
     @Test("allMoviesPages yields page objects")
+    @available(*, deprecated, message: "Exercises the deprecated keyword movies API.")
     func allMoviesPagesYieldsPageObjects() async throws {
         apiClient.addResponse(.success(MoviePageableList.mock(page: 1, totalPages: 2)))
         apiClient.addResponse(.success(MoviePageableList.mock(page: 2, totalPages: 2)))

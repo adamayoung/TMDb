@@ -36,6 +36,11 @@ public protocol KeywordService: Sendable {
     ///
     /// [TMDb API - Keywords: Movies](https://developer.themoviedb.org/reference/keyword-movies)
     ///
+    /// - Important: TMDb has deprecated this endpoint and may remove it. Use
+    ///   ``DiscoverService/movies(filter:sortedBy:page:language:)`` with a
+    ///   ``DiscoverMovieFilter`` whose ``DiscoverMovieFilter/keywords`` holds the
+    ///   keyword identifier instead.
+    ///
     /// - Parameters:
     ///   - keywordID: The identifier of the keyword.
     ///   - page: The page of results to return.
@@ -45,6 +50,11 @@ public protocol KeywordService: Sendable {
     ///
     /// - Returns: A pageable list of movies.
     ///
+    @available(
+        *,
+        deprecated,
+        message: "Deprecated by TMDb. Use DiscoverService.movies(filter:) with DiscoverMovieFilter.keywords."
+    )
     func movies(
         forKeyword keywordID: Keyword.ID,
         page: Int?,
@@ -60,12 +70,22 @@ public extension KeywordService {
     ///
     /// [TMDb API - Keywords: Movies](https://developer.themoviedb.org/reference/keyword-movies)
     ///
+    /// - Important: TMDb has deprecated this endpoint and may remove it. Use
+    ///   ``DiscoverService/movies(filter:sortedBy:page:language:)`` with a
+    ///   ``DiscoverMovieFilter`` whose ``DiscoverMovieFilter/keywords`` holds the
+    ///   keyword identifier instead.
+    ///
     /// - Parameter keywordID: The identifier of the keyword.
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
     /// - Returns: A pageable list of movies.
     ///
+    @available(
+        *,
+        deprecated,
+        message: "Deprecated by TMDb. Use DiscoverService.movies(filter:) with DiscoverMovieFilter.keywords."
+    )
     func movies(forKeyword keywordID: Keyword.ID) async throws(TMDbError) -> MoviePageableList {
         try await movies(forKeyword: keywordID, page: nil, language: nil)
     }
