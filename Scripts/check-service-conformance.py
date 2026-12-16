@@ -62,13 +62,13 @@ SERVICES: dict[str, str] = {
             "KeywordService", "ListService", "MovieService", "NetworkService",
             "PersonService", "ReviewService", "SearchService",
             "TVEpisodeGroupService", "TVEpisodeService", "TVSeasonService",
-            "TVSeriesService", "TrendingService", "V4AuthenticationService",
-            "V4ListService", "WatchProviderService",
+            "TVSeriesService", "TrendingService", "V4AccountService",
+            "V4AuthenticationService", "V4ListService", "WatchProviderService",
         )
     },
     "NaturalLanguageSearchService": INTELLIGENCE_TESTING,
 }
-TOTAL_SERVICES = 29
+TOTAL_SERVICES = 30
 
 PROTOCOL = re.compile(r"^public protocol (\w+)\b", re.MULTILINE)
 SERVICE_NAME = re.compile(r"Service$")

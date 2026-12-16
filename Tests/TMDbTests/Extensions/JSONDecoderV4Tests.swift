@@ -86,6 +86,26 @@ struct JSONDecoderV4Tests {
         #expect(result.createdAt > result.releaseDate)
     }
 
+    @Test("decodes the ISO 8601 form account ratings carry, with fractional seconds")
+    func decodesISO8601FractionalForm() throws {
+        // `/4/account/{id}/movie/rated` stamps `account_rating.created_at` as
+        // `"2012-02-15T15:18:04.000Z"` — a third shape on the same API.
+        let data = Data(#"{"created_at": "2012-02-15T15:18:04.250Z"}"#.utf8)
+
+        let result = try JSONDecoder.theMovieDatabaseV4.decode(Timestamp.self, from: data)
+
+        #expect(abs(result.createdAt.timeIntervalSince1970 - 1_329_319_084.25) < 0.001)
+    }
+
+    @Test("decodes the ISO 8601 form without fractional seconds")
+    func decodesISO8601WholeSecondsForm() throws {
+        let data = Data(#"{"created_at": "2012-02-15T15:18:04Z"}"#.utf8)
+
+        let result = try JSONDecoder.theMovieDatabaseV4.decode(Timestamp.self, from: data)
+
+        #expect(result.createdAt == Date(timeIntervalSince1970: 1_329_319_084))
+    }
+
     @Test("an unparseable date throws rather than silently defaulting")
     func unparseableDateThrows() throws {
         let data = Data(#"{"release_date": "not-a-date"}"#.utf8)

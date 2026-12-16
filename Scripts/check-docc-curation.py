@@ -45,7 +45,8 @@ EXPECTED_PAGES = frozenset({
     "ListService", "MovieService", "NetworkService", "PersonService",
     "ReviewService", "SearchService", "TVEpisodeGroupService",
     "TVEpisodeService", "TVSeasonService", "TVSeriesService",
-    "TrendingService", "V4AuthenticationService", "V4ListService",
+    "TrendingService", "V4AccountService", "V4AuthenticationService",
+    "V4ListService",
     "WatchProviderService",
 })
 

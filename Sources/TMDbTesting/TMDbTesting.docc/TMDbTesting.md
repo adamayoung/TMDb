@@ -68,6 +68,7 @@ let genres = [Genre].samples
 - ``MockAuthenticationService``
 - ``MockV4AuthenticationService``
 - ``MockV4ListService``
+- ``MockV4AccountService``
 - ``MockCertificationService``
 - ``MockChangesService``
 - ``MockCollectionService``
