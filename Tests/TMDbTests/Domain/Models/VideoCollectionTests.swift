@@ -33,7 +33,9 @@ struct VideoCollectionTests {
                 type: .trailer,
                 size: .s720,
                 official: true,
-                publishedAt: Date(timeIntervalSince1970: 1_729_018_787)
+                publishedAt: Date(timeIntervalSince1970: 1_729_018_787),
+                languageCode: "en",
+                countryCode: "US"
             )
         ]
     )

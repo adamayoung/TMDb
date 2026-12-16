@@ -47,6 +47,15 @@ public struct ImageMetadata: Identifiable, Codable, Equatable, Hashable, Sendabl
     public let languageCode: String?
 
     ///
+    /// ISO 3166-1 country code.
+    ///
+    /// Together with ``languageCode`` this identifies regional artwork, for example
+    /// telling a Brazilian Portuguese (`pt`, `BR`) poster apart from a European
+    /// Portuguese (`pt`, `PT`) one. `nil` when the image has no region.
+    ///
+    public let countryCode: String?
+
+    ///
     /// The average of user votes on this image.
     ///
     public let voteAverage: Float?
@@ -75,6 +84,7 @@ public struct ImageMetadata: Identifiable, Codable, Equatable, Hashable, Sendabl
     ///    - voteAverage: The average of user votes on this image.
     ///    - voteCount: The number of user votes on this image.
     ///    - languageCode: ISO 639-1 language code.
+    ///    - countryCode: ISO 3166-1 country code.
     ///    - fileType: The file type of the original image TMDb holds.
     ///
     public init(
@@ -85,6 +95,7 @@ public struct ImageMetadata: Identifiable, Codable, Equatable, Hashable, Sendabl
         voteAverage: Float?,
         voteCount: Int?,
         languageCode: String? = nil,
+        countryCode: String? = nil,
         fileType: String? = nil
     ) {
         self.filePath = filePath
@@ -92,6 +103,7 @@ public struct ImageMetadata: Identifiable, Codable, Equatable, Hashable, Sendabl
         self.height = height
         self.aspectRatio = aspectRatio
         self.languageCode = languageCode
+        self.countryCode = countryCode
         self.voteAverage = voteAverage
         self.voteCount = voteCount
         self.fileType = fileType
@@ -107,6 +119,7 @@ extension ImageMetadata {
         case height
         case aspectRatio
         case languageCode = "iso6391"
+        case countryCode = "iso31661"
         case voteAverage
         case voteCount
         case fileType
