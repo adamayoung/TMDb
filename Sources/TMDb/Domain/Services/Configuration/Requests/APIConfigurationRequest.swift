@@ -9,10 +9,10 @@ import Foundation
 
 final class APIConfigurationRequest: DecodableAPIRequest<APIConfiguration> {
 
-    init() {
+    init(ignoresCachedResponse: Bool = false) {
         let path = "/configuration"
 
-        super.init(path: path)
+        super.init(path: path, ignoresCachedResponse: ignoresCachedResponse)
     }
 
 }

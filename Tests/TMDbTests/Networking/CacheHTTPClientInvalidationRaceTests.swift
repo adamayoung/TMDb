@@ -31,19 +31,19 @@ struct CacheHTTPClientInvalidationRaceTests {
         let mockClient = SequencingHTTPMockClient()
         // Slot 0: held in flight across the mutation, so it carries pre-mutation state.
         mockClient.enqueue(
-            .success(HTTPResponse(statusCode: 200, data: Data("stale".utf8))),
+            .success(HTTPResponse(statusCode: 200, data: Data("\"stale\"".utf8))),
             gate: gate
         )
         // Slot 1: the mutation that invalidates the cache.
         mockClient.enqueue(.success(HTTPResponse(statusCode: 200)))
         // Slot 2: the re-fetch that the invalidation must force.
-        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("fresh".utf8))))
+        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("\"fresh\"".utf8))))
         // Slot 3 is never reached while caching still works. It exists so that a
         // guard so eager it disables the cache outright fails as a body mismatch
         // rather than tripping the mock's `preconditionFailure`, which would abort
         // the whole test process instead of failing this one test.
         mockClient.enqueue(
-            .success(HTTPResponse(statusCode: 200, data: Data("should-not-be-refetched".utf8)))
+            .success(HTTPResponse(statusCode: 200, data: Data("\"should-not-be-refetched\"".utf8)))
         )
 
         let cacheClient = CacheHTTPClient(
@@ -95,18 +95,18 @@ struct CacheHTTPClientInvalidationRaceTests {
         let mutationResponse = try mutation.get()
 
         #expect(mutationResponse.statusCode == 200)
-        #expect(inFlightResponse.data == Data("stale".utf8))
+        #expect(inFlightResponse.data == Data("\"stale\"".utf8))
 
         // The pre-mutation response must not have been written into the cache the
         // mutation just invalidated.
         let refetched = try await cacheClient.perform(request: HTTPRequest(url: getURL))
-        #expect(refetched.data == Data("fresh".utf8))
+        #expect(refetched.data == Data("\"fresh\"".utf8))
         #expect(mockClient.performCount == 3)
 
         // ...and caching must still work afterwards. Without this, an over-broad
         // guard that permanently stops writing passes every assertion above.
         let cached = try await cacheClient.perform(request: HTTPRequest(url: getURL))
-        #expect(cached.data == Data("fresh".utf8))
+        #expect(cached.data == Data("\"fresh\"".utf8))
         #expect(mockClient.performCount == 3)
     }
 
@@ -123,7 +123,7 @@ struct CacheHTTPClientInvalidationRaceTests {
         let mockClient = SequencingHTTPMockClient()
         // Slot 0: held in flight across the failed mutation.
         mockClient.enqueue(
-            .success(HTTPResponse(statusCode: 200, data: Data("first".utf8))),
+            .success(HTTPResponse(statusCode: 200, data: Data("\"first\"".utf8))),
             gate: gate
         )
         // Slot 1: the mutation fails, so it must not invalidate anything.
@@ -132,7 +132,7 @@ struct CacheHTTPClientInvalidationRaceTests {
         // over-eager guard fails as a body mismatch rather than tripping the
         // mock's `preconditionFailure`, which would abort the whole test process.
         mockClient.enqueue(
-            .success(HTTPResponse(statusCode: 200, data: Data("should-not-be-fetched".utf8)))
+            .success(HTTPResponse(statusCode: 200, data: Data("\"should-not-be-fetched\"".utf8)))
         )
 
         let cacheClient = CacheHTTPClient(
@@ -175,7 +175,7 @@ struct CacheHTTPClientInvalidationRaceTests {
 
         // Nothing was invalidated, so the in-flight write stands and this is a hit.
         let cached = try await cacheClient.perform(request: HTTPRequest(url: getURL))
-        #expect(cached.data == Data("first".utf8))
+        #expect(cached.data == Data("\"first\"".utf8))
         #expect(mockClient.performCount == 2)
     }
 

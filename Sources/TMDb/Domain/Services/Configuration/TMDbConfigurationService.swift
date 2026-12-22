@@ -16,9 +16,7 @@ final class TMDbConfigurationService: ConfigurationService {
     }
 
     func apiConfiguration() async throws(TMDbError) -> APIConfiguration {
-        let request = APIConfigurationRequest()
-
-        return try await apiClient.perform(request)
+        try await apiConfiguration(ignoringCachedResponse: false)
     }
 
     func countries(language: String?) async throws(TMDbError) -> [Country] {
@@ -47,6 +45,18 @@ final class TMDbConfigurationService: ConfigurationService {
 
     func timezones() async throws(TMDbError) -> [Timezone] {
         let request = ConfigurationTimezonesRequest()
+
+        return try await apiClient.perform(request)
+    }
+
+}
+
+extension TMDbConfigurationService: APIConfigurationProvider {
+
+    func apiConfiguration(
+        ignoringCachedResponse: Bool
+    ) async throws(TMDbError) -> APIConfiguration {
+        let request = APIConfigurationRequest(ignoresCachedResponse: ignoringCachedResponse)
 
         return try await apiClient.perform(request)
     }

@@ -281,4 +281,26 @@ final class URLSessionHTTPClientAdapterTests {
         #expect(lastURLRequest.cachePolicy == .useProtocolCachePolicy)
     }
 
+    // MARK: - Requests that ignore cached responses
+
+    @Test("a request ignoring cached responses is sent with a cache-ignoring policy")
+    func ignoringCachedResponseUsesCacheIgnoringPolicy() async throws {
+        MockURLProtocol.responseStatusCode = 200
+        let url = try #require(URL(string: "https://api.themoviedb.org/3/configuration"))
+
+        _ = try? await httpClient.perform(request: HTTPRequest(url: url, ignoresCachedResponse: true))
+
+        let lastURLRequest = try #require(MockURLProtocol.lastRequest)
+        #expect(lastURLRequest.cachePolicy == .reloadIgnoringLocalCacheData)
+    }
+
+    @Test("a request ignoring cached responses still uses the caching session, so the new response is stored")
+    func ignoringCachedResponseUsesSharedSession() throws {
+        let url = try #require(URL(string: "https://api.themoviedb.org/3/configuration"))
+
+        let session = httpClient.session(for: HTTPRequest(url: url, ignoresCachedResponse: true))
+
+        #expect(session === urlSession)
+    }
+
 }

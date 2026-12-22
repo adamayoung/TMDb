@@ -173,6 +173,21 @@ struct TMDbAPIClientCredentialTests {
         #expect(request.isUserSpecific)
     }
 
+    @Test("isUserSpecific is set for a request that issues a credential")
+    @MainActor
+    func isUserSpecificSetForCredentialIssuingRequest() async throws {
+        // Creating a request token needs no user credential, but its response is
+        // one: a custom client that stored it would give two users one token.
+        let client = apiClient(credential: .apiKey("abc123"))
+        let stubRequest = APIStubRequest<String, String>(path: "/authentication/token/new")
+        httpClient.result = .success(HTTPResponse())
+
+        _ = try? await client.perform(stubRequest)
+
+        let request = try #require(httpClient.lastRequest)
+        #expect(request.isUserSpecific)
+    }
+
     @Test("isUserSpecific is not set for an ordinary api_key request")
     @MainActor
     func isUserSpecificNotSetForAPIKeyRequest() async throws {

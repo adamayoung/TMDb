@@ -80,6 +80,10 @@ public protocol ImageService: Sendable {
     /// ``TMDbError/cancelled`` when the calling task is already cancelled,
     /// without perturbing any fetch in flight.
     ///
+    /// The request is not answered from the HTTP caches described in
+    /// <doc:CachingResponses>, even while they hold a response that is still
+    /// fresh. The new response replaces theirs.
+    ///
     /// Concurrent calls to this method share a single fetch. That fetch may have
     /// been issued fractionally before a given call, so a change made in that
     /// window is not guaranteed to be reflected in the value it returns.

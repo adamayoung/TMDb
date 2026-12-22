@@ -32,6 +32,19 @@ struct TMDbConfigurationServiceTests {
         #expect(apiClient.lastRequest as? APIConfigurationRequest == expectedRequest)
     }
 
+    @Test("apiConfiguration ignoring cached response marks the request")
+    func apiConfigurationIgnoringCachedResponseMarksRequest() async throws {
+        let expectedResult = APIConfiguration.mock()
+        apiClient.addResponse(.success(expectedResult))
+
+        let result = try await service.apiConfiguration(ignoringCachedResponse: true)
+
+        #expect(result == expectedResult)
+        let request = try #require(apiClient.lastRequest as? APIConfigurationRequest)
+        #expect(request.ignoresCachedResponse)
+        #expect(request != APIConfigurationRequest())
+    }
+
     @Test("apiConfiguration when errors throws error")
     func apiConfigurationWhenErrorsThrowsError() async throws {
         apiClient.addResponse(.failure(.unknown))
