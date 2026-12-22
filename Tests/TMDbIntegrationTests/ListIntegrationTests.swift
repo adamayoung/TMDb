@@ -91,74 +91,48 @@ struct ListIntegrationTests {
         #expect(status.isPresent == false || status.isPresent == true)
     }
 
+    /// Creates its own list and deletes it again, so it never touches a list it
+    /// did not make. TMDb rejects frequent list creation as spam, so the whole
+    /// lifecycle shares the one list.
+    ///
+    /// The read-back goes through `account.lists` because the list is private,
+    /// and `ListService.details` sends no session.
     @Test(
-        "create list creates new list",
-        .enabled(if: CredentialHelper.shared.hasCredential),
-        .disabled("Requires authenticated session")
+        "the full list lifecycle: create, add, clear, remove, delete",
+        .enabled(if: CredentialHelper.shared.hasCredential)
     )
-    func createListCreatesNewList() async throws {
-        let credential = CredentialHelper.shared.tmdbCredential
-        let session = try await CredentialHelper.shared.makeClient()
-            .authentication.createSession(withCredential: credential)
+    func listLifecycle() async throws {
+        let session = try await TMDbSessionHelper.shared.createSession()
 
-        let result = try await listService.create(
-            name: "Test List",
-            description: "Integration test list",
-            language: "en",
-            isPublic: false,
-            session: session
-        )
+        do {
+            let result = try await listService.create(
+                name: "TMDb Swift integration v3",
+                description: "Created by the TMDb Swift package's integration tests",
+                language: "fr",
+                isPublic: false,
+                session: session
+            )
+            #expect(result.success)
 
-        #expect(result.listID > 0)
-        #expect(result.success)
-    }
+            do {
+                try await verifyCreateAddClearAndRemove(listID: result.listID, session: session)
+            } catch {
+                try? await listService.delete(list: result.listID, session: session)
+                throw error
+            }
 
-    @Test(
-        "add and remove item from list",
-        .enabled(if: CredentialHelper.shared.hasCredential),
-        .disabled("Requires authenticated session")
-    )
-    func addAndRemoveItemFromList() async throws {
-        let credential = CredentialHelper.shared.tmdbCredential
-        let session = try await CredentialHelper.shared.makeClient()
-            .authentication.createSession(withCredential: credential)
-        let listID = 1
-        let movieID = 550
+            try await listService.delete(list: result.listID, session: session)
 
-        try await listService.addItem(mediaID: movieID, toList: listID, session: session)
+            let deleted = try await eventually {
+                try await accountList(withID: result.listID, session: session)
+            } until: { $0 == nil }
+            #expect(deleted == nil)
+        } catch {
+            try? await TMDbSessionHelper.shared.delete(session: session)
+            throw error
+        }
 
-        let status = try await listService.itemStatus(forMedia: movieID, inList: listID)
-        #expect(status.isPresent == true)
-
-        try await listService.removeItem(mediaID: movieID, fromList: listID, session: session)
-    }
-
-    @Test(
-        "clear list removes all items",
-        .enabled(if: CredentialHelper.shared.hasCredential),
-        .disabled("Requires authenticated session")
-    )
-    func clearListRemovesAllItems() async throws {
-        let credential = CredentialHelper.shared.tmdbCredential
-        let session = try await CredentialHelper.shared.makeClient()
-            .authentication.createSession(withCredential: credential)
-        let listID = 1
-
-        try await listService.clear(list: listID, session: session)
-    }
-
-    @Test(
-        "delete list removes list",
-        .enabled(if: CredentialHelper.shared.hasCredential),
-        .disabled("Requires authenticated session")
-    )
-    func deleteListRemovesList() async throws {
-        let credential = CredentialHelper.shared.tmdbCredential
-        let session = try await CredentialHelper.shared.makeClient()
-            .authentication.createSession(withCredential: credential)
-        let listID = 1
-
-        try await listService.delete(list: listID, session: session)
+        try? await TMDbSessionHelper.shared.delete(session: session)
     }
 
     @Test("create with empty name throws bad request")
@@ -173,6 +147,55 @@ struct ListIntegrationTests {
                 isPublic: nil,
                 session: session
             )
+        }
+    }
+
+}
+
+private extension ListIntegrationTests {
+
+    func verifyCreateAddClearAndRemove(listID: Int, session: Session) async throws {
+        let movieID = 550
+
+        let created = try await eventually {
+            try await accountList(withID: listID, session: session)
+        } until: { $0 != nil }
+        #expect(created?.languageCode == "fr")
+        #expect(created?.itemCount == 0)
+
+        try await listService.addItem(mediaID: movieID, toList: listID, session: session)
+        #expect(try await itemCount(ofList: listID, reaches: 1, session: session) == 1)
+
+        try await listService.clear(list: listID, session: session)
+        #expect(try await itemCount(ofList: listID, reaches: 0, session: session) == 0)
+
+        try await listService.addItem(mediaID: movieID, toList: listID, session: session)
+        #expect(try await itemCount(ofList: listID, reaches: 1, session: session) == 1)
+
+        try await listService.removeItem(mediaID: movieID, fromList: listID, session: session)
+        #expect(try await itemCount(ofList: listID, reaches: 0, session: session) == 0)
+    }
+
+    func itemCount(ofList listID: Int, reaches expected: Int, session: Session) async throws -> Int? {
+        try await eventually {
+            try await accountList(withID: listID, session: session)?.itemCount
+        } until: { $0 == expected }
+    }
+
+    func accountList(withID listID: Int, session: Session) async throws -> MediaListSummary? {
+        let accountService = CredentialHelper.shared.makeClient().account
+        let accountID = try await accountService.details(session: session).id
+
+        var page = 1
+        while true {
+            let lists = try await accountService.lists(page: page, accountID: accountID, session: session)
+            if let list = lists.results.first(where: { $0.id == listID }) {
+                return list
+            }
+            guard page < lists.totalPages else {
+                return nil
+            }
+            page += 1
         }
     }
 

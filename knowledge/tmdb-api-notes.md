@@ -150,6 +150,25 @@ a definitive answer about the *parameter*. Here they were a rate limit, and only
 the error **body** disproved it. A uniform failure across a sweep is evidence
 about the sweep, not about what you were varying.
 
+## v3 lists and account states
+
+### v3 list writes: `language` in the body, `confirm` in the query, and unknown keys are ignored
+
+*2026-12-22, #571 and #572.* `POST /3/list` reads the list's language from
+`language`. Sending `iso_639_1` or `iso6391` instead still returns 201, and the
+list silently reads back as `en`. `POST /3/list/{id}/clear` takes `confirm=true`
+as a **query item**. With it in the JSON body the call fails with a 400
+(`status_code` 29, "You must confirm this action").
+
+A **private** v3 list can't be read through `GET /3/list/{id}` without a session
+(`status_code` 3), and `ListService.details` doesn't send one. Read it back through
+`GET /3/account/{id}/lists`, which showed each write immediately.
+
+### An unrated item is `"rated": false`, not `null`
+
+*2026-12-22, #552.* `account_states` sends `{"value": n}` for a rated item and
+the boolean `false` for an unrated one.
+
 ## Guest sessions
 
 ### `guest_session_id` works for rating writes, not for `account_states`

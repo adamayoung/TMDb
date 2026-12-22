@@ -62,6 +62,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `MovieService.accountStates` and `TVSeriesService.accountStates` no longer throw
+  for a title the user has not rated. TMDb sends `"rated": false` rather than
+  `null`, and `AccountStates` now decodes it as a `nil` rating (#552).
+
+- `ListService.create` now applies its `language`. The request sent the wrong key,
+  which TMDb ignored, so every list was created in English (#571).
+
+- `ListService.clear` now clears the list. TMDb only reads the confirmation from
+  the query, and it was sent in the body, so every call was rejected (#572).
+
 - Appending `.images` to movie, TV series, TV season or TV episode details now
   also returns images that have no language, which includes most backdrops.
   Previously, setting a language dropped them. Regions are ignored when choosing

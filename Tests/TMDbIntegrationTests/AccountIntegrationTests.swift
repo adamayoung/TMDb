@@ -13,10 +13,14 @@ import Testing
     .integrationGate,
     .serialized,
     .tags(.account),
-    .enabled(if: CredentialHelper.shared.hasAPIKey && CredentialHelper.shared.hasCredential),
-    .disabled("TMDb validate_with_login endpoint rejects session creation")
+    .enabled(if: CredentialHelper.shared.hasAPIKey && CredentialHelper.shared.hasCredential)
 )
 final class AccountIntegrationTests {
+
+    /// Every run shares the one real account, so two CI runs at once would undo
+    /// each other's favourite and watchlist writes.
+    private static let sharedAccountReason: Comment =
+        "Writes to the shared account's favourites and watchlist; concurrent runs race"
 
     var accountService: (any AccountService)!
     var authenticationService: (any AuthenticationService)!
@@ -45,7 +49,7 @@ final class AccountIntegrationTests {
         #expect(details.id > 0)
     }
 
-    @Test("adding and removing favourite movies")
+    @Test("adding and removing favourite movies", .disabled(sharedAccountReason))
     func addingAndRemovingFavouriteMovies() async throws {
         let accountDetails = try await accountService.details(session: session)
         let movieID = 550
@@ -76,7 +80,7 @@ final class AccountIntegrationTests {
         #expect(!isMovieFavouritedAfterRemoved)
     }
 
-    @Test("add and removing favourite TV series")
+    @Test("add and removing favourite TV series", .disabled(sharedAccountReason))
     func addingAndRemovingFavouriteTVSeries() async throws {
         let accountDetails = try await accountService.details(session: session)
         let tvSeriesID = 2261
@@ -109,7 +113,7 @@ final class AccountIntegrationTests {
         #expect(!isTVSeriesFavouritedAfterRemoved)
     }
 
-    @Test("add and removing to movies watchlist")
+    @Test("add and removing to movies watchlist", .disabled(sharedAccountReason))
     func addingAndRemovingToMoviesWatchlist() async throws {
         let accountDetails = try await accountService.details(session: session)
         let movieID = 550
@@ -142,7 +146,7 @@ final class AccountIntegrationTests {
         #expect(!isMovieInWatchlistAfterRemoved)
     }
 
-    @Test("add and removing to TV series watchlist")
+    @Test("add and removing to TV series watchlist", .disabled(sharedAccountReason))
     func addingAndRemovingTVSeriesToWatchlist() async throws {
         let accountDetails = try await accountService.details(session: session)
         let tvSeriesID = 2261
@@ -189,7 +193,7 @@ final class AccountIntegrationTests {
 
         let page = ratedMoviesList.page
         #expect(page >= 1)
-        #expect(ratedMoviesList.results.isEmpty)
+        #expect(ratedMoviesList.droppedItemCount == 0)
     }
 
     @Test("ratedTVSeries")
@@ -203,7 +207,7 @@ final class AccountIntegrationTests {
 
         let page = ratedTVSeriesList.page
         #expect(page >= 1)
-        #expect(ratedTVSeriesList.results.isEmpty)
+        #expect(ratedTVSeriesList.droppedItemCount == 0)
     }
 
     @Test("ratedTVEpisodes")
@@ -217,7 +221,7 @@ final class AccountIntegrationTests {
 
         let page = ratedTVEpisodesList.page
         #expect(page >= 1)
-        #expect(ratedTVEpisodesList.results.isEmpty)
+        #expect(ratedTVEpisodesList.droppedItemCount == 0)
     }
 
     @Test("lists")
@@ -231,7 +235,7 @@ final class AccountIntegrationTests {
 
         let page = listsList.page
         #expect(page >= 1)
-        #expect(listsList.results.isEmpty)
+        #expect(listsList.droppedItemCount == 0)
     }
 
 }

@@ -53,6 +53,24 @@ public struct AccountStates: Codable, Equatable, Hashable, Sendable {
         self.watchlist = watchlist
     }
 
+    ///
+    /// Creates a new instance by decoding from the given decoder.
+    ///
+    /// TMDb sends `false` as the rating of media that has not been rated, which decodes as `nil`.
+    ///
+    /// - Parameter decoder: The decoder to read data from.
+    ///
+    /// - Throws: `DecodingError` if the data is not a valid account states object.
+    ///
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+
+        self.id = try container.decode(Int.self, forKey: .id)
+        self.favorite = try container.decode(Bool.self, forKey: .favorite)
+        self.rated = try container.decodeRatedValueIfPresent(forKey: .rated)
+        self.watchlist = try container.decode(Bool.self, forKey: .watchlist)
+    }
+
 }
 
 public extension AccountStates {
