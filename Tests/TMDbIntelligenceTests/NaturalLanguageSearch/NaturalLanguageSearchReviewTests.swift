@@ -36,6 +36,37 @@ struct SearchPlanExecutorReviewTests {
         #expect(dataSource.lastCuratedMovieKind == .popular)
     }
 
+    @Test("a TV byPerson plan with an unresolvable person degrades to popular TV series")
+    func tvByPersonUnresolvedDegradesToTVSeries() async throws {
+        dataSource.searchPeopleResult = []
+        dataSource.curatedMoviesResult = [NLSFixture.movie(id: 99)]
+        dataSource.curatedTVSeriesResult = [NLSFixture.tvSeries(id: 7)]
+
+        let result = try await executor.execute(
+            SearchPlan(intent: .byPerson, mediaType: .tv, people: ["Nobody"])
+        )
+
+        #expect(result.tvSeries.map(\.id) == [7])
+        #expect(result.movies.isEmpty)
+        #expect(dataSource.lastCuratedTVKind == .popular)
+        #expect(result.degradations == [.unresolvedPerson("Nobody"), .underspecified])
+    }
+
+    @Test("a TV mood plan whose genres do not exist for TV degrades to popular TV series")
+    func tvMoodUnresolvedDegradesToTVSeries() async throws {
+        dataSource.curatedMoviesResult = [NLSFixture.movie(id: 99)]
+        dataSource.curatedTVSeriesResult = [NLSFixture.tvSeries(id: 7)]
+
+        let result = try await executor.execute(
+            SearchPlan(intent: .mood, mediaType: .tv, moodTerm: "scary")
+        )
+
+        #expect(result.tvSeries.map(\.id) == [7])
+        #expect(result.movies.isEmpty)
+        #expect(result.degradations.contains(.unresolvedGenre("Horror")))
+        #expect(result.degradations.contains(.underspecified))
+    }
+
     @Test("thisYear and recent resolve to the right bounds")
     func thisYearAndRecentBounds() async throws {
         dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1)]
@@ -62,16 +93,16 @@ struct SearchPlanExecutorReviewTests {
 
     @Test("a movie-only genre is dropped on a TV plan")
     func movieGenreDroppedOnTVPlan() async throws {
-        dataSource.movieGenresResult = [NLSFixture.genre(id: 878, name: "Science Fiction")]
+        dataSource.movieGenresResult = [NLSFixture.genre(id: 27, name: "Horror")]
         dataSource.tvSeriesGenresResult = [NLSFixture.genre(id: 18, name: "Drama")]
         dataSource.discoverTVSeriesResult = [NLSFixture.tvSeries(id: 1)]
 
         let result = try await executor.execute(
-            SearchPlan(intent: .browse, mediaType: .tv, genres: ["Science Fiction"], minRating: 7)
+            SearchPlan(intent: .browse, mediaType: .tv, genres: ["Horror"], minRating: 7)
         )
 
         #expect(dataSource.lastTVFilter?.genres == nil)
-        #expect(result.degradations.contains(.unresolvedGenre("Science Fiction")))
+        #expect(result.degradations.contains(.unresolvedGenre("Horror")))
     }
 
     @Test("TV similar applies a year window in code")

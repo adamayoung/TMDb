@@ -45,6 +45,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Interpolating a method, or passing it to `String(describing:)`, now gives its
     raw value (`"GET"`) rather than the enum case name (`"get"`) (#428).
 
+- On Apple platforms, a request made while offline now throws
+  `TMDbError.network` straight away, as the *Handling Errors* article already
+  said. The default `URLSession` used to wait for connectivity, so the call
+  neither returned nor threw until the network came back. If you relied on the
+  wait, enable `TMDbConfiguration.retry` or supply your own `HTTPClient` (#570).
+
 ### Deprecated
 
 - `KeywordService.movies(forKeyword:page:language:)`, `movies(forKeyword:)`,
@@ -73,6 +79,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   finishes after the last page TMDb serves instead of throwing. That is page 500
   for most lists, including sequences built with `init(pageFetcher:)`, and page
   1,000 for the change lists (#558).
+- Appending `.images` to movie, TV series, TV season or TV episode details now
+  also returns images that have no language, which includes most backdrops.
+  Previously, setting a language dropped them. Regions are ignored when choosing
+  images, so `pt-BR` returns Portuguese images, as the `images(for…)` methods
+  already do (#555).
+- Natural-language search in `TMDbIntelligence`:
+  - Asking the on-device model for a film's composer, screenwriter or
+    cinematographer now finds them. The model's names for those roles did not
+    match TMDb's job titles, so the search returned nobody (#569).
+  - Genre and mood searches keep their genres for TV and for clients set to a
+    language other than English. Movie genres that TMDb combines for TV now
+    resolve, such as science fiction to *Sci-Fi & Fantasy* (#574).
+  - A TV search that cannot be resolved now falls back to popular TV series
+    instead of popular movies (#575).
+- With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
+  longer cached. Two people signing in through one `TMDbClient` could be given
+  the same token, letting one of them create a session on the other's account.
+  `HTTPRequest.isUserSpecific` is now `true` for these requests, so a custom
+  caching `HTTPClient` that honours it is covered too (#554).
+- With `TMDbConfiguration.cache` enabled, a successful response whose body is
+  empty or not JSON, such as an HTML error page a proxy sent with a 200 status,
+  is no longer cached. It used to make every later call to that endpoint throw
+  until the entry expired (#561).
+- `images.refresh()` now always asks TMDb. It could be answered by the in-memory
+  cache, or by the on-disk `URLCache` on Apple platforms, and return the old
+  configuration as if it were new. Adds `HTTPRequest.ignoresCachedResponse`,
+  which a custom caching `HTTPClient` should honour (#573).
 
 ## [20.0.0] - 2026-12-03
 

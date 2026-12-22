@@ -99,6 +99,12 @@ extension URLSessionHTTPClientAdapter {
             urlRequest.cachePolicy = .reloadIgnoringLocalCacheData
         }
 
+        if httpRequest.ignoresCachedResponse {
+            // Policy only, on the caching session: the stored response must not
+            // answer this request, but the new one should replace it.
+            urlRequest.cachePolicy = .reloadIgnoringLocalCacheData
+        }
+
         return urlRequest
     }
 

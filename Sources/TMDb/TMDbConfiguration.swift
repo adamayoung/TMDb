@@ -67,7 +67,8 @@ public struct TMDbConfiguration: Sendable, Equatable {
     /// The cache configuration for in-memory HTTP response caching.
     ///
     /// When set, successful GET responses are automatically cached in memory.
-    /// User-specific requests (with session IDs) bypass the cache. Any
+    /// User-specific requests (with session IDs) and requests that create a
+    /// request token or guest session bypass the cache. Any
     /// successful POST, PUT or DELETE request — or a state-changing GET such as
     /// clearing a list — invalidates the entire cache, including reads that were
     /// already in flight.

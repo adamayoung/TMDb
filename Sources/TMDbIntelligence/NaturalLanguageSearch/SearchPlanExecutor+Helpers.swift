@@ -84,21 +84,36 @@ extension SearchPlanExecutor {
             return []
         }
 
-        let genres = mediaType == .tv
-            ? try await dataSource.tvSeriesGenres()
-            : try await dataSource.movieGenres()
-
         var ids: [Genre.ID] = []
+        var unmatchedNames: [String] = []
         for name in names {
-            let match = genres.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
-            if let match {
-                ids.append(match.id)
+            if let id = GenreLexicon.genreID(for: name, mediaType: mediaType) {
+                ids.append(id)
             } else {
-                degradations.append(.unresolvedGenre(name))
+                unmatchedNames.append(name)
             }
         }
 
-        return ids
+        // Anything the lexicon doesn't know may still be a genre name in the
+        // client's language, so match it against the list TMDb returns.
+        if !unmatchedNames.isEmpty {
+            let genres = mediaType == .tv
+                ? try await dataSource.tvSeriesGenres()
+                : try await dataSource.movieGenres()
+
+            for name in unmatchedNames {
+                let match = genres.first { $0.name.caseInsensitiveCompare(name) == .orderedSame }
+                if let match {
+                    ids.append(match.id)
+                } else {
+                    degradations.append(.unresolvedGenre(name))
+                }
+            }
+        }
+
+        // Several names can share a TV genre ("Action", "Adventure").
+        var seen = Set<Genre.ID>()
+        return ids.filter { seen.insert($0).inserted }
     }
 
     func resolvePeople(
@@ -193,25 +208,6 @@ extension SearchPlanExecutor {
             return nil
         }
         return value
-    }
-
-    /// Whether a TMDb crew `job` satisfies a requested role. TMDb records writing
-    /// credits under several jobs ("Screenplay", "Story", …) and music under
-    /// "Music"/"Composer", so a single role maps to a set of jobs.
-    static func jobMatches(_ job: String, role: String) -> Bool {
-        let job = job.lowercased()
-        let role = role.lowercased()
-        if job == role {
-            return true
-        }
-        switch role {
-        case "writer":
-            return ["screenplay", "story", "author", "novel", "screenstory", "writer"].contains(job)
-        case "original music composer":
-            return ["music", "composer", "original music composer", "songs"].contains(job)
-        default:
-            return false
-        }
     }
 
     private func primaryReleaseYear(

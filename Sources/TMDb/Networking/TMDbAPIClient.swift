@@ -91,7 +91,7 @@ extension TMDbAPIClient {
         var headers = request.headers
 
         // Does this request require a *user's* credential, by any of the three
-        // mechanisms TMDb offers? Marking it here — the one place that sees the
+        // mechanisms TMDb offers, or issue one? Marking it here — the one place that sees the
         // request before the client credential is applied — keeps the rule out
         // of the individual request classes, where a new user-scoped endpoint
         // could forget it and silently have its private response cached.
@@ -103,7 +103,8 @@ extension TMDbAPIClient {
         let carriesUserToken = headers["Authorization"] != nil
         let carriesSession = queryItems["session_id"] != nil || queryItems["guest_session_id"] != nil
         let isGuestSession = request.path.contains("guest_session")
-        let isUserSpecific = carriesUserToken || carriesSession || isGuestSession
+        let issuesCredential = request.path.hasPrefix("/authentication/")
+        let isUserSpecific = carriesUserToken || carriesSession || isGuestSession || issuesCredential
 
         // A request that brought its own `Authorization` is authenticated as a
         // specific user (the v4 endpoints thread an access token per call), so
@@ -142,7 +143,8 @@ extension TMDbAPIClient {
             method: method,
             headers: headers,
             body: data,
-            isUserSpecific: isUserSpecific
+            isUserSpecific: isUserSpecific,
+            ignoresCachedResponse: request.ignoresCachedResponse
         )
     }
 
