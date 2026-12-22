@@ -49,7 +49,7 @@ struct HTTPRequestMethodTests {
             (.get, "GET"),
             (.post, "POST"),
             (.delete, "DELETE"),
-            (.put, "PUT"),
+            (.put, "PUT")
         ]
         for (method, expected) in methods {
             #expect(String(describing: method) == expected)
@@ -63,6 +63,15 @@ struct HTTPRequestMethodTests {
         let counts: [HTTPRequest.Method: Int] = [.get: 1, .post: 2]
         #expect(counts[.get] == 1)
         #expect(counts[.post] == 2)
+    }
+
+    @Test("methods are raw representable")
+    func methodsAreRawRepresentable() {
+        func rawValue<T: RawRepresentable>(of value: T) -> T.RawValue {
+            value.rawValue
+        }
+
+        #expect(rawValue(of: HTTPRequest.Method.get) == "GET")
     }
 
 }

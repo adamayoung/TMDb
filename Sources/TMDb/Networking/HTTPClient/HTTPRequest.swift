@@ -92,7 +92,7 @@ public extension HTTPRequest {
     /// Use ``init(rawValue:)`` to construct a method the library does not
     /// name yet, such as `PATCH`.
     ///
-    struct Method: Sendable, Equatable, Hashable, CustomStringConvertible {
+    struct Method: RawRepresentable, Sendable, Equatable, Hashable, CustomStringConvertible {
 
         ///
         /// The method's raw value, for example `"GET"`.
@@ -101,6 +101,9 @@ public extension HTTPRequest {
 
         ///
         /// Create a method from its raw value.
+        ///
+        /// The value is sent as given. HTTP methods are case-sensitive, so
+        /// `"get"` is not ``get``.
         ///
         /// - Parameter rawValue: The method token, for example `"PATCH"`.
         ///
