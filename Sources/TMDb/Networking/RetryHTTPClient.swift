@@ -83,8 +83,9 @@ extension RetryHTTPClient {
 
         // A successful response whose body is not JSON indicates a transient
         // infrastructure error — for example a proxy or CDN returning an HTML
-        // or plain-text error page with a 200 status. Treat these as retryable server errors. An empty
-        // body is left alone, as some endpoints legitimately return no content.
+        // or plain-text error page with a 200 status. Treat these as retryable
+        // server errors. An empty body is left alone, as some endpoints
+        // legitimately return no content.
         return response.bodyKind == .other
     }
 

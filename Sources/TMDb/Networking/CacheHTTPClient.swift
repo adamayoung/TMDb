@@ -104,8 +104,8 @@ private actor ResponseCache {
 /// see ``HTTPRequest/isUserSpecific`` — and any successful mutation invalidates
 /// the whole cache. A mutation here means a `POST`, `PUT` or `DELETE`, **or** a
 /// state-changing `GET`: TMDb clears a v4 list with `GET /4/list/{id}/clear`,
-/// which must invalidate rather than be cached. This layer sits above the underlying transport's own on-disk
-/// `URLCache`.
+/// which must invalidate rather than be cached. This layer sits above the
+/// underlying transport's own on-disk `URLCache`.
 ///
 /// Invalidation covers reads that were already in flight: a response fetched
 /// before a mutation landed carries pre-mutation state, so it is still returned
