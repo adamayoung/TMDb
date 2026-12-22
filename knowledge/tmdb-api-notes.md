@@ -651,6 +651,24 @@ append `null` before sending, so an image filter never narrows by region; the
 `*VideoFilter` requests pass locale codes through untouched. Pick regional
 artwork client-side with `ImageMetadata.countryCode` (#542).
 
+### `language` also filters images appended to a details request
+
+*2026-12-22, `append_to_response=images` on movie, TV, season and episode.*
+`language` hides every image tagged with another language **and every image with
+none**: `/tv/1399` returns 34 backdrops for `en`, and 247 with
+`include_image_language=en,null`. Things that are easy to get wrong:
+
+- With no `language`, TV, season and episode details behave as `en-US`, so
+  untagged images are still dropped. The standalone `/images` endpoints return
+  everything instead.
+- On movies, `language=en-US` returned *every* language for 550, 27205 and 129
+  but only English for 603. Don't rely on either.
+- `language=en-GB` matches the region literally and returned no images at all.
+- `/person/{id}` profiles are not filtered.
+
+The append requests send `<language without region>,null` when images are
+appended and a language is set (#555).
+
 ### `/tv/{id}/watch/providers` keys `results` by country — an object, not an array
 
 `results` is a **map** from ISO-3166-1 country code to a per-country object, not

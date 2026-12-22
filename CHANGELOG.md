@@ -66,6 +66,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ListService.clear` now clears the list. TMDb only reads the confirmation from
   the query, and it was sent in the body, so every call was rejected (#572).
 
+- Appending `.images` to movie, TV series, TV season or TV episode details now
+  also returns images that have no language, which includes most backdrops.
+  Previously, setting a language dropped them. Regions are ignored when choosing
+  images, so `pt-BR` returns Portuguese images, as the `images(for…)` methods
+  already do (#555).
+- Natural-language search in `TMDbIntelligence`:
+  - Asking the on-device model for a film's composer, screenwriter or
+    cinematographer now finds them. The model's names for those roles did not
+    match TMDb's job titles, so the search returned nobody (#569).
+  - Genre and mood searches keep their genres for TV and for clients set to a
+    language other than English. Movie genres that TMDb combines for TV now
+    resolve, such as science fiction to *Sci-Fi & Fantasy* (#574).
+  - A TV search that cannot be resolved now falls back to popular TV series
+    instead of popular movies (#575).
+
 ## [20.0.0] - 2026-12-03
 
 ### Added

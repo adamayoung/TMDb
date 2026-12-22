@@ -260,6 +260,15 @@ extension SearchPlanExecutor {
         degradations: inout [SearchDegradation]
     ) async throws -> NaturalLanguageSearchResult {
         degradations.append(.underspecified)
+
+        if plan.mediaType == .tv {
+            return try await NaturalLanguageSearchResult(
+                interpretation: plan.interpretationText,
+                tvSeries: cap(dataSource.curatedTVSeries(.popular)),
+                degradations: degradations
+            )
+        }
+
         return try await NaturalLanguageSearchResult(
             interpretation: plan.interpretationText,
             movies: cap(dataSource.curatedMovies(.popular)),
