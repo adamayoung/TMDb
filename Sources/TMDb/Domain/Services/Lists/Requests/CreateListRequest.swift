@@ -54,7 +54,7 @@ extension CreateListRequest.Body {
     private enum CodingKeys: String, CodingKey {
         case name
         case description
-        case language = "iso6391"
+        case language
         case isPublic = "public"
     }
 

@@ -19,11 +19,11 @@ struct ClearListRequestTests {
         #expect(request.path == "/list/1234/clear")
     }
 
-    @Test("queryItems contains session_id")
-    func queryItemsContainsSessionID() {
+    @Test("queryItems contains session_id and confirm")
+    func queryItemsContainsSessionIDAndConfirm() {
         let request = ClearListRequest(listID: 1234, sessionID: "abc123")
 
-        #expect(request.queryItems == ["session_id": "abc123"])
+        #expect(request.queryItems == ["session_id": "abc123", "confirm": "true"])
     }
 
     @Test("method is POST")
@@ -40,13 +40,11 @@ struct ClearListRequestTests {
         #expect(request.headers.isEmpty)
     }
 
-    @Test("body contains confirm true")
-    func bodyContainsConfirmTrue() throws {
+    @Test("body is nil")
+    func bodyIsNil() {
         let request = ClearListRequest(listID: 1234, sessionID: "abc123")
 
-        let body = try #require(request.body)
-
-        #expect(body.confirm == true)
+        #expect(request.body == nil)
     }
 
 }
