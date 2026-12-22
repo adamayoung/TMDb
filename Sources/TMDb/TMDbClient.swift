@@ -361,7 +361,7 @@ public final class TMDbClient: Sendable {
         self.find = TMDbFindService(apiClient: apiClient, configuration: configuration)
         self.genres = TMDbGenreService(apiClient: apiClient, configuration: configuration)
         self.guestSessions = TMDbGuestSessionService(apiClient: apiClient)
-        self.images = TMDbImageService(configurationService: configurationService)
+        self.images = TMDbImageService(configurationProvider: configurationService)
         self.keywords = TMDbKeywordService(apiClient: apiClient)
         self.lists = TMDbListService(apiClient: apiClient)
         self.movies = TMDbMovieService(apiClient: apiClient, configuration: configuration)

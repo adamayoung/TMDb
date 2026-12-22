@@ -22,7 +22,7 @@ struct APIConfigurationStoreRefreshTests {
         let secondResult = APIConfiguration.mock(changeKeys: ["second"])
         configurationService.enqueue(.success(firstResult))
         configurationService.enqueue(.success(secondResult))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         let first = try await store.apiConfiguration()
         let cached = try await store.apiConfiguration()
@@ -46,7 +46,7 @@ struct APIConfigurationStoreRefreshTests {
         let secondResult = APIConfiguration.mock(changeKeys: ["second"])
         configurationService.enqueue(.success(firstResult))
         configurationService.enqueue(.success(secondResult))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         // Park a first fetch at the gate.
         async let parked = store.apiConfiguration()
@@ -82,7 +82,7 @@ struct APIConfigurationStoreRefreshTests {
         let expectedResult = APIConfiguration.mock(changeKeys: ["first"])
         configurationService.enqueue(.success(expectedResult))
         configurationService.enqueue(.success(.mock(changeKeys: ["second"])))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         let firstRefresh = Task { try await store.refresh() }
         await gate.waitUntilEntered(atLeast: 1)
@@ -121,7 +121,7 @@ struct APIConfigurationStoreRefreshTests {
         let firstResult = APIConfiguration.mock(changeKeys: ["first"])
         configurationService.enqueue(.success(firstResult))
         configurationService.enqueue(.success(.mock(changeKeys: ["second"])))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         // Prime the cache through an open gate, then close it so the refresh parks.
         await gate.open()
@@ -151,7 +151,7 @@ struct APIConfigurationStoreRefreshTests {
         let expectedResult = APIConfiguration.mock(changeKeys: ["first"])
         configurationService.enqueue(.success(expectedResult))
         configurationService.enqueue(.failure(.unknown))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         let before = try await store.apiConfiguration()
         #expect(configurationService.apiConfigurationCallCount == 1)
@@ -176,7 +176,7 @@ struct APIConfigurationStoreRefreshTests {
         let expectedResult = APIConfiguration.mock(changeKeys: ["second"])
         configurationService.enqueue(.failure(.unknown))
         configurationService.enqueue(.success(expectedResult))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         // Explicit `Task` handles rather than `async let`: an `async let` binding
         // cannot be captured by the `#expect(throws:)` closure.
@@ -202,6 +202,23 @@ struct APIConfigurationStoreRefreshTests {
 
         #expect(afterRefresh == expectedResult)
         #expect(configurationService.apiConfigurationCallCount == 2)
+    }
+
+    @Test("only a refresh asks for a configuration no HTTP cache answers")
+    func onlyRefreshIgnoresCachedResponse() async throws {
+        let configurationService = CountingConfigurationService()
+        configurationService.enqueue(.failure(.unknown))
+        configurationService.enqueue(.failure(.unknown))
+        configurationService.enqueue(.success(.mock()))
+        let store = APIConfigurationStore(configurationProvider: configurationService)
+
+        _ = try? await store.apiConfiguration()
+        _ = try? await store.refresh()
+        // The failed refresh must not leave later ordinary fetches bypassing
+        // the caches.
+        _ = try await store.apiConfiguration()
+
+        #expect(configurationService.ignoringCachedResponseCalls == [false, true, false])
     }
 
 }

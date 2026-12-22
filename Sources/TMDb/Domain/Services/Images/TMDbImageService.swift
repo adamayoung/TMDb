@@ -11,8 +11,8 @@ final class TMDbImageService: ImageService {
 
     private let store: APIConfigurationStore
 
-    init(configurationService: some ConfigurationService) {
-        self.store = APIConfigurationStore(configurationService: configurationService)
+    init(configurationProvider: some APIConfigurationProvider) {
+        self.store = APIConfigurationStore(configurationProvider: configurationProvider)
     }
 
     func imagesConfiguration() async throws(TMDbError) -> ImagesConfiguration {

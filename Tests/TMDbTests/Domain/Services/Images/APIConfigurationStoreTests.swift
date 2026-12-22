@@ -23,7 +23,7 @@ struct APIConfigurationStoreTests {
         let configurationService = CountingConfigurationService()
         let expectedResult = APIConfiguration.mock()
         configurationService.enqueue(.success(expectedResult))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         let result = try await store.apiConfiguration()
 
@@ -36,7 +36,7 @@ struct APIConfigurationStoreTests {
         let configurationService = CountingConfigurationService()
         let expectedResult = APIConfiguration.mock()
         configurationService.enqueue(.success(expectedResult))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         let first = try await store.apiConfiguration()
         let second = try await store.apiConfiguration()
@@ -52,7 +52,7 @@ struct APIConfigurationStoreTests {
         let configurationService = CountingConfigurationService(gate: gate)
         let expectedResult = APIConfiguration.mock()
         configurationService.enqueue(.success(expectedResult))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         let results = await withTaskGroup(
             of: Result<APIConfiguration, TMDbError>.self
@@ -95,7 +95,7 @@ struct APIConfigurationStoreTests {
     func apiConfigurationWhenFetchFailsThrowsError() async throws {
         let configurationService = CountingConfigurationService()
         configurationService.enqueue(.failure(.unknown))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         await #expect(throws: TMDbError.unknown) {
             _ = try await store.apiConfiguration()
@@ -110,7 +110,7 @@ struct APIConfigurationStoreTests {
         let expectedResult = APIConfiguration.mock()
         configurationService.enqueue(.failure(.unknown))
         configurationService.enqueue(.success(expectedResult))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         await #expect(throws: TMDbError.unknown) {
             _ = try await store.apiConfiguration()
@@ -127,7 +127,7 @@ struct APIConfigurationStoreTests {
         let gate = FetchGate()
         let configurationService = CountingConfigurationService(gate: gate)
         configurationService.enqueue(.failure(.unknown))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         let failureCount = await withTaskGroup(of: Bool.self) { group in
             for _ in 0 ..< 10 {
@@ -172,7 +172,7 @@ struct APIConfigurationStoreTests {
         let configurationService = CountingConfigurationService(gate: gate)
         let expectedResult = APIConfiguration.mock()
         configurationService.enqueue(.success(expectedResult))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         let cancelledCaller = Task { try await store.apiConfiguration() }
         await gate.waitUntilEntered(atLeast: 1)
@@ -209,7 +209,7 @@ struct APIConfigurationStoreTests {
         let configurationService = CountingConfigurationService(gate: gate)
         let expectedResult = APIConfiguration.mock()
         configurationService.enqueue(.success(expectedResult))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         let cancelledCaller = Task { try await store.apiConfiguration() }
         await store.waitUntilCallersEntered(atLeast: 1)
@@ -233,7 +233,7 @@ struct APIConfigurationStoreTests {
     func callerCancelledBeforeEntryThrowsWithoutFetching() async {
         let configurationService = CountingConfigurationService()
         configurationService.enqueue(.success(APIConfiguration.mock()))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         let task = Task { () -> TMDbError? in
             while !Task.isCancelled {
@@ -259,7 +259,7 @@ struct APIConfigurationStoreTests {
         let configurationService = CountingConfigurationService()
         let expectedResult = APIConfiguration.mock()
         configurationService.enqueue(.success(expectedResult))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         // Prime the cache so a stray generation bump would be observable as a
         // lost cached value on the next read.
@@ -296,7 +296,7 @@ struct APIConfigurationStoreTests {
         let second = APIConfiguration.mock()
         configurationService.enqueue(.success(first))
         configurationService.enqueue(.success(second))
-        let store = APIConfigurationStore(configurationService: configurationService)
+        let store = APIConfigurationStore(configurationProvider: configurationService)
 
         // Park a caller on fetch #1, then supersede it with a refresh so its
         // commit is discarded by the generation guard.

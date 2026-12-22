@@ -78,7 +78,9 @@ This layer is deliberately lightweight: it holds responses in memory only (so it
 is cleared when the process ends), caches `GET` requests only, bypasses
 user-specific requests (see below), and invalidates the entire cache after any
 successful `POST`, `PUT` or `DELETE`, or a state-changing `GET` such as clearing
-a list. Invalidation also covers reads already in flight: a response fetched
+a list. A successful response whose body is not JSON, such as an error page a
+proxy returned with a 200 status, is passed on but never cached, so the next call
+tries again. Invalidation also covers reads already in flight: a response fetched
 before the mutation landed describes pre-mutation state, so it is still returned
 to the caller that asked for it, but is not written to the cache — the next read
 goes back to the network.
@@ -96,6 +98,11 @@ covers all three of TMDb's user-scoped mechanisms:
 - a v3 `session_id`
 - a guest session
 
+Requests that *create* one of these credentials are treated the same way: a new
+v3 request token (``AuthenticationService/requestToken()``) and a new guest
+session. A cached token would be handed to the next person who signs in through
+the same client.
+
 The reason differs by mechanism, and both matter. A v4 list read carries its
 token in a **header**, so two different users requesting the same list send
 byte-identical URLs — a URL-keyed cache would serve one user's private list to
@@ -112,6 +119,15 @@ public ones, so those responses stay cacheable.
 - Important: If you supply your own ``HTTPClient``, honour
   ``HTTPRequest/isUserSpecific``. When it is `true`, do not cache, store or log
   the response.
+
+## Fetching past the caches
+
+``ImageService/refresh()`` always asks TMDb, even while either layer holds a
+configuration that is still fresh, and the new response replaces the cached one.
+
+- Important: If you supply your own ``HTTPClient`` and it caches, honour
+  ``HTTPRequest/ignoresCachedResponse``. When it is `true`, do not answer from
+  your cache. You may store the new response.
 
 ## How the layers interact
 
@@ -175,6 +191,12 @@ struct CustomHTTPClient: HTTPClient {
         // credential — see `HTTPRequest.isUserSpecific`.
         let session = request.isUserSpecific ? noCacheURLSession : urlSession
         if request.isUserSpecific {
+            urlRequest.cachePolicy = .reloadIgnoringLocalCacheData
+        }
+
+        // Fetch again, but let the new response replace the cached one — see
+        // `HTTPRequest.ignoresCachedResponse`.
+        if request.ignoresCachedResponse {
             urlRequest.cachePolicy = .reloadIgnoringLocalCacheData
         }
 

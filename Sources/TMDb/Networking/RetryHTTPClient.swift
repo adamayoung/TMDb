@@ -81,18 +81,11 @@ extension RetryHTTPClient {
             return false
         }
 
-        // A successful response whose non-empty body does not begin with a
-        // valid JSON token indicates a transient infrastructure error — for
+        // A successful response whose body is not JSON indicates a transient infrastructure error — for
         // example a proxy or CDN returning an HTML or plain-text error page
         // with a 200 status. Treat these as retryable server errors. An empty
         // body is left alone, as some endpoints legitimately return no content.
-        guard let data = response.data,
-              let firstByte = data.first(where: { !$0.isJSONWhitespace })
-        else {
-            return false
-        }
-
-        return !firstByte.isJSONValueStart
+        return response.bodyKind == .other
     }
 
     private func isRetryableStatusCode(_ statusCode: Int) -> Bool {
@@ -211,28 +204,6 @@ private extension HTTPRequest.Method {
             true
 
         case .post:
-            false
-        }
-    }
-
-}
-
-private extension UInt8 {
-
-    /// Whether the byte is JSON insignificant whitespace.
-    var isJSONWhitespace: Bool {
-        self == 0x20 || self == 0x09 || self == 0x0A || self == 0x0D
-    }
-
-    /// Whether the byte can legally begin a JSON value.
-    var isJSONValueStart: Bool {
-        switch self {
-        case UInt8(ascii: "{"), UInt8(ascii: "["), UInt8(ascii: "\""),
-             UInt8(ascii: "-"), UInt8(ascii: "t"), UInt8(ascii: "f"),
-             UInt8(ascii: "n"), UInt8(ascii: "0") ... UInt8(ascii: "9"):
-            true
-
-        default:
             false
         }
     }

@@ -17,6 +17,7 @@ APIRequest, Equatable, Sendable {
     let method: APIRequestMethod
     let headers: [String: String]
     let body: Body?
+    let ignoresCachedResponse: Bool
 
     init(
         id: UUID = UUID(),
@@ -24,7 +25,8 @@ APIRequest, Equatable, Sendable {
         queryItems: [String: String] = [:],
         method: APIRequestMethod = .get,
         headers: [String: String] = [:],
-        body: Body? = nil
+        body: Body? = nil,
+        ignoresCachedResponse: Bool = false
     ) {
         self.id = id
         self.path = path
@@ -32,6 +34,7 @@ APIRequest, Equatable, Sendable {
         self.method = method
         self.headers = headers
         self.body = body
+        self.ignoresCachedResponse = ignoresCachedResponse
     }
 
     static func == (lhs: APIStubRequest<Body, Response>, rhs: APIStubRequest<Body, Response>)
@@ -42,6 +45,7 @@ APIRequest, Equatable, Sendable {
             && lhs.method == rhs.method
             && lhs.headers == rhs.headers
             && lhs.body == rhs.body
+            && lhs.ignoresCachedResponse == rhs.ignoresCachedResponse
     }
 
 }

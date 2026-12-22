@@ -110,13 +110,17 @@ extension TMDbFactory {
 
     private static let urlSession = URLSession(configuration: urlSessionConfiguration())
 
-    private static func urlSessionConfiguration() -> URLSessionConfiguration {
+    static func urlSessionConfiguration() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.default
         configuration.requestCachePolicy = .useProtocolCachePolicy
         configuration.timeoutIntervalForRequest = 30
 
         #if !canImport(FoundationNetworking)
-            configuration.waitsForConnectivity = true
+            // Fail an offline request straight away with a network error. Waiting
+            // would suspend the caller until connectivity returns, up to the
+            // seven-day resource timeout: `timeoutIntervalForRequest` does not
+            // start counting until there is a connection.
+            configuration.waitsForConnectivity = false
             configuration.urlCache = urlCache()
         #endif
 
