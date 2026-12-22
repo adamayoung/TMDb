@@ -77,4 +77,22 @@ struct CacheIntegrationTests {
         #expect(movie.title == "Fight Club")
     }
 
+    @Test("request tokens are not cached")
+    func requestTokensAreNotCached() async throws {
+        let first = try await client.authentication.requestToken()
+        let second = try await client.authentication.requestToken()
+
+        #expect(first.requestToken != second.requestToken)
+    }
+
+    @Test("images refresh with cache enabled returns a usable configuration")
+    func imagesRefreshWithCacheEnabled() async throws {
+        _ = try await client.images.imagesConfiguration()
+
+        let refreshed = try await client.images.refresh()
+
+        #expect(!refreshed.posterSizes.isEmpty)
+        #expect(refreshed.secureBaseURL.scheme == "https")
+    }
+
 }

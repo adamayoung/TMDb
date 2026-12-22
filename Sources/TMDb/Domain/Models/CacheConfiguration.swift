@@ -10,9 +10,10 @@ import Foundation
 ///
 /// Configuration for in-memory HTTP response caching.
 ///
-/// Use this to configure automatic caching of GET responses. All successful
-/// GET requests are cached; user-specific requests (with session IDs) are
-/// excluded. Any successful POST, PUT or DELETE request — or a state-changing
+/// Use this to configure automatic caching of GET responses. Successful GET
+/// responses are cached, except to user-specific requests (with session IDs)
+/// and requests that create a request token or guest session, and except a
+/// response whose body is empty or not JSON. Any successful POST, PUT or DELETE request — or a state-changing
 /// GET such as clearing a list — invalidates the entire cache, including reads
 /// that were already in flight.
 ///

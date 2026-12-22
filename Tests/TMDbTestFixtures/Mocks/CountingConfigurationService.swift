@@ -10,22 +10,20 @@ import Testing
 import TMDb
 
 ///
-/// A `ConfigurationService` double that counts `apiConfiguration()` calls and
+/// An `APIConfigurationProvider` double that counts `apiConfiguration()` calls and
 /// records how many were ever in flight at once.
 ///
 /// State is `NSLock`-guarded so this is safe to drive from many concurrent
 /// callers.
 ///
-/// - Note: Only `apiConfiguration()` is implemented; the remaining requirements
-///   trap, so an unexpected call is loud rather than silent.
-///
-package final class CountingConfigurationService: ConfigurationService, @unchecked Sendable {
+package final class CountingConfigurationService: APIConfigurationProvider, @unchecked Sendable {
 
     private let lock = NSLock()
     private var results: [Result<APIConfiguration, TMDbError>] = []
     private var count = 0
     private var activeFetches = 0
     private var peak = 0
+    private var ignoringCachedResponse: [Bool] = []
     private let gate: FetchGate?
 
     /// Creates a counting double, optionally parked behind `gate`.
@@ -36,6 +34,11 @@ package final class CountingConfigurationService: ConfigurationService, @uncheck
     /// The number of times `apiConfiguration()` has been called.
     package var apiConfigurationCallCount: Int {
         lock.withLock { count }
+    }
+
+    /// Whether each call asked to ignore a cached response, in call order.
+    package var ignoringCachedResponseCalls: [Bool] {
+        lock.withLock { ignoringCachedResponse }
     }
 
     /// The greatest number of fetches ever in flight at once. Greater than 1 proves
@@ -49,10 +52,13 @@ package final class CountingConfigurationService: ConfigurationService, @uncheck
         lock.withLock { results.append(result) }
     }
 
-    package func apiConfiguration() async throws(TMDbError) -> APIConfiguration {
+    package func apiConfiguration(
+        ignoringCachedResponse: Bool
+    ) async throws(TMDbError) -> APIConfiguration {
         let index: Int = lock.withLock {
             let index = count
             count += 1
+            self.ignoringCachedResponse.append(ignoringCachedResponse)
             activeFetches += 1
             peak = max(peak, activeFetches)
             return index
@@ -73,26 +79,6 @@ package final class CountingConfigurationService: ConfigurationService, @uncheck
         }
 
         return try result.get()
-    }
-
-    package func countries(language _: String?) async throws(TMDbError) -> [Country] {
-        preconditionFailure("Unused by CountingConfigurationService")
-    }
-
-    package func jobsByDepartment() async throws(TMDbError) -> [Department] {
-        preconditionFailure("Unused by CountingConfigurationService")
-    }
-
-    package func languages() async throws(TMDbError) -> [Language] {
-        preconditionFailure("Unused by CountingConfigurationService")
-    }
-
-    package func primaryTranslations() async throws(TMDbError) -> [String] {
-        preconditionFailure("Unused by CountingConfigurationService")
-    }
-
-    package func timezones() async throws(TMDbError) -> [Timezone] {
-        preconditionFailure("Unused by CountingConfigurationService")
     }
 
 }

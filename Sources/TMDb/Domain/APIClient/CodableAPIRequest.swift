@@ -15,6 +15,7 @@ class CodableAPIRequest<Body: Encodable & Equatable, Response: Decodable>: APIRe
     let method: APIRequestMethod
     let headers: [String: String]
     let body: Body?
+    let ignoresCachedResponse: Bool
 
     init(
         id: UUID = UUID(),
@@ -22,7 +23,8 @@ class CodableAPIRequest<Body: Encodable & Equatable, Response: Decodable>: APIRe
         queryItems: APIRequestQueryItems = [:],
         method: APIRequestMethod = .post,
         body: Body? = nil,
-        headers: [String: String] = [:]
+        headers: [String: String] = [:],
+        ignoresCachedResponse: Bool = false
     ) {
         self.id = id
         self.path = path
@@ -33,6 +35,7 @@ class CodableAPIRequest<Body: Encodable & Equatable, Response: Decodable>: APIRe
         self.method = method
         self.body = body
         self.headers = headers
+        self.ignoresCachedResponse = ignoresCachedResponse
     }
 
     static func == (
@@ -44,6 +47,7 @@ class CodableAPIRequest<Body: Encodable & Equatable, Response: Decodable>: APIRe
             && lhs.method == rhs.method
             && lhs.headers == rhs.headers
             && lhs.body == rhs.body
+            && lhs.ignoresCachedResponse == rhs.ignoresCachedResponse
     }
 
 }

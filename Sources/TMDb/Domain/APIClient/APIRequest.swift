@@ -18,5 +18,6 @@ package protocol APIRequest: Identifiable, Equatable {
     var method: APIRequestMethod { get }
     var headers: [String: String] { get }
     var body: Body? { get }
+    var ignoresCachedResponse: Bool { get }
 
 }

@@ -96,13 +96,16 @@ private actor ResponseCache {
 ///
 /// An `HTTPClient` decorator that caches successful `GET` responses in memory.
 ///
-/// Cache hits short-circuit the wrapped client. Requests needing a *user's*
-/// credential bypass the cache entirely — see ``HTTPRequest/isUserSpecific`` —
-/// and any successful mutation invalidates the whole cache. A mutation here
-/// means a `POST`, `PUT` or `DELETE`, **or** a state-changing `GET`: TMDb
-/// clears a v4 list with `GET /4/list/{id}/clear`, which must invalidate rather
-/// than be cached. This layer sits above the underlying transport's own on-disk
-/// `URLCache`.
+/// Cache hits short-circuit the wrapped client, unless the request sets
+/// ``HTTPRequest/ignoresCachedResponse``, which fetches again and replaces the
+/// entry. A success whose body is not JSON is returned but never stored.
+///
+/// Requests needing or issuing a *user's* credential bypass the cache entirely —
+/// see ``HTTPRequest/isUserSpecific`` — and any successful mutation invalidates
+/// the whole cache. A mutation here means a `POST`, `PUT` or `DELETE`, **or** a
+/// state-changing `GET`: TMDb clears a v4 list with `GET /4/list/{id}/clear`,
+/// which must invalidate rather than be cached. This layer sits above the
+/// underlying transport's own on-disk `URLCache`.
 ///
 /// Invalidation covers reads that were already in flight: a response fetched
 /// before a mutation landed carries pre-mutation state, so it is still returned
@@ -137,13 +140,16 @@ final class CacheHTTPClient: HTTPClient, Sendable {
         let cacheKey = request.url.absoluteString
         let (cachedResponse, generation) = await cache.lookup(forKey: cacheKey)
 
-        if let cachedResponse {
+        if let cachedResponse, !request.ignoresCachedResponse {
             return cachedResponse
         }
 
         let response = try await httpClient.perform(request: request)
 
-        if isSuccessful(response) {
+        // Only a body that can be decoded is worth keeping. A proxy's HTML page
+        // sent with a 200, or an empty body, would otherwise keep failing to
+        // decode from memory until its TTL ended, long after TMDb recovered.
+        if isSuccessful(response), response.bodyKind == .json {
             await cache.setResponse(response, forKey: cacheKey, ifGeneration: generation)
         }
 
@@ -179,6 +185,13 @@ extension CacheHTTPClient {
         }
 
         if request.url.path.contains("/guest_session/") {
+            return true
+        }
+
+        // `GET /3/authentication/token/new` creates a new token on every call.
+        // Cached, two people signing in through one client would share a token,
+        // and one could end up with a session on the other's account.
+        if request.url.path.contains("/authentication/") {
             return true
         }
 
