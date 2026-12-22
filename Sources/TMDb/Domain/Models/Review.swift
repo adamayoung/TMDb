@@ -160,22 +160,12 @@ extension Review {
             ReviewAuthorDetails.self, forKey: .authorDetails
         )
         self.url = try container.decodeIfPresent(URL.self, forKey: .url)
-
-        if let createdAtString = try container.decodeIfPresent(
-            String.self, forKey: .createdAt
-        ) {
-            self.createdAt = Self.parseDate(createdAtString)
-        } else {
-            self.createdAt = nil
-        }
-
-        if let updatedAtString = try container.decodeIfPresent(
-            String.self, forKey: .updatedAt
-        ) {
-            self.updatedAt = Self.parseDate(updatedAtString)
-        } else {
-            self.updatedAt = nil
-        }
+        self.createdAt = try container.decodeDateIfPresent(
+            forKey: .createdAt, parsing: Self.parseDate
+        )
+        self.updatedAt = try container.decodeDateIfPresent(
+            forKey: .updatedAt, parsing: Self.parseDate
+        )
     }
 
 }

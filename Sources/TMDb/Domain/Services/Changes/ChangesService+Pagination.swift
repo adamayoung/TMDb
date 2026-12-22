@@ -17,6 +17,10 @@ import Foundation
 /// metadata as ``PageableListResult`` pages of ``ChangedID`` so they can reuse the shared
 /// pagination primitives.
 ///
+/// TMDb serves at most 1,000 pages of a change list, and a busy two-week range can hold more. A
+/// sequence finishes at page 1,000 without an error, so use a shorter date range to read every
+/// change; ``PageableListResult/totalPages`` on the page-level sequences says when that is needed.
+///
 @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 public extension ChangesService {
 
@@ -39,7 +43,7 @@ public extension ChangesService {
         startDate: Date? = nil,
         endDate: Date? = nil
     ) -> PagedAsyncSequence<ChangedID> {
-        PagedAsyncSequence { [self] page in
+        PagedAsyncSequence(maximumPage: PagingPolicy.changesMaximumPage) { [self] page in
             let collection = try await movieChanges(startDate: startDate, endDate: endDate, page: page)
             return PageableListResult(changedIDCollection: collection)
         }
@@ -62,7 +66,7 @@ public extension ChangesService {
         startDate: Date? = nil,
         endDate: Date? = nil
     ) -> PagedAsyncSequence<ChangedID> {
-        PagedAsyncSequence { [self] page in
+        PagedAsyncSequence(maximumPage: PagingPolicy.changesMaximumPage) { [self] page in
             let collection = try await tvSeriesChanges(startDate: startDate, endDate: endDate, page: page)
             return PageableListResult(changedIDCollection: collection)
         }
@@ -85,7 +89,7 @@ public extension ChangesService {
         startDate: Date? = nil,
         endDate: Date? = nil
     ) -> PagedAsyncSequence<ChangedID> {
-        PagedAsyncSequence { [self] page in
+        PagedAsyncSequence(maximumPage: PagingPolicy.changesMaximumPage) { [self] page in
             let collection = try await personChanges(startDate: startDate, endDate: endDate, page: page)
             return PageableListResult(changedIDCollection: collection)
         }
@@ -110,7 +114,7 @@ public extension ChangesService {
         startDate: Date? = nil,
         endDate: Date? = nil
     ) -> PagedPagesAsyncSequence<ChangedID> {
-        PagedPagesAsyncSequence { [self] page in
+        PagedPagesAsyncSequence(maximumPage: PagingPolicy.changesMaximumPage) { [self] page in
             let collection = try await movieChanges(startDate: startDate, endDate: endDate, page: page)
             return PageableListResult(changedIDCollection: collection)
         }
@@ -133,7 +137,7 @@ public extension ChangesService {
         startDate: Date? = nil,
         endDate: Date? = nil
     ) -> PagedPagesAsyncSequence<ChangedID> {
-        PagedPagesAsyncSequence { [self] page in
+        PagedPagesAsyncSequence(maximumPage: PagingPolicy.changesMaximumPage) { [self] page in
             let collection = try await tvSeriesChanges(startDate: startDate, endDate: endDate, page: page)
             return PageableListResult(changedIDCollection: collection)
         }
@@ -156,7 +160,7 @@ public extension ChangesService {
         startDate: Date? = nil,
         endDate: Date? = nil
     ) -> PagedPagesAsyncSequence<ChangedID> {
-        PagedPagesAsyncSequence { [self] page in
+        PagedPagesAsyncSequence(maximumPage: PagingPolicy.changesMaximumPage) { [self] page in
             let collection = try await personChanges(startDate: startDate, endDate: endDate, page: page)
             return PageableListResult(changedIDCollection: collection)
         }

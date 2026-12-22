@@ -63,6 +63,31 @@ struct PersonIntegrationTests {
         #expect(credits.droppedItemCount == 0)
     }
 
+    /// Steven Spielberg is credited on movie 873 (*The Color Purple*) and TV
+    /// series 873 (*Columbo*), which TMDb numbers separately (#556).
+    @Test("combined credits keep a movie and a TV series that share an ID")
+    func combinedCreditsKeepShowsSharingAnID() async throws {
+        let stevenSpielbergID = 488
+        let sharedID = 873
+
+        let credits = try await personService.combinedCredits(forPerson: stevenSpielbergID)
+
+        let shows = credits.allShows.filter { $0.id == sharedID }
+        #expect(Set(shows.map(\.mediaType)) == [.movie, .tvSeries])
+    }
+
+    /// A caller caching a model has only the stock coders to use (#559, #560).
+    @Test("live credits can be saved and loaded with plain JSON coders")
+    func combinedCreditsRoundTripThroughPlainCoders() async throws {
+        let credits = try await personService.combinedCredits(forPerson: 500)
+
+        let savedCredits = try JSONEncoder().encode(credits)
+        let savedShows = try JSONEncoder().encode(credits.allShows)
+
+        #expect(try JSONDecoder().decode(PersonCombinedCredits.self, from: savedCredits) == credits)
+        #expect(try JSONDecoder().decode([Show].self, from: savedShows) == credits.allShows)
+    }
+
     @Test("movieCredits")
     func movieCredits() async throws {
         let personID = 500

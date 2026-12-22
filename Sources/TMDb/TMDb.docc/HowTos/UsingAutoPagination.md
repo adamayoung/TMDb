@@ -54,6 +54,30 @@ for try await movie in tmdbClient.movies.allTopRated() {
 }
 ```
 
+## Page Limits
+
+TMDb serves at most 500 pages of most lists, even when it reports a larger
+``PageableListResult/totalPages``. A sequence finishes after the last page TMDb
+serves rather than asking for one it rejects. The lists in ``ChangesService``
+go up to 1,000 pages.
+
+To read more results than that, split the request into smaller ones, for example
+by release year with ``DiscoverService`` or by date range with
+``ChangesService``.
+
+## Retrying After an Error
+
+An error ends a `for try await` loop. To retry instead, drive the iterator
+yourself: calling `next()` again after an error asks for the page that failed,
+so no results are skipped.
+
+```swift
+var movies = tmdbClient.movies.allPopular().makeAsyncIterator()
+
+// Call again to retry if this throws.
+let movie = try await movies.next()
+```
+
 ## Cancellation
 
 Cancelling the task driving the loop stops the scan at the next element and

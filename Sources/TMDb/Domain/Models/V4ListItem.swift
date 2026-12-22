@@ -73,11 +73,8 @@ public extension V4ListItem {
     ///
     /// Encodes this value into the given encoder.
     ///
-    /// The media is written in the flat shape TMDb sends, **plus** the
-    /// `media_type` discriminator. ``Show`` alone does not write it — neither
-    /// `MovieListItem` nor `TVSeriesListItem` has the field — so without this
-    /// an encoded item could not be decoded back into a ``Show``, and a round
-    /// trip would silently drop every item.
+    /// The media is written in the flat shape TMDb sends, including its
+    /// `media_type`, so the item can be decoded back.
     ///
     /// The comment is deliberately omitted: on the wire it lives in the
     /// containing list's `comments` dictionary, not on the item.
@@ -89,23 +86,6 @@ public extension V4ListItem {
     ///
     func encode(to encoder: any Encoder) throws {
         try media.encode(to: encoder)
-
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(mediaType, forKey: .mediaType)
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case mediaType
-    }
-
-    private var mediaType: ShowType {
-        switch media {
-        case .movie:
-            .movie
-
-        case .tvSeries:
-            .tvSeries
-        }
     }
 
 }

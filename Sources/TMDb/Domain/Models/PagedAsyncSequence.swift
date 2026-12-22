@@ -32,12 +32,16 @@ import Foundation
 ///
 /// - **Lazy fetching**: Pages are fetched only when needed, one at a time
 /// - **Automatic termination**: Stops when reaching the last page (based on `totalPages`) or an empty page
+/// - **Page limit**: Stops after page 500, the last one TMDb serves on most endpoints, even when it
+///   reports a larger `totalPages`. The change lists are read up to page 1,000
 /// - **Skipped rows**: A page left empty only because every row on it was skipped while decoding
 ///   (an unmodelled media type) does not end the sequence while `totalPages` is known — iteration
 ///   continues with the next page
 /// - **Cancellation support**: Throws ``TMDbError/cancelled`` at the next element
 ///   when the task is cancelled, buffered or not
-/// - **Error propagation**: Errors from the page fetcher propagate immediately and stop iteration
+/// - **Error propagation**: Errors from the page fetcher propagate immediately and stop a
+///   `for try await` loop. When driving an iterator by hand, calling `next()` again after an error
+///   retries the page that failed
 /// - **Early break**: Breaking from the loop stops fetching additional pages
 ///
 /// ## Edge Cases
@@ -70,11 +74,14 @@ AsyncSequence, Sendable {
     public typealias PageFetcher = @Sendable (Int) async throws -> PageableListResult<Element>
 
     private let pageFetcher: PageFetcher
+    private let maximumPage: Int
     private let prefetchEnabled: Bool
     private let deduplicatesByID: Bool
 
     ///
     /// Creates a new paged async sequence.
+    ///
+    /// The sequence never asks for a page past 500, the last one TMDb serves on most endpoints.
     ///
     /// - Parameter pageFetcher: A closure that fetches a single page of results.
     ///
@@ -91,8 +98,25 @@ AsyncSequence, Sendable {
         self.init(pageFetcher: pageFetcher, prefetchEnabled: false, deduplicatesByID: deduplicatingByID)
     }
 
-    private init(pageFetcher: @escaping PageFetcher, prefetchEnabled: Bool, deduplicatesByID: Bool) {
+    /// Creates a sequence for an endpoint that serves a different number of pages
+    /// from TMDb's usual ``PagingPolicy/defaultMaximumPage``.
+    init(maximumPage: Int, pageFetcher: @escaping PageFetcher) {
+        self.init(
+            pageFetcher: pageFetcher,
+            maximumPage: maximumPage,
+            prefetchEnabled: false,
+            deduplicatesByID: false
+        )
+    }
+
+    private init(
+        pageFetcher: @escaping PageFetcher,
+        maximumPage: Int = PagingPolicy.defaultMaximumPage,
+        prefetchEnabled: Bool,
+        deduplicatesByID: Bool
+    ) {
         self.pageFetcher = pageFetcher
+        self.maximumPage = maximumPage
         self.prefetchEnabled = prefetchEnabled
         self.deduplicatesByID = deduplicatesByID
     }
@@ -113,7 +137,12 @@ AsyncSequence, Sendable {
     /// - Returns: A sequence that prefetches one page ahead while iterating.
     ///
     public func prefetchingNextPage() -> Self {
-        Self(pageFetcher: pageFetcher, prefetchEnabled: true, deduplicatesByID: deduplicatesByID)
+        Self(
+            pageFetcher: pageFetcher,
+            maximumPage: maximumPage,
+            prefetchEnabled: true,
+            deduplicatesByID: deduplicatesByID
+        )
     }
 
     ///
@@ -122,7 +151,12 @@ AsyncSequence, Sendable {
     /// - Returns: An iterator for this sequence.
     ///
     public func makeAsyncIterator() -> Iterator {
-        Iterator(pageFetcher: pageFetcher, prefetchEnabled: prefetchEnabled, deduplicatesByID: deduplicatesByID)
+        Iterator(
+            pageFetcher: pageFetcher,
+            maximumPage: maximumPage,
+            prefetchEnabled: prefetchEnabled,
+            deduplicatesByID: deduplicatesByID
+        )
     }
 
 }
@@ -136,6 +170,7 @@ public extension PagedAsyncSequence {
     struct Iterator: AsyncIteratorProtocol {
 
         private let pageFetcher: PageFetcher
+        private let maximumPage: Int
         private let prefetchEnabled: Bool
         private var currentPage = 0
         private var totalPages: Int?
@@ -147,8 +182,14 @@ public extension PagedAsyncSequence {
         private let deduplicatesByID: Bool
         private var seenIDs: Set<Element.ID> = []
 
-        init(pageFetcher: @escaping PageFetcher, prefetchEnabled: Bool, deduplicatesByID: Bool) {
+        init(
+            pageFetcher: @escaping PageFetcher,
+            maximumPage: Int,
+            prefetchEnabled: Bool,
+            deduplicatesByID: Bool
+        ) {
             self.pageFetcher = pageFetcher
+            self.maximumPage = maximumPage
             self.prefetchEnabled = prefetchEnabled
             self.deduplicatesByID = deduplicatesByID
         }
@@ -225,7 +266,7 @@ public extension PagedAsyncSequence {
                     throw TMDbError.cancelled
                 }
 
-                if let totalPages, currentPage >= totalPages {
+                guard hasNextPage else {
                     return nil
                 }
 
@@ -250,22 +291,33 @@ public extension PagedAsyncSequence {
             }
         }
 
+        /// Whether the endpoint has a page after the last one fetched.
+        private var hasNextPage: Bool {
+            PagingPolicy.hasNextPage(after: currentPage, totalPages: totalPages, maximumPage: maximumPage)
+        }
+
         /// Fetches the next page, consuming an in-flight prefetch if one exists.
+        ///
+        /// `currentPage` moves on only once the fetch has succeeded, so calling
+        /// `next()` again after a failure asks for the same page (#557).
         private mutating func fetchNextPage() async throws -> PageableListResult<Element> {
             if let task = prefetchTask, let prefetchedPage {
                 prefetchTask = nil
                 self.prefetchedPage = nil
-                currentPage = prefetchedPage
                 // Forward consumer cancellation into the in-flight prefetch.
-                return try await withTaskCancellationHandler {
+                let page = try await withTaskCancellationHandler {
                     try await task.value
                 } onCancel: {
                     task.cancel()
                 }
+                currentPage = prefetchedPage
+                return page
             }
 
-            currentPage += 1
-            return try await pageFetcher(currentPage)
+            let nextPage = currentPage + 1
+            let page = try await pageFetcher(nextPage)
+            currentPage = nextPage
+            return page
         }
 
         /// Starts a one-page lookahead once the current buffer's last item is served.
@@ -275,7 +327,7 @@ public extension PagedAsyncSequence {
                   !finished,
                   !buffer.isEmpty,
                   bufferIndex == buffer.count,
-                  PrefetchPolicy.shouldPrefetchNext(currentPage: currentPage, totalPages: totalPages)
+                  hasNextPage
             else {
                 return
             }

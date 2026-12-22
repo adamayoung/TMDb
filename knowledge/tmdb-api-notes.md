@@ -365,6 +365,23 @@ public method that silently does nothing.
   `try TVSeason(from: decoder)`), so `networks` also surfaces on the appended
   details response for free.
 
+## Pagination
+
+### `total_pages` can exceed the last page served — 500, or 1,000 on the change lists
+
+*2026-12-22, #558.* `/discover/movie`, `/discover/tv`, `/movie/popular` and
+`/person/popular` report `total_pages: 1001`, but page 501 answers **400**, code
+22, "Pages start at 1 and max at 500". `/search/*` and `/trending/*` clamp the
+reported total to 500; `/4/list/{id}`, `/movie/{id}/reviews` and
+`/person/{id}/tagged_images` reject 501 too.
+
+**The change lists are the exception, and the error text lies about it.**
+`/movie/changes`, `/tv/changes` and `/person/changes` serve real rows up to page
+**1,000** and reject 1,001 with the same "max at 500" message. A 14-day movie
+window reported 2,219 pages, so a blanket 500 cap would have dropped data that
+is really served. Hence `PagingPolicy.defaultMaximumPage` and
+`changesMaximumPage`.
+
 ## Decoding resilience
 
 ### `credit_type` is not just `cast`/`crew` — `"creator"` exists

@@ -140,15 +140,16 @@ extension ChangeItem {
         self.value = try container.decodeIfPresent(AnyCodable.self, forKey: .value)
         self.originalValue = try container.decodeIfPresent(AnyCodable.self, forKey: .originalValue)
 
-        let timeString = try container.decode(String.self, forKey: .time)
-        do {
-            self.time = try Date(timeString, strategy: Self.timeParseStrategy)
-        } catch {
-            throw DecodingError.dataCorruptedError(
-                forKey: .time,
-                in: container,
-                debugDescription: "Date string '\(timeString)' does not match expected format yyyy-MM-dd HH:mm:ss UTC. Underlying error: \(error)"
-            )
+        self.time = try container.decodeDate(forKey: .time) { timeString in
+            do {
+                return try Date(timeString, strategy: Self.timeParseStrategy)
+            } catch {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .time,
+                    in: container,
+                    debugDescription: "Date string '\(timeString)' does not match expected format yyyy-MM-dd HH:mm:ss UTC. Underlying error: \(error)"
+                )
+            }
         }
     }
 
