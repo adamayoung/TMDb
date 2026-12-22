@@ -9,13 +9,26 @@ import Foundation
 import TMDb
 
 ///
-/// Extracts a title from a prompt by removing trailing slot phrases (date /
-/// runtime / rating) and then stripping the leading intent phrase. The residual
-/// is the title, in its original casing (for searching).
+/// Extracts a title from a prompt by stripping the leading intent phrase and any
+/// trailing slot clause (date / runtime / rating). The residual is the title, in
+/// its original casing (for searching).
 ///
 enum TitleExtractor {
 
-    private static let trailingMarkers = ["under", "over", "rated", "from", "in", "released"]
+    ///
+    /// A title and the words around it.
+    ///
+    struct Extraction: Equatable {
+
+        /// The title, in its original casing.
+        let title: String
+
+        /// Everything in the prompt that is not the title. Dates and media types
+        /// are read from here, so "2049" in "movies like Blade Runner 2049" or
+        /// "Show" in "cast of The Truman Show" is not mistaken for a filter.
+        let context: String
+
+    }
 
     /// Media-type filler a user adds to disambiguate ("cast of the show The Crown"),
     /// stripped from the front of the residual so it doesn't pollute the title.
@@ -26,52 +39,78 @@ enum TitleExtractor {
         "tv show ", "tv series "
     ]
 
+    /// Characters removed from both ends of a title. "!" is not among them: a
+    /// question ends in "?", but "!" is usually the title's own ("Mamma Mia!").
+    private static let titleEdges = CharacterSet(charactersIn: " \t\n\"'“”‘’.,?")
+
     static func title(from prompt: String, strippingLeads leads: [String]) -> String {
-        // 1. Find the earliest matching lead phrase; the title is what follows it.
-        var afterLead = prompt
-        var earliest: Range<String.Index>?
-        for lead in leads {
-            guard let range = prompt.range(of: lead, options: [.caseInsensitive]) else { continue }
-            if let current = earliest, current.lowerBound <= range.lowerBound { continue }
-            earliest = range
-        }
-        if let earliest {
-            afterLead = String(prompt[earliest.upperBound...])
-        }
-
-        // 2. Excise a trailing slot clause — but not if it would empty the title
-        //    (e.g. the film "1917", whose whole title looks like a year).
-        let excised = exciseTrailingSlots(afterLead)
-        let kept = excised.trimmingCharacters(in: .whitespaces).isEmpty ? afterLead : excised
-
-        // 3. Strip leading media-type filler ("the show", "the series", …).
-        let unfilled = strippingLeadingFiller(kept)
-
-        // 4. Trim whitespace and surrounding punctuation/quotes.
-        return unfilled.trimmingCharacters(in: CharacterSet(charactersIn: " \t\n\"'.,?!"))
+        extract(from: prompt, strippingLeads: leads).title
     }
 
-    private static func strippingLeadingFiller(_ text: String) -> String {
+    static func extract(from prompt: String, strippingLeads leads: [String]) -> Extraction {
+        // 1. The title is what follows the earliest matching lead phrase.
+        let (lead, afterLead) = splitting(prompt, afterLeads: leads)
+
+        // 2. Set aside leading media-type filler ("the show", "the series", …).
+        let (filler, unfilled) = splittingLeadingFiller(afterLead)
+
+        // 3. Set aside a trailing slot clause.
+        let (title, clause) = splittingTrailingClause(unfilled)
+
+        return Extraction(
+            title: title.trimmingCharacters(in: titleEdges),
+            context: [lead, filler, clause].joined(separator: " ")
+        )
+    }
+
+    /// Extracts a person's name. Names do not contain words such as "in" or
+    /// "from", so the name ends at the first of them whatever comes next.
+    static func personName(from prompt: String, strippingLeads leads: [String]) -> String {
+        let words = splitting(prompt, afterLeads: leads).rest.split(whereSeparator: \.isWhitespace).map(String.init)
+        let name = words
+            .prefix { !SearchPlanLexicon.isSlotStart(SearchPlanLexicon.normalize($0)) }
+            .joined(separator: " ")
+        return name.trimmingCharacters(in: SearchPlanLexicon.edgePunctuation.union(.whitespaces))
+    }
+
+    private static func splitting(_ prompt: String, afterLeads leads: [String]) -> (lead: String, rest: String) {
+        // Leads are written with a straight apostrophe; iOS types a curly one. The
+        // match is made on a folded copy and mapped back by character offset, so
+        // apostrophes in the rest of the prompt are left as typed.
+        let folded = prompt.replacingOccurrences(of: "’", with: "'")
+        let earliest = leads
+            .compactMap { folded.range(of: $0, options: [.caseInsensitive]) }
+            .min { $0.lowerBound < $1.lowerBound }
+        guard let earliest else {
+            return ("", prompt)
+        }
+        let length = folded.distance(from: folded.startIndex, to: earliest.upperBound)
+        return (String(prompt.prefix(length)), String(prompt.dropFirst(length)))
+    }
+
+    private static func splittingLeadingFiller(_ text: String) -> (filler: String, rest: String) {
         let leading = text.drop { $0 == " " }
         for filler in leadingFiller where leading.lowercased().hasPrefix(filler) {
-            return String(leading.dropFirst(filler.count))
+            return (filler, String(leading.dropFirst(filler.count)))
         }
-        return text
+        return ("", text)
     }
 
-    private static func exciseTrailingSlots(_ text: String) -> String {
-        let words = text.split(separator: " ").map(String.init)
-        for (index, word) in words.enumerated() {
-            let lower = word.lowercased()
-            let isYearish = (lower.hasSuffix("s") && lower.dropLast().allSatisfy(\.isNumber)
-                && lower.count >= 3)
-                || (lower.count == 4 && lower.allSatisfy(\.isNumber)
-                    && (lower.hasPrefix("19") || lower.hasPrefix("20")))
-            if isYearish || trailingMarkers.contains(lower) {
-                return words[0 ..< index].joined(separator: " ")
+    /// Splits at the first word that begins a slot clause, but never where that
+    /// would leave no title (the film "1917") or only an article ("The 80s").
+    private static func splittingTrailingClause(_ text: String) -> (title: String, clause: String) {
+        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        for index in words.indices.dropFirst() {
+            let clause = words[index...].joined(separator: " ")
+            guard TrailingSlotClause.begins(SearchPlanLexicon.normalize(clause)) else {
+                continue
+            }
+            let title = words[..<index].joined(separator: " ")
+            if !SearchPlanLexicon.articles.contains(title.lowercased()) {
+                return (title, clause)
             }
         }
-        return text
+        return (text, "")
     }
 
 }
@@ -155,12 +194,7 @@ enum RelativeDateParser {
     }
 
     private static func year(_ word: String) -> Int? {
-        guard word.count == 4, word.allSatisfy(\.isNumber),
-              word.hasPrefix("19") || word.hasPrefix("20"), let value = Int(word)
-        else {
-            return nil
-        }
-        return value
+        SearchPlanLexicon.isYear(word) ? Int(word) : nil
     }
 
 }
@@ -170,7 +204,7 @@ enum RelativeDateParser {
 ///
 enum RuntimeRatingParser {
 
-    private static let wordNumbers = ["one": 1, "two": 2, "three": 3, "an": 1, "a": 1]
+    static let wordNumbers = ["one": 1, "two": 2, "three": 3, "an": 1, "a": 1]
 
     static func runtimeMaxMinutes(_ normalized: String) -> Int? {
         let words = normalized.split(separator: " ").map(String.init)

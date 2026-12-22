@@ -18,14 +18,23 @@ enum SearchPlanLexicon {
 
     // MARK: - Normalization
 
+    /// Punctuation that can sit at the edge of a word without being part of it.
+    static let edgePunctuation = CharacterSet(charactersIn: ".,?!;:…\"'“”‘’«»()[]{}¿¡")
+
     /// Lowercases, folds separators to spaces, and collapses whitespace so
     /// "Sci-Fi", "rom-com", and "top‑rated" match their phrase forms.
+    ///
+    /// Punctuation is removed from the edges of each word, so "movies?" matches
+    /// "movies", but kept inside a word, so "who's" and "u.n.c.l.e" survive.
     static func normalize(_ prompt: String) -> String {
         let lowered = prompt.lowercased()
             .replacingOccurrences(of: "’", with: "'")
         let folded = String(lowered.map { "-_/".contains($0) ? " " : $0 })
         let collapsed = folded.split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\n" })
-        return collapsed.joined(separator: " ")
+        return collapsed
+            .map { $0.trimmingCharacters(in: edgePunctuation) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 
     /// Whole-word / whole-phrase containment (space-padded boundaries).
@@ -65,6 +74,28 @@ enum SearchPlanLexicon {
             return .movie
         }
         return nil
+    }
+
+    /// Whether a list prompt also asks for something a curated list cannot do.
+    ///
+    /// TMDb's curated lists take no date or runtime, so "popular movies from the
+    /// 90s" has to be answered another way. The trending, now-playing, upcoming and
+    /// airing-today lists are already about the present, so "this year" adds
+    /// nothing to them and only an explicit date counts.
+    static func isFilteredList(_ text: String) -> Bool {
+        guard let kind = listKind(in: text) else {
+            return false
+        }
+        if hasRuntimeCue(text) || RuntimeRatingParser.runtimeMaxMinutes(text) != nil {
+            return true
+        }
+        if kind == .popular || kind == .topRated {
+            return hasDateCue(text)
+        }
+        switch RelativeDateParser.parse(text) {
+        case .decade, .exactYear, .between, .lastNYears: return true
+        case .thisYear, .recent, .none: return false
+        }
     }
 
     // MARK: - Similar
@@ -161,8 +192,30 @@ enum SearchPlanLexicon {
         return false
     }
 
+    static let articles: Set = ["a", "an", "the"]
+
+    /// Whether a prompt is written like a title that ends in "Movie", such as
+    /// "Bee Movie" or "The LEGO Movie", rather than like "Tom Hanks movie".
+    ///
+    /// The capital matters: it is what separates "Bee Movie" from "Zendaya movie".
+    /// Longer names without an article ("Tom Hanks Movie") stay person queries.
+    static func isMovieTitle(_ prompt: String) -> Bool {
+        let words = prompt.split(whereSeparator: \.isWhitespace)
+            .map { $0.trimmingCharacters(in: edgePunctuation) }
+        guard words.count >= 2, let first = words.first, let last = words.last else {
+            return false
+        }
+        guard last.first?.isUppercase == true, ["movie", "film"].contains(last.lowercased()) else {
+            return false
+        }
+        return words.count == 2 || articles.contains(first.lowercased())
+    }
+
     /// A crew role implied by a `byPerson` lead ("films directed by X" → Director),
     /// so the executor can filter the discover query by crew rather than cast.
+    ///
+    /// A plain "movies by X" also means the titles X made. TMDb's discover filter
+    /// matches any crew job, so "Director" covers producing and writing too.
     static func crewRoleForByPerson(_ text: String) -> String? {
         if contains(text, "directed by") {
             return "Director"
@@ -173,25 +226,29 @@ enum SearchPlanLexicon {
         if contains(text, anyOf: ["composed by", "music by", "scored by"]) {
             return "Original Music Composer"
         }
+        if contains(text, anyOf: ["movies by", "movie by", "films by", "film by"]) {
+            return "Director"
+        }
         return nil
     }
 
     /// Removes a trailing date / runtime / rating clause (not genres) from a
     /// normalized string, used to recover the "X movies" shape for classification.
+    ///
+    /// This cuts at the first marker word whatever follows it, which suits text
+    /// that names a person: names do not contain "in" or "from". Titles do, so
+    /// ``TitleExtractor`` uses ``TrailingSlotClause`` instead.
     static func trimmingTrailingSlots(_ text: String) -> String {
-        let markers: Set = ["under", "over", "rated", "from", "in", "released", "since",
-                            "before", "after", "during", "between"]
-        let words = text.split(separator: " ").map(String.init)
-        for (index, word) in words.enumerated() {
-            let yearish = (word.hasSuffix("s") && word.dropLast().allSatisfy(\.isNumber)
-                && word.count >= 3)
-                || (word.count == 4 && word.allSatisfy(\.isNumber)
-                    && (word.hasPrefix("19") || word.hasPrefix("20")))
-            if yearish || markers.contains(word) {
-                return words[0 ..< index].joined(separator: " ")
-            }
-        }
-        return text
+        text.split(separator: " ").map(String.init)
+            .prefix { !isSlotStart($0) }
+            .joined(separator: " ")
+    }
+
+    /// Whether a normalized word can start a date / runtime / rating clause.
+    static func isSlotStart(_ word: String) -> Bool {
+        isDecade(word) || isYear(word) || [
+            "under", "over", "rated", "from", "in", "released", "since", "before", "after", "during", "between"
+        ].contains(word)
     }
 
     // MARK: - Genres
@@ -229,23 +286,21 @@ enum SearchPlanLexicon {
 
     // MARK: - Date / runtime / rating cues
 
+    /// A numeric decade: "90s", "1990s", "2000s".
+    static func isDecade(_ word: String) -> Bool {
+        word.count >= 3 && word.hasSuffix("s") && word.dropLast().allSatisfy(\.isNumber)
+    }
+
+    /// A bare four-digit year from 1900 to 2099.
+    static func isYear(_ word: String) -> Bool {
+        word.count == 4 && word.allSatisfy(\.isNumber) && (word.hasPrefix("19") || word.hasPrefix("20"))
+    }
+
     static func hasDateCue(_ text: String) -> Bool {
         if contains(text, anyOf: ["decade", "recent", "this year", "last year", "classic"]) {
             return true
         }
-        for token in text.split(separator: " ") {
-            let word = String(token)
-            // "90s", "1990s", "2000s"
-            if word.hasSuffix("s"), word.dropLast().allSatisfy(\.isNumber), word.count >= 3 {
-                return true
-            }
-            // bare 4-digit year 19xx / 20xx
-            if word.count == 4, word.allSatisfy(\.isNumber),
-               word.hasPrefix("19") || word.hasPrefix("20") {
-                return true
-            }
-        }
-        return false
+        return text.split(separator: " ").map(String.init).contains { isDecade($0) || isYear($0) }
     }
 
     static func hasRuntimeCue(_ text: String) -> Bool {
