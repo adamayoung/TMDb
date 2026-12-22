@@ -169,6 +169,11 @@ A **private** v3 list can't be read through `GET /3/list/{id}` without a session
 *2026-12-22, #552.* `account_states` sends `{"value": n}` for a rated item and
 the boolean `false` for an unrated one.
 
+*2026-12-22, #553.* A season returns `{"id", "results": [{"id", "episode_number",
+"rated"}]}` and an episode returns `{"id", "rated"}`. Neither has `favorite` or
+`watchlist`. The OpenAPI example for the episode endpoint is a copy of the movie
+one, so don't model from it.
+
 ## Guest sessions
 
 ### `guest_session_id` works for rating writes, not for `account_states`

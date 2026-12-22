@@ -42,4 +42,28 @@ struct AccountStatesIntegrationTests {
         try? await TMDbSessionHelper.shared.delete(session: session)
     }
 
+    @Test("account states for a TV season and a TV episode")
+    func tvSeasonAndEpisodeAccountStates() async throws {
+        let session = try await TMDbSessionHelper.shared.createSession()
+
+        do {
+            let season = try await client.tvSeasons.accountStates(
+                forSeason: 1, inTVSeries: 1399, session: session
+            )
+            #expect(season.id == 3624)
+            #expect(season.episodes.first?.id == 63056)
+            #expect(season.episodes.first?.episodeNumber == 1)
+
+            let episode = try await client.tvEpisodes.accountStates(
+                forEpisode: 1, inSeason: 1, inTVSeries: 1399, session: session
+            )
+            #expect(episode.id == 63056)
+        } catch {
+            try? await TMDbSessionHelper.shared.delete(session: session)
+            throw error
+        }
+
+        try? await TMDbSessionHelper.shared.delete(session: session)
+    }
+
 }

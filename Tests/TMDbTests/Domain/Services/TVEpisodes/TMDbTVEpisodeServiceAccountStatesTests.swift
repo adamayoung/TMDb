@@ -22,7 +22,7 @@ struct TMDbTVEpisodeServiceAccountStatesTests {
 
     @Test("accountStates returns account states")
     func accountStatesReturnsAccountStates() async throws {
-        let expectedResult = AccountStates.mock()
+        let expectedResult = TVEpisodeAccountStates.mock()
         let episodeNumber = 1
         let seasonNumber = 2
         let tvSeriesID = 1
