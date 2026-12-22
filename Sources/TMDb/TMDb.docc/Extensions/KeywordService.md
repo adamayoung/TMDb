@@ -6,12 +6,12 @@
 
 - ``details(forKeyword:)``
 
-### Movies
+### Movies (Deprecated)
 
 - ``movies(forKeyword:page:language:)``
 - ``movies(forKeyword:)``
 
-### Auto-Pagination
+### Auto-Pagination (Deprecated)
 
 - ``allMovies(forKeyword:language:)``
 - ``allMoviesPages(forKeyword:language:)``

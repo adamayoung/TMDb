@@ -57,6 +57,17 @@ Dates diverge too: account-list summaries carry `created_at`/`updated_at` as
 already handles) while list *items* carry plain `yyyy-MM-dd`. Neither existing
 decoder handles both, so a v4 decoder needs a strategy that tries each in turn.
 
+### v4 account ratings add a third date shape, ISO 8601
+
+*2026-12-15 (#541), from the v4 OpenAPI examples — the cloud session that built
+it had no user token; `V4AccountIntegrationTests` checks it live.* The
+`/4/account/{id}/{movie|tv}/rated` items carry
+`account_rating: {"created_at": "2012-02-15T15:18:04.000Z", "value": 8.0}` next
+to the usual list-item fields. That ISO 8601 form (fractional seconds, `Z`) is
+neither of the two shapes the rest of v4 uses, so `JSONDecoder.theMovieDatabaseV4`
+now tries it too. The favourites, watchlist and recommendations endpoints send
+plain v3-shaped movie/TV list items (recommendations add `media_type`).
+
 ### v4 list quirks: a state-changing GET, a 404-means-false status, and out-of-band comments
 
 *2026-08-07.* Four shapes that will not be guessed from the docs:
@@ -138,6 +149,27 @@ And the diagnostic trap: ten identical failures across a parameter sweep read as
 a definitive answer about the *parameter*. Here they were a rate limit, and only
 the error **body** disproved it. A uniform failure across a sweep is evidence
 about the sweep, not about what you were varying.
+
+## Guest sessions
+
+### `guest_session_id` works for rating writes, not for `account_states`
+
+*2026-12-15, #540.* The v3 spec lists `guest_session_id` as an alternative to
+`session_id` on `POST`/`DELETE` of `/movie/{id}/rating`, `/tv/{id}/rating` and
+`/tv/{id}/season/{s}/episode/{e}/rating`, and live it works (`status_code` 1 on
+add, 13 on delete). The spec also lists it on the three `account_states`
+endpoints, but live `GET /movie/550/account_states?guest_session_id=…` answers
+`success: false, status_code: 3` ("Authentication failed"). So the package has
+guest overloads for the rating writes only; don't add them for `accountStates`.
+
+### A guest's rated lists 404 until the first rating lands
+
+*2026-12-15, #540.* `GET /guest_session/{id}/rated/{movies,tv,tv/episodes}`
+returns **404** (`status_code` 34) for a guest with no ratings, not an empty
+page, and keeps doing so for a second or two after the first successful rating
+write. Read-back tests treat `notFound` as "none yet" inside `eventually`. With
+a rating present all three return 200 (the earlier HTTP 500s that disabled the
+empty-list integration tests weren't seen on this date).
 
 ## HTTP caching
 
@@ -232,7 +264,8 @@ that logs or surfaces a request path:
 
 - **Path segments:** `guest_session_id` (`/guest_session/{id}/rated/…`, a
   bearer-like credential) and `account_id` (`/account/{id}/…`, personal data).
-- **Query items:** `api_key`, `session_id`.
+- **Query items:** `api_key`, `session_id`, and `guest_session_id` on the
+  rating writes.
 - **Request bodies:** `username`, `password`, `request_token`.
 
 So a path is *not* automatically safe to expose. This is why `TMDbErrorContext`
@@ -584,6 +617,21 @@ empty strings, not `null` and not absent. `TVSeriesTranslationData` types
 *Measured 2026-08-14 while re-capturing orphaned fixtures (#457), except where
 an entry carries its own date.*
 
+### Images and videos are tagged with a region (`iso_3166_1`) the image docs deny
+
+*2026-12-15, `/movie/550/images` and `/movie/550/videos`.* The image-languages
+guide (updated 2025-10-01) says regional variants "are not supported for images
+at this time", but live images carry `iso_3166_1` next to `iso_639_1`: Fight
+Club posters come as `(en, US)`, `(pt, BR)`, `(pt, PT)`, `(ru, RU)`; logos as
+`(es, ES)` and `(es, MX)`. Language-less backdrops send `null` for both.
+`include_image_language=pt-BR` returns only the `(pt, BR)` images, and
+`include_video_language=pt-BR` likewise only the Brazilian trailer.
+
+The package's `*ImageFilter` requests strip the region (`pt-BR` → `pt`) and
+append `null` before sending, so an image filter never narrows by region; the
+`*VideoFilter` requests pass locale codes through untouched. Pick regional
+artwork client-side with `ImageMetadata.countryCode` (#542).
+
 ### `/tv/{id}/watch/providers` keys `results` by country — an object, not an array
 
 `results` is a **map** from ISO-3166-1 country code to a per-country object, not
@@ -640,6 +688,35 @@ lookup: `tt0137523` (Fight Club) returns a movie **and** an unrelated TV series
 whose IMDb id upstream has been mapped to the same string.
 
 ## Unmodelled fields
+
+### `first_credit_air_date` on person TV credits is undocumented
+
+*2026-12-15.* `/person/{id}/tv_credits` and `/combined_credits` send
+`first_credit_air_date` on every TV cast and crew row, though the OpenAPI spec
+doesn't list it. It's the air date of the first episode the person is credited
+on, which can be years after the series' `first_air_date` (person 287, Growing
+Pains: 1985-09-24 vs 1987-11-10). It's sometimes `null`, so it decodes through
+`decodeNonEmptyDateIfPresent` like `first_air_date`. Modelled as
+`firstCreditAirDate` on `TVSeriesCastCredit` / `TVSeriesCrewCredit` (#544).
+
+### Logo `file_type` names the original, not the served file
+
+*2026-12-15.* Company and network logo rows in `/company/{id}/images` and
+`/network/{id}/images` carry `file_type` (`.svg` or `.png`). `file_path` is
+always a raster `.png`, even when `file_type` is `.svg`: TMDb keeps a vector
+master and serves a PNG rendering. Poster/backdrop rows don't send it. Modelled
+as `fileType` on `ImageMetadata` and `NetworkLogo` (#544).
+
+### `/watch/providers/movie|tv` rows carry per-country `display_priorities`
+
+*2026-12-15.* Each catalogue row has a `display_priorities` object keyed by
+ISO 3166-1 code (`{"GB": 7, "US": 13, …}`) next to the scalar
+`display_priority`. The per-title `/movie/{id}/watch/providers` rows don't send
+it. Modelled as `WatchProvider.displayPriorities`, with
+`displayPriority(forCountry:)` falling back to the scalar (#544). Its keys are
+upper-case country codes. The key strategies don't touch `[String: _]` keys
+(checked on Swift 6.1 Linux: `.convertToSnakeCase` encodes `["GB": 1]` as
+`{"GB":1}`), so they survive a decode/encode round trip.
 
 ### `softcore` is on every movie and TV row, package-wide
 

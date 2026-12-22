@@ -49,6 +49,7 @@ struct NetworkIntegrationTests {
         let logos = try await networkService.images(forNetwork: networkID)
 
         #expect(!logos.isEmpty)
+        #expect(logos.contains { $0.fileType != nil })
     }
 
 }

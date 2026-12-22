@@ -26,6 +26,8 @@
 - ``accountStates(forEpisode:inSeason:inTVSeries:session:)``
 - ``addRating(_:toEpisode:inSeason:inTVSeries:session:)``
 - ``deleteRating(forEpisode:inSeason:inTVSeries:session:)``
+- ``addRating(_:toEpisode:inSeason:inTVSeries:guestSession:)``
+- ``deleteRating(forEpisode:inSeason:inTVSeries:guestSession:)``
 
 ### External Links
 

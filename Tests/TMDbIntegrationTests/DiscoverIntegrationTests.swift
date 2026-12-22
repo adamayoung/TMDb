@@ -42,6 +42,17 @@ struct DiscoverIntegrationTests {
         #expect(!movieList.results.isEmpty)
     }
 
+    @Test("movies with keywords replaces the deprecated keyword movies endpoint")
+    func moviesWithKeywords() async throws {
+        let keywordID = 378
+        let filter = DiscoverMovieFilter(keywords: [keywordID])
+
+        let movieList = try await discoverService.movies(filter: filter)
+
+        #expect(movieList.results.isEmpty == false)
+        #expect(movieList.totalResults >= 1)
+    }
+
     @Test("movies with genres joined by OR")
     func moviesWithGenresJoinedByOr() async throws {
         let filter = DiscoverMovieFilter()

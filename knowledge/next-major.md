@@ -29,6 +29,19 @@ CHANGELOG records it) or is rejected outright (record that in
 
 ## Backlog
 
+### Give `nowPlaying` / `upcoming` a dated response type
+
+- **What:** `GET /movie/now_playing` and `/movie/upcoming` send a
+  `"dates": {"minimum": "…", "maximum": "…"}` window (the release-date range TMDb
+  used) beside the usual page. `MovieService.nowPlaying` and `upcoming` return a
+  plain `MoviePageableList`, so the window is dropped on decode.
+- **Decision:** Adam chose a **dedicated response type** for those two methods
+  (2026-12-15, issue #544) over an optional `dates` on the shared
+  `PageableListResult` or new sibling methods. Changing the two return types is
+  source-breaking, so it waits for 21.0.0. `MockMovieService`'s
+  `nowPlayingResult` / `upcomingResult` change type with it.
+- **Source:** issue #544 (the other three fields in that issue shipped additively).
+
 ### Give `SearchPlan.RelativeDate` an open-ended bound
 
 - **What:** `SearchPlanMapper.swift:94-98` collapses a lone upper bound — "movies
@@ -77,3 +90,18 @@ CHANGELOG records it) or is rejected outright (record that in
   (`V4List.sortBy: String` vs `V4ListSummary.sortBy: Int` is deliberate and
   documented. Leave it.)
 - **Source:** issue #429, item 6 (2026-12-03). Items 1–5 shipped in 20.0.0.
+
+### Remove the deprecated `KeywordService` movie methods
+
+- **What:** delete `KeywordService.movies(forKeyword:page:language:)` (a protocol
+  requirement), its `movies(forKeyword:)` convenience, the
+  `allMovies(forKeyword:language:)` / `allMoviesPages(forKeyword:language:)`
+  pagination helpers, `KeywordMoviesRequest`, the `TMDbKeywordService`
+  implementation, the `MockKeywordService` movie stubs and their tests.
+- **Why it waits:** removing a public API is breaking. They were deprecated in a
+  minor (issue #543) because TMDb deprecated `GET /3/keyword/{id}/movies` in
+  favour of `/discover/movie?with_keywords=`, which `DiscoverService` already
+  covers.
+- **Condition:** none beyond the major. Remove sooner (as a fix) only if TMDb
+  actually retires the endpoint.
+- **Source:** issue #543 (2026-12-15).

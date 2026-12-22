@@ -375,6 +375,45 @@ public protocol TVSeriesService: Sendable {
     func deleteRating(forTVSeries tvSeriesID: TVSeries.ID, session: Session) async throws(TMDbError)
 
     ///
+    /// Adds a rating for a TV series on behalf of a guest session.
+    ///
+    /// A guest session is created with
+    /// ``AuthenticationService/guestSession()``, and its ratings are read back with
+    /// ``GuestSessionService``.
+    ///
+    /// [TMDb API - TV Series: Add Rating](https://developer.themoviedb.org/reference/tv-series-add-rating)
+    ///
+    /// - Precondition: `rating` must be between `0.5` and `10.0` in increments of `0.5`.
+    ///
+    /// - Parameters:
+    ///   - rating: The rating value.
+    ///   - tvSeriesID: The identifier of the TV series.
+    ///   - guestSession: The guest session.
+    ///
+    /// - Throws: TMDb error ``TMDbError``. ``TMDbError/invalidRating`` if `rating` is out of range, and
+    /// ``TMDbError/badRequest(_:)`` if the guest session's identifier is empty.
+    ///
+    func addRating(
+        _ rating: Double,
+        toTVSeries tvSeriesID: TVSeries.ID,
+        guestSession: GuestSession
+    ) async throws(TMDbError)
+
+    ///
+    /// Deletes a guest session's rating for a TV series.
+    ///
+    /// [TMDb API - TV Series: Delete Rating](https://developer.themoviedb.org/reference/tv-series-delete-rating)
+    ///
+    /// - Parameters:
+    ///   - tvSeriesID: The identifier of the TV series.
+    ///   - guestSession: The guest session.
+    ///
+    /// - Throws: TMDb error ``TMDbError``. ``TMDbError/badRequest(_:)`` if the guest session's identifier is
+    /// empty.
+    ///
+    func deleteRating(forTVSeries tvSeriesID: TVSeries.ID, guestSession: GuestSession) async throws(TMDbError)
+
+    ///
     /// Returns keywords for a TV series.
     ///
     /// [TMDb API - TV Series: Keywords](https://developer.themoviedb.org/reference/tv-series-keywords)

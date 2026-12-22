@@ -83,6 +83,7 @@ struct PersonIntegrationTests {
         #expect(credits.id == personID)
         #expect(!credits.cast.isEmpty)
         #expect(!credits.crew.isEmpty)
+        #expect(credits.cast.contains { $0.firstCreditAirDate != nil })
     }
 
     @Test("images")

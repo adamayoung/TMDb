@@ -445,6 +445,14 @@ Watch providers provided by [JustWatch](https://www.justwatch.com).
 - ``V4ListItemsResult``
 - ``V4ListItemResult``
 
+### Account (v4)
+
+- ``V4AccountService``
+- ``V4AccountSortBy``
+- ``V4RatedMovie``
+- ``V4RatedTVSeries``
+- ``V4AccountRating``
+
 ### Changes
 
 - ``ChangesService``

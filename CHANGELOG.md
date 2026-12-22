@@ -9,16 +9,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
      knowledge/next-major.md first — it lists approved breaking changes
      waiting for exactly this bump. Ship them or consciously re-defer. -->
 
-## [21.0.0] - Unreleased
+## [Unreleased]
+
+### Added
+
+- `client.v4Account` — reads a TMDb account's favourites, watchlist and rated
+  movies and TV series through the v4 API, with the user access token from
+  `client.v4Authentication`, so a v4-only app no longer has to convert to a v3
+  session first. Also adds TMDb's **personalised recommendations**
+  (`movieRecommendations` / `tvSeriesRecommendations`), which have no v3
+  equivalent. Rated items come back as `V4RatedMovie` / `V4RatedTVSeries`,
+  carrying the user's `V4AccountRating` next to the list item. Adds
+  `V4AccountService`, `V4AccountSortBy`, `all…` / `all…Pages` pagination, and
+  `MockV4AccountService` plus samples in `TMDbTesting` (#541).
+
+- Guest sessions can now create and delete ratings. `MovieService`,
+  `TVSeriesService` and `TVEpisodeService` each gain `addRating` and
+  `deleteRating` overloads that take a `GuestSession` in place of a `Session`,
+  so an app can offer rating without a TMDb login. Read the ratings back with
+  `client.guestSessions`. `MockMovieService`, `MockTVSeriesService` and
+  `MockTVEpisodeService` in `TMDbTesting` record and stub the new methods. See
+  the *Managing User Accounts* article.
 
 ### Changed
 
 - **Breaking:** `HTTPRequest.Method` is now a struct with static members
-  (`.get`, `.post`, `.put`, `.delete`) instead of an enum, so new methods
-  can be added in minor releases without breaking exhaustive switches.
-  Construct a method the library does not name yet with
-  `HTTPRequest.Method(rawValue:)`, which is now non-failable, and translate
-  a method in a custom `HTTPClient` using its `rawValue`. Closes #428.
+  (`.get`, `.post`, `.put`, `.delete`) instead of an enum, so new methods can
+  ship in a minor release without breaking a `switch`. This only affects you if
+  you supply your own `HTTPClient`:
+  - An exhaustive `switch` over a method needs a `default`. Better, translate it
+    with `request.method.rawValue`, which is the supported pattern.
+  - `HTTPRequest.Method(rawValue:)` no longer returns an optional. It accepts any
+    token, so you can construct a method the library does not name, such as
+    `PATCH`.
+  - Interpolating a method, or passing it to `String(describing:)`, now gives its
+    raw value (`"GET"`) rather than the enum case name (`"get"`) (#428).
+
+### Deprecated
+
+- `KeywordService.movies(forKeyword:page:language:)`, `movies(forKeyword:)`,
+  `allMovies(forKeyword:language:)` and `allMoviesPages(forKeyword:language:)` —
+  TMDb has deprecated the `/keyword/{keyword_id}/movies` endpoint they wrap. Use
+  `DiscoverService.movies(filter:)` (or `allMovies(filter:)`) with a
+  `DiscoverMovieFilter(keywords: [keywordID])` instead. They are queued for
+  removal in the next major version.
 
 ## [20.0.0] - 2026-12-03
 

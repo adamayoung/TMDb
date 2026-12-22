@@ -64,6 +64,16 @@ public final class TMDbClient: Sendable {
     public let v4Lists: any V4ListService
 
     ///
+    /// Provides access to a TMDb account's favourites, watchlist, ratings and
+    /// personalised recommendations through the v4 API.
+    ///
+    /// Every method takes the user's access token, obtained through
+    /// ``v4Authentication``, so no v3 session is needed. The personalised
+    /// recommendations have no v3 equivalent.
+    ///
+    public let v4Account: any V4AccountService
+
+    ///
     /// Provides access to content certifications (e.g. G, PG, R) for
     /// movies and TV series.
     ///
@@ -341,6 +351,7 @@ public final class TMDbClient: Sendable {
             authenticateURLBuilder: v4AuthenticateURLBuilder
         )
         self.v4Lists = TMDbV4ListService(apiClient: v4APIClient)
+        self.v4Account = TMDbV4AccountService(apiClient: v4APIClient)
         self.certifications = TMDbCertificationService(apiClient: apiClient)
         self.collections = TMDbCollectionService(apiClient: apiClient, configuration: configuration)
         self.companies = TMDbCompanyService(apiClient: apiClient)

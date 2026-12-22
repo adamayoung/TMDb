@@ -163,6 +163,32 @@ let lists = try await client.v4Lists.lists(
   header rather than the URL — so two users' requests are otherwise
   indistinguishable. See <doc:CachingResponses>.
 
+## Using the token with v4 account reads
+
+The same token and `accountID` read the user's favourites, watchlist and
+ratings through ``V4AccountService`` — no v3 session needed — along with
+TMDb's personalised recommendations, which have no v3 equivalent:
+
+```swift
+let recommended = try await client.v4Account.movieRecommendations(
+    forAccount: accessToken.accountID,
+    accessToken: token
+)
+
+let watchlist = try await client.v4Account.movieWatchlist(
+    forAccount: accessToken.accountID,
+    accessToken: token
+)
+
+// Rated items carry the user's rating alongside the movie.
+for try await rated in client.v4Account.allRatedMovies(
+    forAccount: accessToken.accountID,
+    accessToken: token
+) {
+    print("\(rated.movie.title): \(rated.rating.value)")
+}
+```
+
 ## Bridging to a v3 session
 
 If you already hold a v4 user access token and need to call a v3 endpoint,

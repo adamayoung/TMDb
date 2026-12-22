@@ -34,6 +34,13 @@ struct AllMocksSmokeTests {
         #expect(service.detailsCalls.count == 1)
     }
 
+    @Test("MockV4AccountService is usable with zero setup")
+    func v4AccountServiceSmoke() async throws {
+        let service = MockV4AccountService()
+        _ = try await service.movieRecommendations(forAccount: "abc", accessToken: "token")
+        #expect(service.movieRecommendationsCalls.count == 1)
+    }
+
     @Test("MockCertificationService is usable with zero setup")
     func certificationServiceSmoke() async throws {
         let service = MockCertificationService()

@@ -21,6 +21,26 @@ struct TVSeriesCrewCreditTests {
         #expect(result == credit)
     }
 
+    @Test("JSON decoding of TVSeriesCrewCredit with a null first credit air date", .tags(.decoding))
+    func decodeWithNullFirstCreditAirDateReturnsNilFirstCreditAirDate() throws {
+        let result = try JSONDecoder.theMovieDatabase.decode(
+            TVSeriesCrewCredit.self, fromResource: "tv-series-crew-credit-null-first-credit-air-date"
+        )
+
+        #expect(result.firstAirDate == credit.firstAirDate)
+        #expect(result.firstCreditAirDate == nil)
+    }
+
+    @Test("JSON decoding of TVSeriesCrewCredit with an empty first credit air date", .tags(.decoding))
+    func decodeWithEmptyFirstCreditAirDateReturnsNilFirstCreditAirDate() throws {
+        let result = try JSONDecoder.theMovieDatabase.decode(
+            TVSeriesCrewCredit.self, fromResource: "tv-series-crew-credit-empty-first-credit-air-date"
+        )
+
+        #expect(result.firstAirDate == credit.firstAirDate)
+        #expect(result.firstCreditAirDate == nil)
+    }
+
 }
 
 extension TVSeriesCrewCreditTests {
@@ -36,6 +56,7 @@ extension TVSeriesCrewCreditTests {
             "Prairie Johnson, blind as a child, comes home to the community she grew up in with her sight restored. Some hail her a miracle, others a dangerous mystery, but Prairie won't talk with the FBI or her parents about the seven years she went missing.",
             genreIDs: [18, 9648, 10765],
             firstAirDate: DateFormatter.theMovieDatabase.date(from: "2016-12-16"),
+            firstCreditAirDate: DateFormatter.theMovieDatabase.date(from: "2016-12-16"),
             originCountries: [],
             posterPath: URL(string: "/ppSiYu2D0nw6KNF0kf5lKDxOGRR.jpg"),
             backdropPath: URL(string: "/k9kPIikcQBzl93nSyXUfqc74J9S.jpg"),

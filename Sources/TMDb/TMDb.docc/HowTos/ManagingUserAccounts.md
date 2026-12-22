@@ -112,3 +112,40 @@ try await tmdbClient.movies.deleteRating(
     session: session
 )
 ```
+
+## Rating as a Guest
+
+A guest session lets someone rate movies, TV series and TV episodes without a
+TMDb account. Create one with ``AuthenticationService/guestSession()`` and pass
+it to the `guestSession:` rating methods. Read the guest's ratings back with
+``GuestSessionService``.
+
+```swift
+let guestSession = try await tmdbClient.authentication.guestSession()
+
+// Rate a movie as the guest
+try await tmdbClient.movies.addRating(
+    7.5,
+    toMovie: 550,
+    guestSession: guestSession
+)
+
+// Get the guest's rated movies
+let ratedMovies = try await tmdbClient.guestSessions.ratedMovies(
+    guestSessionID: guestSession.guestSessionID
+)
+
+// Delete the guest's rating
+try await tmdbClient.movies.deleteRating(
+    forMovie: 550,
+    guestSession: guestSession
+)
+```
+
+- Note: A new rating can take a few seconds to appear in the guest's rated
+  lists. Until a guest's first rating appears, those lists throw
+  ``TMDbError/notFound(_:)`` rather than returning an empty page.
+
+The same works for TV series, with
+``TVSeriesService/addRating(_:toTVSeries:guestSession:)``, and for TV episodes,
+with ``TVEpisodeService/addRating(_:toEpisode:inSeason:inTVSeries:guestSession:)``.

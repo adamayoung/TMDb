@@ -44,7 +44,9 @@ public protocol CollectionService: Sendable {
     ///
     /// - Parameters:
     ///    - collectionID: The identifier of the collection.
-    ///    - languages: ISO 639-1 language codes to filter images. Defaults to all languages.
+    ///    - languages: ISO 639-1 language codes to filter images. Defaults to all languages. Any
+    ///      region suffix (such as the `BR` in `pt-BR`) is dropped; filter the results by
+    ///      ``ImageMetadata/countryCode`` to pick regional artwork.
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
