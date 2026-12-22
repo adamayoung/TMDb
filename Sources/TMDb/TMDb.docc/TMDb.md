@@ -159,7 +159,7 @@ Watch providers provided by [JustWatch](https://www.justwatch.com).
 - ``TranslationCollection``
 - ``Translation``
 - ``TVSeasonTranslationData``
-- ``AccountStates``
+- ``TVSeasonAccountStates``
 - ``ShowWatchProvidersByCountry``
 - ``ShowWatchProvider``
 - ``Session``
@@ -183,7 +183,7 @@ Watch providers provided by [JustWatch](https://www.justwatch.com).
 - ``Translation``
 - ``TVEpisodeTranslationData``
 - ``TVEpisodeAirDate``
-- ``AccountStates``
+- ``TVEpisodeAccountStates``
 - ``Session``
 - ``ChangeCollection``
 - ``Change``
@@ -320,6 +320,8 @@ Watch providers provided by [JustWatch](https://www.justwatch.com).
 ### Account States
 
 - ``AccountStates``
+- ``TVSeasonAccountStates``
+- ``TVEpisodeAccountStates``
 
 ### Companies
 

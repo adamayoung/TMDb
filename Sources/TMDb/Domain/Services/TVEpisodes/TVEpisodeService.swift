@@ -140,6 +140,8 @@ public protocol TVEpisodeService: Sendable {
     ///
     /// Returns the user's account states for a TV episode.
     ///
+    /// The result holds the user's rating for the episode.
+    ///
     /// [TMDb API - TV Episode: Account
     /// States](https://developer.themoviedb.org/reference/tv-episode-account-states)
     ///
@@ -158,7 +160,7 @@ public protocol TVEpisodeService: Sendable {
         inSeason seasonNumber: Int,
         inTVSeries tvSeriesID: TVSeries.ID,
         session: Session
-    ) async throws(TMDbError) -> AccountStates
+    ) async throws(TMDbError) -> TVEpisodeAccountStates
 
     ///
     /// Adds a rating for a TV episode.

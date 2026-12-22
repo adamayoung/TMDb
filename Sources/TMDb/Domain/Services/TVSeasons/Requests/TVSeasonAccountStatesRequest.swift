@@ -8,7 +8,7 @@
 import Foundation
 
 final class TVSeasonAccountStatesRequest:
-DecodableAPIRequest<AccountStates> {
+DecodableAPIRequest<TVSeasonAccountStates> {
 
     init(
         seasonNumber: Int,

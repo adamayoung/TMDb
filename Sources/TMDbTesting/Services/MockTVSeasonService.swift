@@ -41,7 +41,7 @@ public final class MockTVSeasonService: TVSeasonService, @unchecked Sendable {
         var videosCalls: [VideosCall] = []
         var videosResult: Result<VideoCollection, TMDbError> = .success(.sample)
         var accountStatesCalls: [AccountStatesCall] = []
-        var accountStatesResult: Result<AccountStates, TMDbError> = .success(.sample)
+        var accountStatesResult: Result<TVSeasonAccountStates, TMDbError> = .success(.sample)
         var externalLinksCalls: [ExternalLinksCall] = []
         var externalLinksResult: Result<TVSeasonExternalLinksCollection, TMDbError> =
             .success(.sample)
@@ -509,7 +509,7 @@ public final class MockTVSeasonService: TVSeasonService, @unchecked Sendable {
     ///
     /// The stubbed result returned by ``accountStates(forSeason:inTVSeries:session:)``.
     ///
-    public var accountStatesResult: Result<AccountStates, TMDbError> {
+    public var accountStatesResult: Result<TVSeasonAccountStates, TMDbError> {
         get { withLock { storage.accountStatesResult } }
         set { withLock { storage.accountStatesResult = newValue } }
     }
@@ -530,7 +530,7 @@ public final class MockTVSeasonService: TVSeasonService, @unchecked Sendable {
         forSeason seasonNumber: Int,
         inTVSeries tvSeriesID: TVSeries.ID,
         session: Session
-    ) async throws(TMDbError) -> AccountStates {
+    ) async throws(TMDbError) -> TVSeasonAccountStates {
         let result = withLock {
             storage.accountStatesCalls.append(
                 AccountStatesCall(

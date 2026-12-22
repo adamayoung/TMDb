@@ -45,6 +45,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Interpolating a method, or passing it to `String(describing:)`, now gives its
     raw value (`"GET"`) rather than the enum case name (`"get"`) (#428).
 
+- **Breaking:** `TVSeasonService.accountStates` now returns `TVSeasonAccountStates`,
+  and `TVEpisodeService.accountStates` returns `TVEpisodeAccountStates`. Both
+  methods returned `AccountStates` before and threw on every call, because TMDb
+  sends neither `favorite` nor `watchlist` for a season or an episode.
+
+  A season gives you the rating of each of its `episodes`, and an episode gives you
+  its own `rated`. For favourites and the watchlist, use
+  `TVSeriesService.accountStates`. In `TMDbTesting`, the `accountStatesResult` stubs
+  on `MockTVSeasonService` and `MockTVEpisodeService` change type to match, and both
+  new models have a `.sample` (#553).
+
 - On Apple platforms, a request made while offline now throws
   `TMDbError.network` straight away, as the *Handling Errors* article already
   said. The default `URLSession` used to wait for connectivity, so the call

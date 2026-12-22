@@ -39,7 +39,7 @@ public final class MockTVEpisodeService: TVEpisodeService, @unchecked Sendable {
         var videosCalls: [VideosCall] = []
         var videosResult: Result<VideoCollection, TMDbError> = .success(.sample)
         var accountStatesCalls: [AccountStatesCall] = []
-        var accountStatesResult: Result<AccountStates, TMDbError> = .success(.sample)
+        var accountStatesResult: Result<TVEpisodeAccountStates, TMDbError> = .success(.sample)
         var addRatingCalls: [AddRatingCall] = []
         var addRatingResult: Result<Void, TMDbError> = .success(())
         var deleteRatingCalls: [DeleteRatingCall] = []
@@ -489,7 +489,7 @@ public final class MockTVEpisodeService: TVEpisodeService, @unchecked Sendable {
     /// The stubbed result returned by
     /// ``accountStates(forEpisode:inSeason:inTVSeries:session:)``.
     ///
-    public var accountStatesResult: Result<AccountStates, TMDbError> {
+    public var accountStatesResult: Result<TVEpisodeAccountStates, TMDbError> {
         get { withLock { storage.accountStatesResult } }
         set { withLock { storage.accountStatesResult = newValue } }
     }
@@ -512,7 +512,7 @@ public final class MockTVEpisodeService: TVEpisodeService, @unchecked Sendable {
         inSeason seasonNumber: Int,
         inTVSeries tvSeriesID: TVSeries.ID,
         session: Session
-    ) async throws(TMDbError) -> AccountStates {
+    ) async throws(TMDbError) -> TVEpisodeAccountStates {
         let result = withLock {
             storage.accountStatesCalls.append(
                 AccountStatesCall(
