@@ -14,7 +14,8 @@ class DecodableAPIRequest<Response: Decodable>: CodableAPIRequest<EmptyBody, Res
         path: String,
         queryItems: APIRequestQueryItems = [:],
         method: APIRequestMethod = .get,
-        headers: [String: String] = [:]
+        headers: [String: String] = [:],
+        ignoresCachedResponse: Bool = false
     ) {
         super.init(
             id: id,
@@ -22,7 +23,8 @@ class DecodableAPIRequest<Response: Decodable>: CodableAPIRequest<EmptyBody, Res
             queryItems: queryItems,
             method: method,
             body: nil,
-            headers: headers
+            headers: headers,
+            ignoresCachedResponse: ignoresCachedResponse
         )
     }
 

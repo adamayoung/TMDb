@@ -19,9 +19,9 @@ struct CacheHTTPClientInvalidationTests {
     @Test("successful POST invalidates cache")
     func postInvalidatesCache() async throws {
         let mockClient = SequencingHTTPMockClient()
-        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("first".utf8))))
+        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("\"first\"".utf8))))
         mockClient.enqueue(.success(HTTPResponse(statusCode: 200)))
-        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("second".utf8))))
+        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("\"second\"".utf8))))
 
         let cacheClient = CacheHTTPClient(
             httpClient: mockClient,
@@ -42,9 +42,9 @@ struct CacheHTTPClientInvalidationTests {
     @Test("successful DELETE invalidates cache")
     func deleteInvalidatesCache() async throws {
         let mockClient = SequencingHTTPMockClient()
-        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("first".utf8))))
+        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("\"first\"".utf8))))
         mockClient.enqueue(.success(HTTPResponse(statusCode: 200)))
-        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("second".utf8))))
+        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("\"second\"".utf8))))
 
         let cacheClient = CacheHTTPClient(
             httpClient: mockClient,
@@ -63,7 +63,7 @@ struct CacheHTTPClientInvalidationTests {
     @Test("failed POST does not invalidate cache")
     func failedPostDoesNotInvalidate() async throws {
         let mockClient = SequencingHTTPMockClient()
-        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("cached".utf8))))
+        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("\"cached\"".utf8))))
         mockClient.enqueue(.success(HTTPResponse(statusCode: 500)))
 
         let cacheClient = CacheHTTPClient(
@@ -80,13 +80,13 @@ struct CacheHTTPClientInvalidationTests {
         let response = try await cacheClient.perform(request: HTTPRequest(url: getURL))
 
         #expect(mockClient.performCount == 2)
-        #expect(response.data == Data("cached".utf8))
+        #expect(response.data == Data("\"cached\"".utf8))
     }
 
     @Test("thrown error from POST does not invalidate cache")
     func thrownErrorFromPostDoesNotInvalidate() async throws {
         let mockClient = SequencingHTTPMockClient()
-        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("cached".utf8))))
+        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("\"cached\"".utf8))))
         mockClient.enqueue(.failure(URLError(.networkConnectionLost)))
 
         let cacheClient = CacheHTTPClient(
@@ -109,7 +109,7 @@ struct CacheHTTPClientInvalidationTests {
         let response = try await cacheClient.perform(request: HTTPRequest(url: getURL))
 
         #expect(mockClient.performCount == 2)
-        #expect(response.data == Data("cached".utf8))
+        #expect(response.data == Data("\"cached\"".utf8))
     }
 
     @Test("GET with session_id query parameter bypasses cache")
@@ -155,10 +155,10 @@ struct CacheHTTPClientInvalidationTests {
     @Test("evicts oldest entry when at maximum capacity")
     func maxEntryEviction() async throws {
         let mockClient = SequencingHTTPMockClient()
-        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("a".utf8))))
-        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("b".utf8))))
-        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("c".utf8))))
-        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("a-again".utf8))))
+        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("\"a\"".utf8))))
+        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("\"b\"".utf8))))
+        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("\"c\"".utf8))))
+        mockClient.enqueue(.success(HTTPResponse(statusCode: 200, data: Data("\"a-again\"".utf8))))
 
         let config = CacheConfiguration(defaultTTL: .seconds(60), maximumEntryCount: 2)
         let cacheClient = CacheHTTPClient(httpClient: mockClient, configuration: config)

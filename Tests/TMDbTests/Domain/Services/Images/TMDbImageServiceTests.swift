@@ -33,7 +33,7 @@ struct TMDbImageServiceTests {
         let configurationService = CountingConfigurationService()
         configurationService.enqueue(.success(.mock(images: configuration)))
 
-        return (TMDbImageService(configurationService: configurationService), configurationService)
+        return (TMDbImageService(configurationProvider: configurationService), configurationService)
     }
 
     @Test("imagesConfiguration returns the images configuration, fetching once")
@@ -41,7 +41,7 @@ struct TMDbImageServiceTests {
         let expectedResult = ImagesConfiguration.mock()
         let configurationService = CountingConfigurationService()
         configurationService.enqueue(.success(.mock(images: expectedResult)))
-        let service = TMDbImageService(configurationService: configurationService)
+        let service = TMDbImageService(configurationProvider: configurationService)
 
         let first = try await service.imagesConfiguration()
         let second = try await service.imagesConfiguration()
@@ -180,7 +180,7 @@ struct TMDbImageServiceTests {
         let configurationService = CountingConfigurationService()
         configurationService.enqueue(.success(.mock(images: first)))
         configurationService.enqueue(.success(.mock(images: second)))
-        let service = TMDbImageService(configurationService: configurationService)
+        let service = TMDbImageService(configurationProvider: configurationService)
 
         let before = try await service.imagesConfiguration()
         let refreshed = try await service.refresh()

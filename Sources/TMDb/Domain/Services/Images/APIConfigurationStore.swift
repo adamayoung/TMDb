@@ -11,7 +11,7 @@ actor APIConfigurationStore {
 
     private typealias Fetch = Task<Result<APIConfiguration, TMDbError>, Never>
 
-    private let configurationService: any ConfigurationService
+    private let configurationProvider: any APIConfigurationProvider
     private var cachedConfiguration: APIConfiguration?
     private var inFlightFetch: Fetch?
     private var generation: UInt64 = 0
@@ -24,8 +24,8 @@ actor APIConfigurationStore {
     /// assuming task-start ordering. It has no effect on behaviour.
     private(set) var entryCount = 0
 
-    init(configurationService: some ConfigurationService) {
-        self.configurationService = configurationService
+    init(configurationProvider: some APIConfigurationProvider) {
+        self.configurationProvider = configurationProvider
     }
 
     func apiConfiguration() async throws(TMDbError) -> APIConfiguration {
@@ -135,8 +135,13 @@ actor APIConfigurationStore {
             return inFlightFetch
         }
 
-        let configurationService = configurationService
+        let configurationProvider = configurationProvider
         let generation = generation
+
+        // A refresh exists to replace a value already held, so a response still
+        // fresh in an HTTP cache is no answer: it is most likely the very one
+        // being replaced. An ordinary first fetch may use it.
+        let isRefresh = refreshGeneration == generation
 
         // `do throws(TMDbError)` is mandatory: typed-throws inference does not
         // apply inside a closure, so a bare `catch` would bind `any Error`.
@@ -145,7 +150,9 @@ actor APIConfigurationStore {
         let fetch = Fetch {
             let result: Result<APIConfiguration, TMDbError>
             do throws(TMDbError) {
-                result = try await .success(configurationService.apiConfiguration())
+                result = try await .success(
+                    configurationProvider.apiConfiguration(ignoringCachedResponse: isRefresh)
+                )
             } catch {
                 result = .failure(error)
             }
