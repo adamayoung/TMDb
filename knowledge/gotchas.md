@@ -2276,6 +2276,11 @@ that sees a request *before* the client credential is applied, and can therefore
 tell a per-call credential from the client's own. It covers all three user-scoped
 mechanisms: a v4 access token, a v3 `session_id`, and a guest session.
 
+Since #554 it also covers requests that *issue* a credential
+(`/authentication/…`). Those need no user, so the predicate above missed them,
+yet `GET /3/authentication/token/new` was cached and handed the same token to two
+people signing in.
+
 The v3 mechanisms matter for a different reason, which is easy to wave away: they
 put the credential in the URL, so keys already differ per user and nothing
 crosses between them. But the response is still one person's watchlist being
@@ -2288,6 +2293,21 @@ and `URLSessionHTTPClientAdapter` routes through a second session with
 That second session copies the injected session's configuration rather than
 building a fresh one — otherwise tests injecting a `MockURLProtocol` session
 would silently reach the live network, and the bypass would be untestable.
+
+### `waitsForConnectivity` outlasts `timeoutIntervalForRequest`
+
+*2026-12-22 (#570).* With `waitsForConnectivity = true`, a `URLSession` task
+with no usable network path does not fail, and the 30-second
+`timeoutIntervalForRequest` does not rescue it: that timer starts only once
+there is a connection. The bound is `timeoutIntervalForResource`, seven days by
+default. Measured on the macOS CI runner: a request was still waiting after 45
+seconds with a 30-second request timeout.
+
+To reproduce "offline" without touching a machine's network, request a
+documentation-only IPv6 literal such as `https://[2001:db8::1]/` on a host with
+no IPv6 route. The path is unsatisfied, which is the state `URLSession` waits
+on. swift-corelibs-foundation has no `waitsForConnectivity`, so Linux never
+shows this.
 
 ## Swift concurrency
 
