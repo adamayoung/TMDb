@@ -31,6 +31,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MockTVEpisodeService` in `TMDbTesting` record and stub the new methods. See
   the *Managing User Accounts* article.
 
+### Changed
+
+- **Breaking:** `HTTPRequest.Method` is now a struct with static members
+  (`.get`, `.post`, `.put`, `.delete`) instead of an enum, so new methods can
+  ship in a minor release without breaking a `switch`. This only affects you if
+  you supply your own `HTTPClient`:
+  - An exhaustive `switch` over a method needs a `default`. Better, translate it
+    with `request.method.rawValue`, which is the supported pattern.
+  - `HTTPRequest.Method(rawValue:)` no longer returns an optional. It accepts any
+    token, so you can construct a method the library does not name, such as
+    `PATCH`.
+  - Interpolating a method, or passing it to `String(describing:)`, now gives its
+    raw value (`"GET"`) rather than the enum case name (`"get"`) (#428).
+
+### Deprecated
+
+- `KeywordService.movies(forKeyword:page:language:)`, `movies(forKeyword:)`,
+  `allMovies(forKeyword:language:)` and `allMoviesPages(forKeyword:language:)` —
+  TMDb has deprecated the `/keyword/{keyword_id}/movies` endpoint they wrap. Use
+  `DiscoverService.movies(filter:)` (or `allMovies(filter:)`) with a
+  `DiscoverMovieFilter(keywords: [keywordID])` instead. They are queued for
+  removal in the next major version.
+
 ### Fixed
 
 - `MovieService.accountStates` and `TVSeriesService.accountStates` no longer throw
@@ -42,15 +65,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `ListService.clear` now clears the list. TMDb only reads the confirmation from
   the query, and it was sent in the body, so every call was rejected (#572).
-
-### Deprecated
-
-- `KeywordService.movies(forKeyword:page:language:)`, `movies(forKeyword:)`,
-  `allMovies(forKeyword:language:)` and `allMoviesPages(forKeyword:language:)` —
-  TMDb has deprecated the `/keyword/{keyword_id}/movies` endpoint they wrap. Use
-  `DiscoverService.movies(filter:)` (or `allMovies(filter:)`) with a
-  `DiscoverMovieFilter(keywords: [keywordID])` instead. They are queued for
-  removal in the next major version.
 
 ## [20.0.0] - 2026-12-03
 
