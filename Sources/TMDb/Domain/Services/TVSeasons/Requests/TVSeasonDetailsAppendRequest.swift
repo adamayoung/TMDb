@@ -40,6 +40,10 @@ private extension APIRequestQueryItems {
         }
 
         self[ifPresent: .language] = language
+
+        if appendToResponse.contains(.images) {
+            self[ifPresent: .includeImageLanguage] = Self.appendedImageLanguages(for: language)
+        }
     }
 
 }
