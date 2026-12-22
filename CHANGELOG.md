@@ -51,6 +51,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   neither returned nor threw until the network came back. If you relied on the
   wait, enable `TMDbConfiguration.retry` or supply your own `HTTPClient` (#570).
 
+- **Breaking:** `CollectionTranslation.id` now includes the country, so it reads
+  `pt-BR` where it used to read `pt`. TMDb sends one translation per region, and
+  *Star Wars* has two Portuguese and three Chinese ones, so entries shared an ID
+  and a SwiftUI `ForEach` could not tell them apart. If you read `id` as a
+  language code, use `languageCode` instead (#562).
+
 ### Deprecated
 
 - `KeywordService.movies(forKeyword:page:language:)`, `movies(forKeyword:)`,

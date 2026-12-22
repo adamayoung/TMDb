@@ -35,7 +35,23 @@ struct CollectionTranslationTests {
         #expect(translation.data.title == "Star Wars Filmreihe")
         #expect(translation.data.overview == "An overview")
         #expect(translation.data.homepageURL == URL(string: "http://www.starwars-union.de"))
-        #expect(translation.id == "de")
+        #expect(translation.id == "de-DE")
+    }
+
+    /// TMDb sends one entry per region, so a language code can repeat (#562).
+    @Test("regional translations of one language have different IDs")
+    func regionalTranslationsHaveDifferentIDs() {
+        let regions = ["PT", "BR"].map { countryCode in
+            CollectionTranslation(
+                countryCode: countryCode,
+                languageCode: "pt",
+                name: "Português",
+                englishName: "Portuguese",
+                data: CollectionTranslationData(title: "", overview: "", homepageURL: nil)
+            )
+        }
+
+        #expect(regions.map(\.id) == ["pt-PT", "pt-BR"])
     }
 
     @Test("JSON decoding with TMDb decoder")

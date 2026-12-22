@@ -13,10 +13,14 @@ import Foundation
 public struct CollectionTranslation: Identifiable, Codable, Equatable, Hashable, Sendable {
 
     ///
-    /// Collection translation's identifier (same as `languageCode`).
+    /// Collection translation's identifier, made of ``languageCode`` and
+    /// ``countryCode``, such as `pt-BR`.
+    ///
+    /// One language can have a translation for each of several countries, so use
+    /// ``languageCode`` to match a language.
     ///
     public var id: String {
-        languageCode
+        "\(languageCode)-\(countryCode)"
     }
 
     ///
