@@ -7,30 +7,25 @@
 
 import Foundation
 
-final class ClearListRequest: CodableAPIRequest<ClearListRequest.Body, SuccessResult> {
+final class ClearListRequest: DecodableAPIRequest<SuccessResult> {
 
-    convenience init(listID: Int, sessionID: String) {
-        let body = ClearListRequest.Body(confirm: true)
-
-        self.init(body: body, listID: listID, sessionID: sessionID)
-    }
-
-    private init(body: ClearListRequest.Body, listID: Int, sessionID: String) {
+    init(listID: Int, sessionID: String) {
         let path = "/list/\(listID)/clear"
-        var queryItems = APIRequestQueryItems()
-        queryItems[.sessionID] = sessionID
+        let queryItems = APIRequestQueryItems(sessionID: sessionID)
 
-        super.init(path: path, queryItems: queryItems, body: body)
+        super.init(path: path, queryItems: queryItems, method: .post)
     }
 
 }
 
-extension ClearListRequest {
+private extension APIRequestQueryItems {
 
-    struct Body: Encodable, Equatable {
-
-        let confirm: Bool
-
+    init(sessionID: String) {
+        self.init()
+        self[.sessionID] = sessionID
+        // TMDb only reads the confirmation from the query, and rejects the
+        // request without it.
+        self[.confirm] = true
     }
 
 }

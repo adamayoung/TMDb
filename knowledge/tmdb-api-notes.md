@@ -150,6 +150,25 @@ a definitive answer about the *parameter*. Here they were a rate limit, and only
 the error **body** disproved it. A uniform failure across a sweep is evidence
 about the sweep, not about what you were varying.
 
+## v3 lists and account states
+
+### v3 list writes: `language` in the body, `confirm` in the query, and unknown keys are ignored
+
+*2026-12-22, #571 and #572.* `POST /3/list` reads the list's language from
+`language`. Sending `iso_639_1` or `iso6391` instead still returns 201, and the
+list silently reads back as `en`. `POST /3/list/{id}/clear` takes `confirm=true`
+as a **query item**. With it in the JSON body the call fails with a 400
+(`status_code` 29, "You must confirm this action").
+
+A **private** v3 list can't be read through `GET /3/list/{id}` without a session
+(`status_code` 3), and `ListService.details` doesn't send one. Read it back through
+`GET /3/account/{id}/lists`, which showed each write immediately.
+
+### An unrated item is `"rated": false`, not `null`
+
+*2026-12-22, #552.* `account_states` sends `{"value": n}` for a rated item and
+the boolean `false` for an unrated one.
+
 ## Guest sessions
 
 ### `guest_session_id` works for rating writes, not for `account_states`
@@ -364,6 +383,23 @@ public method that silently does nothing.
 - `TVSeason`'s decoder is reused by `TVSeasonDetailsResponse.init(from:)` (via
   `try TVSeason(from: decoder)`), so `networks` also surfaces on the appended
   details response for free.
+
+## Pagination
+
+### `total_pages` can exceed the last page served — 500, or 1,000 on the change lists
+
+*2026-12-22, #558.* `/discover/movie`, `/discover/tv`, `/movie/popular` and
+`/person/popular` report `total_pages: 1001`, but page 501 answers **400**, code
+22, "Pages start at 1 and max at 500". `/search/*` and `/trending/*` clamp the
+reported total to 500; `/4/list/{id}`, `/movie/{id}/reviews` and
+`/person/{id}/tagged_images` reject 501 too.
+
+**The change lists are the exception, and the error text lies about it.**
+`/movie/changes`, `/tv/changes` and `/person/changes` serve real rows up to page
+**1,000** and reject 1,001 with the same "max at 500" message. A 14-day movie
+window reported 2,219 pages, so a blanket 500 cap would have dropped data that
+is really served. Hence `PagingPolicy.defaultMaximumPage` and
+`changesMaximumPage`.
 
 ## Decoding resilience
 

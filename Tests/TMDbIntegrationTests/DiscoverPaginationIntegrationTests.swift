@@ -73,4 +73,24 @@ struct DiscoverPaginationIntegrationTests {
         #expect(pageCount == 2)
     }
 
+    /// Pins the limit `allMovies()` stops at (#558). Walking all 500 pages live
+    /// would be the direct test, but costs 500 requests.
+    @Test("TMDb serves page 500 and rejects page 501")
+    func lastServedPage() async throws {
+        let lastPage = PagingPolicy.defaultMaximumPage
+
+        let page = try await client.discover.movies(page: lastPage)
+
+        #expect(!page.results.isEmpty)
+        #expect(page.totalPages > lastPage)
+        await #expect {
+            _ = try await client.discover.movies(page: lastPage + 1)
+        } throws: { error in
+            guard case .badRequest = error as? TMDbError else {
+                return false
+            }
+            return true
+        }
+    }
+
 }

@@ -62,6 +62,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Models holding a date can be read back after being saved with a plain
+  `JSONEncoder`, or a `PropertyListEncoder`. Decoding them used to throw,
+  because these encoders do not write a date as the string TMDb sends. This
+  affects movies, TV series, seasons, episodes, people, credits, list items,
+  release dates, reviews, videos and changes (#559).
+- `Show` now encodes its `media_type`, so a saved `Show`, or a `PersonListItem`
+  with known-for shows, can be decoded again (#560).
+- `PersonCombinedCredits.allShows` no longer drops a movie or TV series when the
+  two share an ID, such as Steven Spielberg's *The Color Purple* and *Columbo*
+  (#556).
+- Calling `next()` again after a page fails to load now retries that page in
+  `PagedAsyncSequence` and `PagedPagesAsyncSequence`, instead of skipping it
+  (#557).
+- Iterating every page of a long list, such as `discover.allMovies()`, now
+  finishes after the last page TMDb serves instead of throwing. That is page 500
+  for most lists, including sequences built with `init(pageFetcher:)`, and page
+  1,000 for the change lists (#558).
+- `MovieService.accountStates` and `TVSeriesService.accountStates` no longer throw
+  for a title the user has not rated. TMDb sends `"rated": false` rather than
+  `null`, and `AccountStates` now decodes it as a `nil` rating (#552).
+
+- `ListService.create` now applies its `language`. The request sent the wrong key,
+  which TMDb ignored, so every list was created in English (#571).
+
+- `ListService.clear` now clears the list. TMDb only reads the confirmation from
+  the query, and it was sent in the body, so every call was rejected (#572).
+
 - Appending `.images` to movie, TV series, TV season or TV episode details now
   also returns images that have no language, which includes most backdrops.
   Previously, setting a language dropped them. Regions are ignored when choosing

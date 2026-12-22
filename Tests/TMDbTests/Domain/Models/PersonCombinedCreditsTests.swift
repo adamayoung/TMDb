@@ -106,6 +106,23 @@ struct PersonCombinedCreditsTests {
         }
     }
 
+    /// TMDb numbers movies and TV series separately: Steven Spielberg has crew
+    /// credits on movie 873 and TV series 873 (#556).
+    @Test("allShows keeps a movie and a TV series that share an ID")
+    func allShowsKeepsMovieAndTVSeriesSharingAnID() {
+        let credits = PersonCombinedCredits(
+            id: 488,
+            cast: [.tvSeries(.mock(id: 873))],
+            crew: [.movie(.mock(id: 873)), .movie(.mock(id: 873)), .tvSeries(.mock(id: 873))]
+        )
+
+        let shows = credits.allShows
+
+        #expect(shows.count == 2)
+        #expect(shows.map(\.id) == [873, 873])
+        #expect(shows.map(\.mediaType) == [.tvSeries, .movie])
+    }
+
     /// Before this, one foreign `media_type` anywhere in either array failed
     /// `people.combinedCredits(forPerson:)` wholesale.
     @Test(

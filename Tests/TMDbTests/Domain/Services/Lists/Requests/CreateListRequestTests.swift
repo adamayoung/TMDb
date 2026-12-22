@@ -109,13 +109,13 @@ struct CreateListRequestTests {
             isPublic: false
         )
 
-        let encoder = JSONEncoder()
+        let encoder = JSONEncoder.theMovieDatabase
         let data = try encoder.encode(bodyValue)
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
 
         #expect(json?["name"] as? String == "Test")
         #expect(json?["description"] as? String == "Desc")
-        #expect(json?["iso6391"] as? String == "en")
+        #expect(json?["language"] as? String == "en")
         #expect(json?["public"] as? Bool == false)
     }
 

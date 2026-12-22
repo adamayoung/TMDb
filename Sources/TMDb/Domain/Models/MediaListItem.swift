@@ -236,14 +236,11 @@ public extension MediaListItem {
         self.isAdultOnly = try container.decodeIfPresent(Bool.self, forKey: .isAdultOnly)
 
         // A TV series sends `first_air_date` in place of `release_date`.
-        if let dateString = try container.decodeIfPresent(String.self, forKey: .releaseDate) {
-            self.releaseDate = try Self.dayPrecisionDate(from: dateString, forKey: .releaseDate, in: container)
-        } else {
-            self.releaseDate = try Self.dayPrecisionDate(
-                from: container.decodeIfPresent(String.self, forKey: .firstAirDate),
-                forKey: .firstAirDate,
-                in: container
-            )
+        let hasReleaseDate = try container.contains(.releaseDate)
+            && !container.decodeNil(forKey: .releaseDate)
+        let dateKey: CodingKeys = hasReleaseDate ? .releaseDate : .firstAirDate
+        self.releaseDate = try container.decodeDateIfPresent(forKey: dateKey) { dateString in
+            try Self.dayPrecisionDate(from: dateString, forKey: dateKey, in: container)
         }
     }
 
@@ -262,22 +259,21 @@ public extension MediaListItem {
     /// Measured in `MediaListItemDateToleranceTests`.
     ///
     /// - Parameters:
-    ///   - dateString: The raw date string, if the key was present.
+    ///   - dateString: The raw date string.
     ///   - key: The key the string was read from, for the error's coding path.
     ///   - container: The container the string was read from.
     ///
-    /// - Returns: Midnight GMT on the parsed day, or `nil` for a missing or empty
-    ///   string.
+    /// - Returns: Midnight GMT on the parsed day, or `nil` for an empty string.
     ///
     /// - Throws: `DecodingError.dataCorrupted` if the string is not empty and
     ///   cannot be parsed as a calendar day.
     ///
     private static func dayPrecisionDate(
-        from dateString: String?,
+        from dateString: String,
         forKey key: CodingKeys,
         in container: KeyedDecodingContainer<CodingKeys>
     ) throws -> Date? {
-        guard let dateString, !dateString.isEmpty else {
+        guard !dateString.isEmpty else {
             return nil
         }
 

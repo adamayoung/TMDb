@@ -41,8 +41,7 @@ struct AuthenticationIntegrationTests {
 
     @Test(
         "createSession with credential",
-        .enabled(if: CredentialHelper.shared.hasCredential),
-        .disabled("TMDb validate_with_login endpoint rejects session creation")
+        .enabled(if: CredentialHelper.shared.hasCredential)
     )
     func createAndDeleteSessionWithCredential() async throws {
         let credential = CredentialHelper.shared.tmdbCredential

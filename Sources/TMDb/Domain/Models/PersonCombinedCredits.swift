@@ -30,7 +30,10 @@ public struct PersonCombinedCredits: Identifiable, Codable, Equatable, Hashable,
     public let crew: [ShowCrewCredit]
 
     ///
-    /// All shows the person is in.
+    /// All shows the person is in, each listed once.
+    ///
+    /// A movie and a TV series can have the same identifier, so `id` alone does
+    /// not identify a show in this list.
     ///
     public var allShows: [Show] {
         let castShows = cast.map { credit -> Show in
@@ -119,7 +122,9 @@ public struct PersonCombinedCredits: Identifiable, Codable, Equatable, Hashable,
             }
         }
 
-        return (castShows + crewShows).uniqued()
+        // TMDb numbers movies and TV series separately, so an ID alone does not
+        // identify a show (#556).
+        return (castShows + crewShows).uniqued { ShowKey(mediaType: $0.mediaType, id: $0.id) }
     }
 
     ///
@@ -175,6 +180,11 @@ public struct PersonCombinedCredits: Identifiable, Codable, Equatable, Hashable,
 }
 
 extension PersonCombinedCredits {
+
+    private struct ShowKey: Hashable {
+        let mediaType: ShowType
+        let id: Show.ID
+    }
 
     private enum CodingKeys: String, CodingKey {
         case id

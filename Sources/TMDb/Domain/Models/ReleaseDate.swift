@@ -99,21 +99,22 @@ extension ReleaseDate {
 
         // Decode release date using ISO8601 internet date time with fractional seconds
         // (e.g. "1999-10-15T00:00:00.000Z").
-        let dateString = try container.decode(String.self, forKey: .releaseDate)
-        guard
-            let date = try? Date(
-                dateString,
-                strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)
-            )
-        else {
-            throw DecodingError.dataCorruptedError(
-                forKey: .releaseDate,
-                in: container,
-                debugDescription: "Date string does not match ISO8601 format: \(dateString)"
-            )
-        }
+        self.releaseDate = try container.decodeDate(forKey: .releaseDate) { dateString in
+            guard
+                let date = try? Date(
+                    dateString,
+                    strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+                )
+            else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .releaseDate,
+                    in: container,
+                    debugDescription: "Date string does not match ISO8601 format: \(dateString)"
+                )
+            }
 
-        self.releaseDate = date
+            return date
+        }
         self.type = try container.decode(ReleaseType.self, forKey: .type)
     }
 
