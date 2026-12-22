@@ -74,6 +74,15 @@ public struct Intent: Sendable, Equatable, Hashable, CustomStringConvertible {
 }
 ```
 
+**One exception: `HTTPRequest.Method` is a `RawRepresentable` struct with a
+public `rawValue`** (#428, 21.0.0). It is in-process, payload-free and growable,
+so row 2 applies, but its raw string is the token a custom `HTTPClient` puts on
+the wire, not a debugging aid. An internal `Kind` would delete the API every
+conformer needs. The cost is internal exhaustiveness in one switch,
+`RetryHTTPClient`'s `isIdempotent`, whose `default` never retries and is pinned
+by a test. Don't reuse this shape for a vocabulary whose raw value nobody
+outside the package needs.
+
 The **reserved growth slot** is a terminal `case other(String)` carrying a stable
 identifier, plus a written commitment: new kinds ship as `.other` in a **minor**
 release and are promoted to cases of their own at the next major.

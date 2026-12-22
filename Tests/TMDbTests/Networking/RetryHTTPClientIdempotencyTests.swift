@@ -81,6 +81,25 @@ struct RetryHTTPClientIdempotencyTests {
         #expect(mockClient.performCount == 2)
     }
 
+    @Test("a method the library does not name is not retried")
+    func unnamedMethodWithRetryableResponseIsNotRetried() async throws {
+        // Whether it is safe to replay is unknown, so assume it is not.
+        let mockClient = SequencingHTTPMockClient()
+        mockClient.enqueue(.success(HTTPResponse(statusCode: 429)))
+
+        let retryClient = RetryHTTPClient(
+            httpClient: mockClient,
+            configuration: Self.fastConfig
+        )
+        let url = try #require(URL(string: "https://example.com"))
+        let request = HTTPRequest(url: url, method: HTTPRequest.Method(rawValue: "PATCH"))
+
+        let response = try await retryClient.perform(request: request)
+
+        #expect(response.statusCode == 429)
+        #expect(mockClient.performCount == 1)
+    }
+
     @Test("POST with a retryable response is not retried — it appends")
     func postWithRetryableResponseIsNotRetried() async throws {
         let mockClient = SequencingHTTPMockClient()
