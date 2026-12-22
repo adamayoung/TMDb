@@ -8,7 +8,7 @@
 import Foundation
 
 final class TVEpisodeAccountStatesRequest:
-DecodableAPIRequest<AccountStates> {
+DecodableAPIRequest<TVEpisodeAccountStates> {
 
     init(
         episodeNumber: Int,

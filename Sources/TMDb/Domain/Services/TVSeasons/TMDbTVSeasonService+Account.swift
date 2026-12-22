@@ -13,7 +13,7 @@ extension TMDbTVSeasonService {
         forSeason seasonNumber: Int,
         inTVSeries tvSeriesID: TVSeries.ID,
         session: Session
-    ) async throws(TMDbError) -> AccountStates {
+    ) async throws(TMDbError) -> TVSeasonAccountStates {
         let request = TVSeasonAccountStatesRequest(
             seasonNumber: seasonNumber,
             tvSeriesID: tvSeriesID,

@@ -45,6 +45,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Interpolating a method, or passing it to `String(describing:)`, now gives its
     raw value (`"GET"`) rather than the enum case name (`"get"`) (#428).
 
+- **Breaking:** `TVSeasonService.accountStates` now returns `TVSeasonAccountStates`,
+  and `TVEpisodeService.accountStates` returns `TVEpisodeAccountStates`. Both
+  methods returned `AccountStates` before and threw on every call, because TMDb
+  sends neither `favorite` nor `watchlist` for a season or an episode.
+
+  A season gives you the rating of each of its `episodes`, and an episode gives you
+  its own `rated`. For favourites and the watchlist, use
+  `TVSeriesService.accountStates`. In `TMDbTesting`, the `accountStatesResult` stubs
+  on `MockTVSeasonService` and `MockTVEpisodeService` change type to match, and both
+  new models have a `.sample` (#553).
+
 - On Apple platforms, a request made while offline now throws
   `TMDbError.network` straight away, as the *Handling Errors* article already
   said. The default `URLSession` used to wait for connectivity, so the call
@@ -109,6 +120,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     resolve, such as science fiction to *Sci-Fi & Fantasy* (#574).
   - A TV search that cannot be resolved now falls back to popular TV series
     instead of popular movies (#575).
+  - Punctuation around a word no longer changes the result, so "Tom Hanks
+    movies?" finds his films instead of a title (#568), and "Who’s in Dune" works
+    with a curly apostrophe (#565).
+  - A title keeps words such as "in" and "from", and a year at its end, so "cast
+    of Once Upon a Time in Hollywood" and "movies like Blade Runner 2049" look up
+    the full title. If "Dune 2021" matches no title, the year picks the release
+    (#564).
+  - "Bee Movie" and "The LEGO Movie" are title searches, not people (#563).
+  - "movies by Steven Spielberg" returns films he made, not films he appears in.
+    The plan's `crewRole` is now `Director` for these prompts (#566).
+  - "popular movies from the 90s" and "top rated movies from 2019" apply the date.
+    They now produce a `browse` plan instead of a `list` plan (#567).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.
