@@ -149,4 +149,22 @@ struct ChangesIntegrationTests {
         #expect(firstPage.results.isEmpty == false)
     }
 
+    /// The change lists go past the 500 pages other endpoints stop at (#558).
+    @Test("TMDb serves change list page 1,000 and rejects page 1,001")
+    func lastServedPage() async throws {
+        let lastPage = PagingPolicy.changesMaximumPage
+
+        let result = try await changesService.movieChanges(page: lastPage)
+
+        #expect(result.page == lastPage)
+        await #expect {
+            _ = try await changesService.movieChanges(page: lastPage + 1)
+        } throws: { error in
+            guard case .badRequest = error as? TMDbError else {
+                return false
+            }
+            return true
+        }
+    }
+
 }

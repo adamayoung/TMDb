@@ -27,6 +27,8 @@ struct SearchPlanIntentCorpusTests {
             c("Interstellar", .find), c("Titanic", .find), c("The Dark Knight", .find),
             c("Tom Hanks", .find), c("Brad Pitt", .find), c("Meryl Streep", .find),
             c("Cast Away", .find), c("Like Crazy", .find), c("Gladiator", .find),
+            c("Bee Movie", .find), c("The LEGO Movie", .find), c("The Truman Show", .find),
+            c("Mamma Mia!", .find), c("What's Up, Doc?", .find),
             // out-of-scope deterministically degrades to plain search (find) in v1
             c("a good book about space", .find), c("best pizza recipe", .find),
             c("weather tomorrow", .find),
@@ -38,7 +40,8 @@ struct SearchPlanIntentCorpusTests {
             c("Quentin Tarantino movies", .byPerson), c("movies featuring Denzel Washington", .byPerson),
             c("films with Leonardo DiCaprio", .byPerson), c("Keanu Reeves movies", .byPerson),
             c("movies by Steven Spielberg", .byPerson), c("Tom Hanks movies from the 90s", .byPerson),
-            c("directed by Greta Gerwig", .byPerson),
+            c("directed by Greta Gerwig", .byPerson), c("Tom Hanks movies?", .byPerson),
+            c("Tom Hanks movie", .byPerson),
 
             // castOf
             c("cast of Fight Club", .castOf), c("people in The Matrix", .castOf),
@@ -65,6 +68,10 @@ struct SearchPlanIntentCorpusTests {
             c("new releases", .list), c("upcoming movies", .list), c("what's airing today", .list),
             c("now playing in theaters", .list), c("most popular tv series", .list),
             c("trending people", .list), c("popular actors", .list),
+
+            // browse — a curated list narrowed by a date or runtime
+            c("popular movies from the 90s", .browse), c("top rated movies from 2019", .browse),
+            c("popular movies under 90 minutes", .browse),
 
             // abstain — browse / mood deferred to the fallback
             c("90s sci-fi", nil), c("horror films from the 80s", nil),

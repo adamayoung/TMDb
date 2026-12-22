@@ -302,9 +302,6 @@ extension V4List {
         try container.encodeIfPresent(description, forKey: .description)
         try container.encode(isPublic, forKey: .isPublic)
         try container.encode(createdBy, forKey: .createdBy)
-        // Encode the items, not their media: `V4ListItem` adds the `media_type`
-        // discriminator that `Show` does not write, and without it the items
-        // cannot be decoded back.
         try container.encode(items, forKey: .items)
         try container.encode(itemCount, forKey: .itemCount)
         try container.encode(averageRating, forKey: .averageRating)
@@ -331,12 +328,7 @@ extension V4List {
     }
 
     private static func commentKey(for show: Show) -> String {
-        let mediaType = switch show {
-        case .movie: ShowType.movie
-        case .tvSeries: ShowType.tvSeries
-        }
-
-        return "\(mediaType.rawValue):\(show.id)"
+        "\(show.mediaType.rawValue):\(show.id)"
     }
 
 }

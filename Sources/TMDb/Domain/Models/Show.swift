@@ -52,6 +52,19 @@ public enum Show: Identifiable, Codable, Equatable, Hashable, Sendable {
     }
 
     ///
+    /// Whether this is a movie or a TV series.
+    ///
+    var mediaType: ShowType {
+        switch self {
+        case .movie:
+            .movie
+
+        case .tvSeries:
+            .tvSeries
+        }
+    }
+
+    ///
     /// Movie.
     ///
     case movie(MovieListItem)
@@ -69,7 +82,7 @@ extension Show {
         case mediaType
     }
 
-    private enum MediaType: String, Decodable, Equatable {
+    private enum MediaType: String, Codable, Equatable {
         case movie
         case tvSeries = "tv"
     }
@@ -103,6 +116,10 @@ extension Show {
     ///
     /// Encodes this value into the given encoder.
     ///
+    /// The movie or TV series is written in the flat shape TMDb sends, with the
+    /// `media_type` that says which of the two it is, so the result can be
+    /// decoded as a `Show` again.
+    ///
     /// If the value fails to encode anything, `encoder` will encode an empty
     /// keyed container in its place.
     ///
@@ -115,14 +132,16 @@ extension Show {
     ///   the current context for this format.
     ///
     public func encode(to encoder: Encoder) throws {
-        var singleContainer = encoder.singleValueContainer()
+        var container = encoder.container(keyedBy: CodingKeys.self)
 
         switch self {
         case .movie(let movie):
-            try singleContainer.encode(movie)
+            try container.encode(MediaType.movie, forKey: .mediaType)
+            try movie.encode(to: encoder)
 
         case .tvSeries(let tvSeries):
-            try singleContainer.encode(tvSeries)
+            try container.encode(MediaType.tvSeries, forKey: .mediaType)
+            try tvSeries.encode(to: encoder)
         }
     }
 }

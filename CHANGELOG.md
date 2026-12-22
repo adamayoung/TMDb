@@ -73,6 +73,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Models holding a date can be read back after being saved with a plain
+  `JSONEncoder`, or a `PropertyListEncoder`. Decoding them used to throw,
+  because these encoders do not write a date as the string TMDb sends. This
+  affects movies, TV series, seasons, episodes, people, credits, list items,
+  release dates, reviews, videos and changes (#559).
+- `Show` now encodes its `media_type`, so a saved `Show`, or a `PersonListItem`
+  with known-for shows, can be decoded again (#560).
+- `PersonCombinedCredits.allShows` no longer drops a movie or TV series when the
+  two share an ID, such as Steven Spielberg's *The Color Purple* and *Columbo*
+  (#556).
+- Calling `next()` again after a page fails to load now retries that page in
+  `PagedAsyncSequence` and `PagedPagesAsyncSequence`, instead of skipping it
+  (#557).
+- Iterating every page of a long list, such as `discover.allMovies()`, now
+  finishes after the last page TMDb serves instead of throwing. That is page 500
+  for most lists, including sequences built with `init(pageFetcher:)`, and page
+  1,000 for the change lists (#558).
 - `MovieService.accountStates` and `TVSeriesService.accountStates` no longer throw
   for a title the user has not rated. TMDb sends `"rated": false` rather than
   `null`, and `AccountStates` now decodes it as a `nil` rating (#552).
@@ -97,6 +114,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     resolve, such as science fiction to *Sci-Fi & Fantasy* (#574).
   - A TV search that cannot be resolved now falls back to popular TV series
     instead of popular movies (#575).
+  - Punctuation around a word no longer changes the result, so "Tom Hanks
+    movies?" finds his films instead of a title (#568), and "Who’s in Dune" works
+    with a curly apostrophe (#565).
+  - A title keeps words such as "in" and "from", and a year at its end, so "cast
+    of Once Upon a Time in Hollywood" and "movies like Blade Runner 2049" look up
+    the full title. If "Dune 2021" matches no title, the year picks the release
+    (#564).
+  - "Bee Movie" and "The LEGO Movie" are title searches, not people (#563).
+  - "movies by Steven Spielberg" returns films he made, not films he appears in.
+    The plan's `crewRole` is now `Director` for these prompts (#566).
+  - "popular movies from the 90s" and "top rated movies from 2019" apply the date.
+    They now produce a `browse` plan instead of a `list` plan (#567).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.

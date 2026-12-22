@@ -15,8 +15,12 @@ extension KeyedDecodingContainer {
     /// Some TMDb endpoints represent an absent date as an empty string rather than
     /// omitting the key or using `null`. Decoding an empty string directly as a `Date`
     /// would fail, so this first peeks at the raw string and short-circuits to `nil`
-    /// when it is empty, before decoding the `Date` (applying the decoder's configured
-    /// date decoding strategy) for a non-empty value.
+    /// when it is empty. Any other value is decoded as a `Date`, applying the decoder's
+    /// configured date decoding strategy.
+    ///
+    /// The value need not be a string: a caller saving a model with a stock
+    /// `JSONEncoder` writes its dates as numbers, and must be able to read them back
+    /// (#559).
     ///
     /// - Parameter key: The key to decode the date for.
     ///
@@ -27,8 +31,7 @@ extension KeyedDecodingContainer {
     /// decode as a `Date`.
     ///
     func decodeNonEmptyDateIfPresent(forKey key: Key) throws -> Date? {
-        guard let stringValue = try decodeIfPresent(String.self, forKey: key), !stringValue.isEmpty
-        else {
+        if let stringValue = try? decodeIfPresent(String.self, forKey: key), stringValue.isEmpty {
             return nil
         }
 

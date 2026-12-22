@@ -1,0 +1,115 @@
+//
+//  NaturalLanguagePlannerIntegrationTests.swift
+//  TMDb
+//
+//  Copyright © 2026 Adam Young.
+//
+
+import Foundation
+import Testing
+@testable import TMDb
+@testable import TMDbIntelligence
+
+///
+/// Real prompts driven through the rule-based planner and the live TMDb API.
+///
+/// Name recognition is left out, so names are recovered from the prompt's
+/// structure and the suite runs on every platform, Linux included.
+///
+@Suite(
+    .integrationGate,
+    .serialized,
+    .tags(.naturalLanguageSearch),
+    .enabled(if: CredentialHelper.shared.hasAPIKey)
+)
+struct NaturalLanguagePlannerIntegrationTests {
+
+    private struct NoNames: PersonNameExtracting {
+        func people(in _: String) -> [String] {
+            []
+        }
+    }
+
+    private struct AlwaysEnglish: PromptLanguageDetecting {
+        func isConfidentlyNonEnglish(_: String) -> Bool {
+            false
+        }
+    }
+
+    private let planner = NaturalLanguageSearchPlanGenerator(
+        classifier: RuleBasedIntentClassifier(),
+        personExtractor: NoNames(),
+        languageDetector: AlwaysEnglish()
+    )
+
+    private let executor: SearchPlanExecutor
+
+    init() {
+        let client = CredentialHelper.shared.makeClient()
+        self.executor = SearchPlanExecutor(dataSource: LiveNaturalLanguageSearchDataSource(
+            discover: client.discover,
+            search: client.search,
+            genres: client.genres,
+            movies: client.movies,
+            tvSeries: client.tvSeries,
+            people: client.people,
+            trending: client.trending
+        ))
+    }
+
+    private func search(_ prompt: String) async throws -> NaturalLanguageSearchResult {
+        let plan = try #require(planner.confidentPlan(for: prompt))
+        return try await executor.execute(plan)
+    }
+
+    @Test("a title question finds the right people", arguments: [
+        ("cast of Once Upon a Time in Hollywood", "Leonardo DiCaprio"),
+        ("cast of The Man from U.N.C.L.E.", "Robert Vaughn"),
+        ("Who’s in The Matrix?", "Keanu Reeves"),
+        ("cast of Mamma Mia!", "Meryl Streep"),
+        ("cast of The Truman Show", "Jim Carrey"),
+        ("who directed Blade Runner 2049", "Denis Villeneuve"),
+        ("who directed Dune 2021", "Denis Villeneuve"),
+        ("who directed Dune 1984", "David Lynch")
+    ])
+    func titleQuestion(_ prompt: String, person: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(result.people.contains { $0.name == person })
+    }
+
+    @Test("a title ending in a year has recommendations")
+    func similarToTitleWithYear() async throws {
+        let result = try await search("movies like Blade Runner 2049")
+
+        #expect(!result.movies.isEmpty)
+    }
+
+    @Test("a title ending in Movie finds that movie")
+    func movieTitle() async throws {
+        let result = try await search("Bee Movie")
+
+        #expect(result.movies.contains { $0.title == "Bee Movie" })
+    }
+
+    @Test("movies by a director include films they are not in")
+    func moviesByDirector() async throws {
+        let result = try await search("movies by Steven Spielberg")
+
+        #expect(result.movies.contains { $0.title == "Schindler's List" })
+    }
+
+    @Test("a popular list with a decade stays within it")
+    func popularFromDecade() async throws {
+        let result = try await search("popular movies from the 90s")
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        #expect(!result.movies.isEmpty)
+        for movie in result.movies {
+            let releaseDate = try #require(movie.releaseDate)
+            #expect((1990 ... 1999).contains(calendar.component(.year, from: releaseDate)))
+        }
+    }
+
+}
