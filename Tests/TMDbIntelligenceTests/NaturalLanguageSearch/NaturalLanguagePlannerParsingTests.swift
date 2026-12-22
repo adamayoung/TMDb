@@ -139,7 +139,9 @@ struct NaturalLanguagePlannerParsingTests {
     // MARK: - Titles ending in "Movie"
 
     @Test("a title ending in Movie is a title search", arguments: [
-        "Bee Movie", "The LEGO Movie", "A Minecraft Movie", "The Angry Birds Movie", "Bee Movie?"
+        "Bee Movie", "The LEGO Movie", "A Minecraft Movie", "The Angry Birds Movie", "Bee Movie?",
+        // The capital decides, so this reads as a title too; "Zendaya movie" does not.
+        "Zendaya Movie"
     ])
     func movieTitleIsFind(_ prompt: String) {
         #expect(plan(prompt)?.intent == .find)

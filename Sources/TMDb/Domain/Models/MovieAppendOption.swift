@@ -32,6 +32,9 @@ public struct MovieAppendOption: OptionSet, Hashable, Sendable {
     public static let credits = MovieAppendOption(rawValue: 1 << 0)
 
     /// Append image collection.
+    ///
+    /// When the request has a language, this returns the images in that language
+    /// and those without a language.
     public static let images = MovieAppendOption(rawValue: 1 << 1)
 
     /// Append video collection.

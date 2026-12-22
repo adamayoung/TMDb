@@ -31,6 +31,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MockTVEpisodeService` in `TMDbTesting` record and stub the new methods. See
   the *Managing User Accounts* article.
 
+### Changed
+
+- **Breaking:** `HTTPRequest.Method` is now a struct with static members
+  (`.get`, `.post`, `.put`, `.delete`) instead of an enum, so new methods can
+  ship in a minor release without breaking a `switch`. This only affects you if
+  you supply your own `HTTPClient`:
+  - An exhaustive `switch` over a method needs a `default`. Better, translate it
+    with `request.method.rawValue`, which is the supported pattern.
+  - `HTTPRequest.Method(rawValue:)` no longer returns an optional. It accepts any
+    token, so you can construct a method the library does not name, such as
+    `PATCH`.
+  - Interpolating a method, or passing it to `String(describing:)`, now gives its
+    raw value (`"GET"`) rather than the enum case name (`"get"`) (#428).
+
 ### Deprecated
 
 - `KeywordService.movies(forKeyword:page:language:)`, `movies(forKeyword:)`,
@@ -42,8 +56,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Natural-language search (`TMDbIntelligence`) reads more prompts correctly:
-
+- Appending `.images` to movie, TV series, TV season or TV episode details now
+  also returns images that have no language, which includes most backdrops.
+  Previously, setting a language dropped them. Regions are ignored when choosing
+  images, so `pt-BR` returns Portuguese images, as the `images(for…)` methods
+  already do (#555).
+- Natural-language search in `TMDbIntelligence`:
+  - Asking the on-device model for a film's composer, screenwriter or
+    cinematographer now finds them. The model's names for those roles did not
+    match TMDb's job titles, so the search returned nobody (#569).
+  - Genre and mood searches keep their genres for TV and for clients set to a
+    language other than English. Movie genres that TMDb combines for TV now
+    resolve, such as science fiction to *Sci-Fi & Fantasy* (#574).
+  - A TV search that cannot be resolved now falls back to popular TV series
+    instead of popular movies (#575).
   - Punctuation around a word no longer changes the result, so "Tom Hanks
     movies?" finds his films instead of a title (#568), and "Who’s in Dune" works
     with a curly apostrophe (#565).

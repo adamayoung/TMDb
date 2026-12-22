@@ -35,6 +35,9 @@ public struct TVEpisodeAppendOption: OptionSet, Hashable, Sendable {
     public static let credits = TVEpisodeAppendOption(rawValue: 1 << 0)
 
     /// Append image collection.
+    ///
+    /// When the request has a language, this returns the images in that language
+    /// and those without a language.
     public static let images = TVEpisodeAppendOption(rawValue: 1 << 1)
 
     /// Append video collection.
