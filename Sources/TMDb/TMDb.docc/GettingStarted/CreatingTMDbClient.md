@@ -70,6 +70,11 @@ class MyHTTPClient: HTTPClient {
 }
 ```
 
+Translate the request's method with its raw value, for example
+`urlRequest.httpMethod = request.method.rawValue`. New methods may be added to
+``HTTPRequest/Method`` in a minor release, so don't `switch` over it
+exhaustively.
+
 Then create `TMDbClient` using the adapter.
 
 ```swift
