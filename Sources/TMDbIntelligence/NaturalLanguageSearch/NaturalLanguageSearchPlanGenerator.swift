@@ -42,10 +42,11 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             return nil
         }
 
-        let normalized = SearchPlanLexicon.normalize(prompt)
-        guard let intent = classifier.classify(normalized) else {
+        // The classifier gets the prompt as typed, because it reads capitals.
+        guard let intent = classifier.classify(prompt) else {
             return nil
         }
+        let normalized = SearchPlanLexicon.normalize(prompt)
 
         switch intent.kind {
         case .find:
@@ -55,7 +56,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             return listPlan(normalized: normalized)
 
         case .castOf:
-            return titlePlan(.castOf, prompt: prompt, normalized: normalized, leads: SearchPlanLexicon.castLeads)
+            return titlePlan(.castOf, prompt: prompt, leads: SearchPlanLexicon.castLeads)
 
         case .crewRole:
             return crewRolePlan(prompt: prompt, normalized: normalized)
@@ -64,7 +65,6 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             return titlePlan(
                 .similar,
                 prompt: prompt,
-                normalized: normalized,
                 leads: SearchPlanLexicon.similarLeads,
                 withDate: true
             )
@@ -72,7 +72,10 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         case .byPerson:
             return byPersonPlan(prompt: prompt, normalized: normalized)
 
-        case .browse, .mood:
+        case .browse:
+            return filteredListPlan(normalized: normalized)
+
+        case .mood:
             return nil
         }
     }
@@ -96,6 +99,27 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         )
     }
 
+    /// A curated list narrowed by a date or runtime, answered by a discover query.
+    /// Discover sorts by popularity, and "top rated" becomes a minimum rating.
+    ///
+    /// Abstains when the filter is one the parsers cannot express ("last year"),
+    /// or when the prompt asks for people, whom discover cannot filter by date.
+    private func filteredListPlan(normalized: String) -> SearchPlan? {
+        let mediaType = SearchPlanLexicon.mediaType(in: normalized)
+        let date = RelativeDateParser.parse(normalized)
+        let runtime = RuntimeRatingParser.runtimeMaxMinutes(normalized)
+        guard mediaType != .person, date != nil || runtime != nil else {
+            return nil
+        }
+        return SearchPlan(
+            intent: .browse,
+            mediaType: mediaType,
+            date: date,
+            runtimeMaxMinutes: runtime,
+            minRating: RuntimeRatingParser.minRating(normalized)
+        )
+    }
+
     private func crewRolePlan(prompt: String, normalized: String) -> SearchPlan? {
         guard let role = SearchPlanLexicon.crewRoleJob(in: normalized) else {
             return nil
@@ -103,7 +127,6 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         return titlePlan(
             .crewRole,
             prompt: prompt,
-            normalized: normalized,
             leads: [role.lead],
             crewRole: role.job
         )
@@ -142,7 +165,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     /// ("Scarlett Johansson films").
     private func structuralPeople(prompt: String, normalized: String) -> [String] {
         if SearchPlanLexicon.byPersonPrefixes.contains(where: { normalized.hasPrefix($0) }) {
-            let name = TitleExtractor.title(from: prompt, strippingLeads: SearchPlanLexicon.byPersonPrefixes)
+            let name = TitleExtractor.personName(from: prompt, strippingLeads: SearchPlanLexicon.byPersonPrefixes)
             return name.isEmpty ? [] : [name]
         }
         let core = SearchPlanLexicon.trimmingTrailingSlots(normalized)
@@ -153,8 +176,14 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             let name = String(prompt[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
             // In the bare suffix form ("Scarlett Johansson films") there is no lead
             // vouching for a person, so require a proper-noun initial to avoid
-            // inventing a person from a common noun ("superhero movies").
-            guard let first = name.first, first.isUppercase else {
+            // inventing a person from a common noun ("superhero movies"), and
+            // refuse an article, which names do not contain ("The Hobbit movies").
+            guard let first = name.first, first.isUppercase,
+                  !SearchPlanLexicon.contains(
+                      SearchPlanLexicon.normalize(name),
+                      anyOf: Array(SearchPlanLexicon.articles)
+                  )
+            else {
                 return []
             }
             return [name]
@@ -165,24 +194,26 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     private func titlePlan(
         _ intent: SearchPlan.Intent,
         prompt: String,
-        normalized: String,
         leads: [String],
         crewRole: String? = nil,
         withDate: Bool = false
     ) -> SearchPlan? {
-        let title = TitleExtractor.title(from: prompt, strippingLeads: leads)
-        guard !title.isEmpty else {
+        let extraction = TitleExtractor.extract(from: prompt, strippingLeads: leads)
+        guard !extraction.title.isEmpty else {
             return nil
         }
+        // The other slots are read from the words around the title, never from the
+        // title itself ("Blade Runner 2049", "The Truman Show").
+        let context = SearchPlanLexicon.normalize(extraction.context)
         // Only `date` is wired here: it is the single slot the `similar`
         // (recommendations) path applies. Genre/runtime/rating are not consumed
         // by that path, so they are intentionally omitted rather than set dead.
         return SearchPlan(
             intent: intent,
-            mediaType: titleMediaType(normalized),
-            title: title,
+            mediaType: titleMediaType(context),
+            title: extraction.title,
             crewRole: crewRole,
-            date: withDate ? RelativeDateParser.parse(normalized) : nil
+            date: withDate ? RelativeDateParser.parse(context) : nil
         )
     }
 

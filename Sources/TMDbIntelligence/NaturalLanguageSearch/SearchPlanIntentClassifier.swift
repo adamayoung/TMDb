@@ -29,7 +29,8 @@ protocol IntentClassifying: Sendable {
 
 ///
 /// A deterministic, rule-based ``IntentClassifying`` for the v1 intent set:
-/// `find`, `byPerson`, `castOf`, `crewRole`, `similar`, `list`.
+/// `find`, `byPerson`, `castOf`, `crewRole`, `similar`, `list`, and `browse` for a
+/// list narrowed by a date or runtime.
 ///
 /// It detects each high-precision intent "family" from lexical cues. Exactly one
 /// family → that intent; more than one (mixed intent) → abstain; none → `find`
@@ -46,14 +47,18 @@ struct RuleBasedIntentClassifier: IntentClassifying {
 
         var families: [SearchPlan.Intent] = []
         // A list cue alongside a genre ("highly rated documentaries") is a browse
-        // query, not a curated list — defer it. Pure list cues fire `.list`.
+        // query, not a curated list — defer it. Pure list cues fire `.list`, and
+        // one narrowed by a date or runtime ("popular movies from the 90s") fires
+        // `.browse`, because the curated lists cannot be filtered.
         if SearchPlanLexicon.listKind(in: text) != nil, !SearchPlanLexicon.hasGenre(text) {
-            families.append(.list)
+            families.append(SearchPlanLexicon.isFilteredList(text) ? .browse : .list)
         }
         if SearchPlanLexicon.isSimilar(text) { families.append(.similar) }
         if SearchPlanLexicon.isCastOf(text) { families.append(.castOf) }
         if SearchPlanLexicon.crewRoleJob(in: text) != nil { families.append(.crewRole) }
-        if SearchPlanLexicon.isByPerson(text) { families.append(.byPerson) }
+        if SearchPlanLexicon.isByPerson(text), !SearchPlanLexicon.isMovieTitle(prompt) {
+            families.append(.byPerson)
+        }
 
         if families.count == 1 {
             return families[0]

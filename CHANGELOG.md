@@ -40,6 +40,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `DiscoverMovieFilter(keywords: [keywordID])` instead. They are queued for
   removal in the next major version.
 
+### Fixed
+
+- Natural-language search (`TMDbIntelligence`) reads more prompts correctly:
+
+  - Punctuation around a word no longer changes the result, so "Tom Hanks
+    movies?" finds his films instead of a title (#568), and "Who’s in Dune" works
+    with a curly apostrophe (#565).
+  - A title keeps words such as "in" and "from", and a year at its end, so "cast
+    of Once Upon a Time in Hollywood" and "movies like Blade Runner 2049" look up
+    the full title. If "Dune 2021" matches no title, the year picks the release
+    (#564).
+  - "Bee Movie" and "The LEGO Movie" are title searches, not people (#563).
+  - "movies by Steven Spielberg" returns films he made, not films he appears in.
+    The plan's `crewRole` is now `Director` for these prompts (#566).
+  - "popular movies from the 90s" and "top rated movies from 2019" apply the date.
+    They now produce a `browse` plan instead of a `list` plan (#567).
+
 ## [20.0.0] - 2026-12-03
 
 ### Added

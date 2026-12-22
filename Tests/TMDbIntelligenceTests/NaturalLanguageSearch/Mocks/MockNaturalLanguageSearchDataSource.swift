@@ -44,10 +44,13 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
         var curatedMoviesError: (any Error)?
         var searchAllError: (any Error)?
         var discoverMoviesHandler: (@Sendable (DiscoverMovieFilter) -> [MovieListItem])?
+        var searchMoviesHandler: (@Sendable (String) -> [MovieListItem])?
         var lastMovieFilter: DiscoverMovieFilter?
         var lastTVFilter: DiscoverTVSeriesFilter?
         var lastCuratedMovieKind: SearchPlan.ListKind?
         var lastCuratedTVKind: SearchPlan.ListKind?
+        var searchMoviesQueries: [String] = []
+        var movieCreditsIDs: [Movie.ID] = []
         var searchPeopleQueries: [String] = []
         var searchCompaniesQueries: [String] = []
         var searchAllQueries: [String] = []
@@ -177,6 +180,11 @@ extension MockNaturalLanguageSearchDataSource {
         set { withLock { $0.discoverMoviesHandler = newValue } }
     }
 
+    var searchMoviesHandler: (@Sendable (String) -> [MovieListItem])? {
+        get { withLock { $0.searchMoviesHandler } }
+        set { withLock { $0.searchMoviesHandler = newValue } }
+    }
+
 }
 
 // MARK: - Captured inputs
@@ -197,6 +205,14 @@ extension MockNaturalLanguageSearchDataSource {
 
     var lastCuratedTVKind: SearchPlan.ListKind? {
         withLock { $0.lastCuratedTVKind }
+    }
+
+    var searchMoviesQueries: [String] {
+        withLock { $0.searchMoviesQueries }
+    }
+
+    var movieCreditsIDs: [Movie.ID] {
+        withLock { $0.movieCreditsIDs }
     }
 
     var searchPeopleQueries: [String] {
@@ -254,7 +270,12 @@ extension MockNaturalLanguageSearchDataSource {
     }
 
     func searchMovies(query: String) async throws -> [MovieListItem] {
-        searchMoviesResult
+        let (handler, result) = withLock { storage in
+            storage.searchMoviesQueries.append(query)
+            return (storage.searchMoviesHandler, storage.searchMoviesResult)
+        }
+
+        return handler?(query) ?? result
     }
 
     func searchTVSeries(query: String) async throws -> [TVSeriesListItem] {
@@ -305,7 +326,10 @@ extension MockNaturalLanguageSearchDataSource {
     }
 
     func movieCredits(forMovie id: Movie.ID) async throws -> ShowCredits {
-        movieCreditsResult
+        withLock { storage in
+            storage.movieCreditsIDs.append(id)
+            return storage.movieCreditsResult
+        }
     }
 
     func tvSeriesCredits(forTVSeries id: TVSeries.ID) async throws -> ShowCredits {
