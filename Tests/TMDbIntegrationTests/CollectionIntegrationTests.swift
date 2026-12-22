@@ -89,6 +89,10 @@ struct CollectionIntegrationTests {
 
         #expect(!translations.isEmpty)
         #expect(translations.contains(where: { $0.languageCode == "en" }))
+        // Several languages come back once per region, so this fails if the ID
+        // stops telling the regions apart (#562).
+        #expect(Set(translations.map(\.languageCode)).count < translations.count)
+        #expect(Set(translations.map(\.id)).count == translations.count)
     }
 
 }
