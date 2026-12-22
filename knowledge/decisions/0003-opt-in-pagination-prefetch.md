@@ -26,7 +26,7 @@ is non-`Sendable` and consumed by a single serial `next()` (the standard
 `Task` handle; there is nothing to synchronise. Consumer cancellation is forwarded
 into the unstructured prefetch `Task` via
 `withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }`.
-A shared `PrefetchPolicy.shouldPrefetchNext(currentPage:totalPages:)` keeps the
+A shared `PagingPolicy.hasNextPage(after:totalPages:maximumPage:)` keeps the
 termination rule in one place. The default (un-prefetched) sequence is unchanged.
 
 ## Consequences
@@ -59,4 +59,4 @@ termination rule in one place. The default (un-prefetched) sequence is unchanged
   latency, which not every caller wants; opt-in keeps the lazy default intact.
 - **Refactor the two iterators onto a shared core** — rejected: they back 94
   shipped methods; duplicating a ~15-line hook is lower-risk than restructuring
-  load-bearing primitives. Only the `PrefetchPolicy` predicate is shared.
+  load-bearing primitives. Only the `PagingPolicy` predicate is shared.

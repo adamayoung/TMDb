@@ -136,21 +136,22 @@ extension VideoMetadata {
 
         // Decode published date using ISO8601 internet date time with fractional seconds
         // (e.g. "2024-10-15T18:59:47.000Z").
-        let publishedAtString = try container.decode(String.self, forKey: .publishedAt)
-        guard
-            let publishedAtDate = try? Date(
-                publishedAtString,
-                strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)
-            )
-        else {
-            throw DecodingError.dataCorruptedError(
-                forKey: .publishedAt,
-                in: container,
-                debugDescription:
-                "Date string does not match ISO8601 format: \(publishedAtString)"
-            )
+        self.publishedAt = try container.decodeDate(forKey: .publishedAt) { dateString in
+            guard
+                let date = try? Date(
+                    dateString,
+                    strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)
+                )
+            else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .publishedAt,
+                    in: container,
+                    debugDescription: "Date string does not match ISO8601 format: \(dateString)"
+                )
+            }
+
+            return date
         }
-        self.publishedAt = publishedAtDate
     }
 
 }
