@@ -1911,7 +1911,12 @@ produces a diagnostic at the conversion site:
   into a **dictionary key** for its accuracy report, so the conversion would
   have silently destroyed that report's keys and its `%-12@` column alignment.
 
-**Declare both explicitly on the struct, and treat them as compatibility
+A **raw-valued** enum (`enum X: String`) loses a third: **`RawRepresentable`**.
+A struct with a matching `rawValue` and `init(rawValue:)` looks the same and
+does not conform, so generic consumer code stops compiling. Review caught this
+when `HTTPRequest.Method` was converted (#428).
+
+**Declare each explicitly on the struct, and treat them as compatibility
 requirements rather than polish.** Pin each with a test — a `Set`/dictionary
 round-trip, and a table asserting every member's `description` — because nothing
 else will notice if they regress. Note this is a *conversion* hazard, not a

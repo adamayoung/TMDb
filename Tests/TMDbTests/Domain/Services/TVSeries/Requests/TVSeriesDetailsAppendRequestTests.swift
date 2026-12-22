@@ -60,6 +60,43 @@ struct TVSeriesDetailsAppendRequestTests {
         #expect(request.queryItems["language"] == "en")
     }
 
+    @Test(
+        "appending images also requests images without a language",
+        arguments: [("en", "en,null"), ("pt-BR", "pt,null")]
+    )
+    func queryItemsWithImagesAndLanguage(language: String, expected: String) {
+        let request = TVSeriesDetailsAppendRequest(
+            id: 1399,
+            appendToResponse: [.credits, .images],
+            language: language
+        )
+
+        #expect(request.queryItems["language"] == language)
+        #expect(request.queryItems["include_image_language"] == expected)
+    }
+
+    @Test("include_image_language is omitted when images are not appended")
+    func queryItemsWithLanguageWithoutImages() {
+        let request = TVSeriesDetailsAppendRequest(
+            id: 1399,
+            appendToResponse: .credits,
+            language: "en"
+        )
+
+        #expect(request.queryItems["include_image_language"] == nil)
+    }
+
+    @Test("include_image_language is omitted without a usable language", arguments: [nil, ""])
+    func queryItemsWithImagesWithoutLanguage(language: String?) {
+        let request = TVSeriesDetailsAppendRequest(
+            id: 1399,
+            appendToResponse: .images,
+            language: language
+        )
+
+        #expect(request.queryItems["include_image_language"] == nil)
+    }
+
     @Test("method is GET")
     func methodIsGet() {
         let request = TVSeriesDetailsAppendRequest(

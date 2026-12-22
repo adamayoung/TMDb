@@ -206,6 +206,11 @@ private extension HTTPRequest.Method {
 
         case .post:
             false
+
+        default:
+            // Unknown methods are treated as non-idempotent: retrying one
+            // could duplicate a side effect.
+            false
         }
     }
 
