@@ -150,7 +150,8 @@ struct ChangesIntegrationTests {
     }
 
     /// The change lists go past the 500 pages other endpoints stop at (#558).
-    @Test("TMDb serves change list page 1,000 and rejects page 1,001")
+    /// A page past `total_pages` but within the limit is served empty.
+    @Test("TMDb serves change list page 20,000 and rejects page 20,001")
     func lastServedPage() async throws {
         let lastPage = PagingPolicy.changesMaximumPage
 
