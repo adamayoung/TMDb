@@ -277,13 +277,16 @@ jobs:
           brew untap aws/tap azure/bicep 2>/dev/null || true
           brew install xcsift
 
+      # `--enable-code-coverage` belongs on the build: coverage instrumentation is
+      # a compile-time setting, so passing it only to `swift test` made that step
+      # recompile every module. `--skip-build` below keeps it to one compile.
       - name: Build
         if: needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch'
-        run: set -o pipefail && swift build --build-tests -Xswiftc -warnings-as-errors 2>&1 | xcsift -f github-actions --Werror
+        run: set -o pipefail && swift build --build-tests --enable-code-coverage -Xswiftc -warnings-as-errors 2>&1 | xcsift -f github-actions --Werror
 
       - name: Test
         if: needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch'
-        run: set -o pipefail && swift test --filter "TMDbTests|TMDbTestingTests|TMDbIntelligenceTests|TMDbIntelligenceTestingTests" --enable-code-coverage --xunit-output junit.xml 2>&1 | xcsift -f github-actions
+        run: set -o pipefail && swift test --skip-build --filter "TMDbTests|TMDbTestingTests|TMDbIntelligenceTests|TMDbIntelligenceTestingTests" --enable-code-coverage --xunit-output junit.xml 2>&1 | xcsift -f github-actions
 
       - name: Prepare Code Coverage
         if: needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch'

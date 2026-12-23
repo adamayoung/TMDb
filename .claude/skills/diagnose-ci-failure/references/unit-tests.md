@@ -3,7 +3,7 @@
 The **Build and Test** job runs the unit suite:
 
 ```bash
-swift test --filter "TMDbTests|TMDbTestingTests|TMDbIntelligenceTests|TMDbIntelligenceTestingTests" \
+swift test --skip-build --filter "TMDbTests|TMDbTestingTests|TMDbIntelligenceTests|TMDbIntelligenceTestingTests" \
   --enable-code-coverage --xunit-output junit.xml
 ```
 

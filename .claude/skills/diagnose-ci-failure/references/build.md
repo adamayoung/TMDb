@@ -4,8 +4,8 @@ The **Build and Test** job (macOS) has two build steps, both with
 **warnings-as-errors**:
 
 ```bash
-swift build --build-tests -Xswiftc -warnings-as-errors   # build + test targets
-swift build -c release      -Xswiftc -warnings-as-errors   # release build
+swift build --build-tests --enable-code-coverage -Xswiftc -warnings-as-errors   # build + test targets
+swift build -c release -Xswiftc -warnings-as-errors                               # release build
 ```
 
 Output is piped through `xcsift -f github-actions --Werror`, so diagnostics
