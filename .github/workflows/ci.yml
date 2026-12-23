@@ -83,9 +83,9 @@ jobs:
               # codeql.yml or documentation.yml runs the workflow cache-key suite
               # below — they sit in no other filter key. No new output is needed:
               # Checkout and `Run-list builder check` are already gated on
-              # `swift || markdown`, and `swift` stays false so Lint still lands
-              # on ubuntu-latest. Side effect, accepted: `markdown` also gates the
-              # `lint-markdown` job, so a workflow-only PR now spins that up too —
+              # `swift || markdown`, and `swift` stays false so the macOS jobs
+              # still land on ubuntu-latest. Side effect, accepted: `markdown` also
+              # gates the `lint-markdown` job, so a workflow-only PR now spins that up too —
               # one container linting an unchanged set of files. (This covers
               # pull requests, which is where the
               # gate matters — `on.pull_request` carries no `paths:` filter, so
@@ -100,19 +100,14 @@ jobs:
     name: Lint
     needs: changes
     if: always()
-    runs-on: >-
-      ${{
-        (needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch')
-        && 'xcode-27' || 'ubuntu-latest'
-      }}
+    # Pinned, not `ubuntu-latest`: the SwiftLint binary below links
+    # `libxml2.so.2`, which Ubuntu 26.04 no longer ships, and loads SourceKit
+    # from the Swift toolchain preinstalled on this image.
+    runs-on: ubuntu-24.04
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
       SWIFTLINT_VERSION: 0.63.2
       SWIFTFORMAT_VERSION: 0.61.1
     steps:
-      # runner-safe: a bare `echo` — it needs no toolchain at all, and its
-      # condition is the negation of the others, so it runs precisely when
-      # nothing else in this job does.
       - name: No changes detected
         if: >-
           needs.changes.outputs.swift != 'true' && needs.changes.outputs.markdown != 'true'
@@ -120,13 +115,11 @@ jobs:
           && github.event_name != 'workflow_dispatch'
         run: echo "No Swift, Markdown or version-check changes detected, skipping lint"
 
-      # runner-safe: gated more widely than `runs-on` selects on, deliberately.
       # Checkout must be gated on the UNION of every step's condition in this job:
       # a step gated on a key Checkout is not gated on runs with no repository on
       # disk (PR #476). So `markdown` is here for the run-list builder check, and
       # `versioncheck` for the README version check. Every swiftlint/swiftformat
-      # step stays gated on `swift`, and the runner falls to ubuntu-latest when
-      # `swift` is false, where python3 and git both ship.
+      # step stays gated on `swift`.
       - name: Checkout
         if: >-
           needs.changes.outputs.swift == 'true' || needs.changes.outputs.markdown == 'true'
@@ -134,19 +127,23 @@ jobs:
           || github.event_name == 'workflow_dispatch'
         uses: actions/checkout@v7
 
+      # Install `swiftlint`, not the `swiftlint-static` that ships beside it. The
+      # static build has no SourceKit, so it skips `statement_position` with a
+      # warning and still exits 0. The dynamic one crashes if it cannot load
+      # SourceKit, so a rule can never be dropped quietly.
       - name: Install SwiftLint and SwiftFormat
         if: needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
           mkdir -p "${RUNNER_TEMP}/lint-bin"
 
-          curl -fsSL "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/portable_swiftlint.zip" -o "${RUNNER_TEMP}/swiftlint.zip"
+          curl -fsSL "https://github.com/realm/SwiftLint/releases/download/${SWIFTLINT_VERSION}/swiftlint_linux_amd64.zip" -o "${RUNNER_TEMP}/swiftlint.zip"
           unzip -oq "${RUNNER_TEMP}/swiftlint.zip" -d "${RUNNER_TEMP}/swiftlint"
           install "$(find "${RUNNER_TEMP}/swiftlint" -name swiftlint -type f | head -1)" "${RUNNER_TEMP}/lint-bin/swiftlint"
 
-          curl -fsSL "https://github.com/nicklockwood/SwiftFormat/releases/download/${SWIFTFORMAT_VERSION}/swiftformat.zip" -o "${RUNNER_TEMP}/swiftformat.zip"
+          curl -fsSL "https://github.com/nicklockwood/SwiftFormat/releases/download/${SWIFTFORMAT_VERSION}/swiftformat_linux.zip" -o "${RUNNER_TEMP}/swiftformat.zip"
           unzip -oq "${RUNNER_TEMP}/swiftformat.zip" -d "${RUNNER_TEMP}/swiftformat"
-          install "$(find "${RUNNER_TEMP}/swiftformat" -name swiftformat -type f | head -1)" "${RUNNER_TEMP}/lint-bin/swiftformat"
+          install "$(find "${RUNNER_TEMP}/swiftformat" -name swiftformat_linux -type f | head -1)" "${RUNNER_TEMP}/lint-bin/swiftformat"
 
           echo "${RUNNER_TEMP}/lint-bin" >> "${GITHUB_PATH}"
           "${RUNNER_TEMP}/lint-bin/swiftlint" version
@@ -180,19 +177,16 @@ jobs:
         if: needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch'
         run: python3 Scripts/check-service-conformance.py
 
-      # runner-safe: may run on ubuntu-latest when only `versioncheck` fired.
-      # `check-readme-version.py` is stdlib-only Python 3 over README.md and
-      # CHANGELOG.md — it needs no Xcode, so a version-only change has no reason
-      # to select the macOS runner. Checkout above is widened to match.
+      # Also runs when only `versioncheck` fired: `check-readme-version.py` reads
+      # README.md and CHANGELOG.md. Checkout above is widened to match.
       - name: README version check
         if: >-
           needs.changes.outputs.swift == 'true' || needs.changes.outputs.versioncheck == 'true'
           || github.event_name == 'workflow_dispatch'
         run: python3 Scripts/check-readme-version.py
 
-      # runner-safe: may run on ubuntu-latest when only `markdown` fired. Every
-      # suite under Scripts/tests is stdlib-only Python 3 plus git, so no Xcode
-      # is needed; Checkout above is widened to match.
+      # Also runs when only `markdown` fired. Every suite under Scripts/tests is
+      # stdlib-only Python 3 plus git. Checkout above is widened to match.
       #
       # Mirrors `make lint-run-list`, which runs EVERY suite under Scripts/tests
       # via the wrapper's collection floor — the run-list builder's cases plus the

@@ -9,8 +9,8 @@
 
 Style is enforced via `swiftlint` and `swiftformat`, both on `PATH`.
 **Versions are pinned** — swiftlint `0.63.2` / swiftformat `0.61.1` — and CI
-downloads these exact binaries, so keep local versions matched. A
-`superfluous_disable_command` error on *unchanged* files is almost always a
+downloads the Linux builds of these exact versions, so keep local versions
+matched. A `superfluous_disable_command` error on *unchanged* files is almost always a
 version-drift artifact (a rule's behaviour changed between versions), not a
 real violation — check `swiftlint version` against the pin before editing the
 flagged code.
