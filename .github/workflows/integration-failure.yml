@@ -5,7 +5,7 @@ name: Integration Failure Alert
 # backend/shape change or a stale test assumption) — fixes it on a branch off
 # main, verifies the targeted suite, and opens a PR **for review** (it never
 # merges). Either way we open/refresh a tracking issue that pings Adam and links
-# the fix PR. Does nothing on PR / push runs.
+# the fix PR. Does nothing on PR or manual runs.
 on:
   workflow_run:
     workflows: ["Integration"]

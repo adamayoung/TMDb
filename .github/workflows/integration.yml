@@ -4,12 +4,7 @@ on:
   pull_request:
     branches:
       - main
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/integration.yml"
-      - "**/*.swift"
+  # No `push` trigger, deliberately — see the note in ci.yml.
   schedule:
     # Every Sunday at 12am
     - cron: '0 0 * * 0'

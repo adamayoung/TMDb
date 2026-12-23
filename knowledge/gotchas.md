@@ -120,11 +120,29 @@ fail there opaquely. `Scripts/tests/test_workflow_gates.py` enforces both halves
 `test_runner_selection_covers_every_step_condition` requires any step gated more
 widely than the runner selection to carry a `# runner-safe:` comment saying why.
 
-**`on.pull_request` carries no `paths:` filter — only `on.push` does.** So every
-PR triggers the workflow regardless, and the `changes` job's `dorny/paths-filter`
-outputs are what actually gate the work. Editing `on.push.paths` changes only the
-post-merge push run; it has no effect on PR runs. Reason about the filter
-outputs, not `on.paths`, when asking "will my check run on this PR?"
+**`on.pull_request` carries no `paths:` filter.** So every PR triggers the
+workflow regardless, and the `changes` job's `dorny/paths-filter` outputs are what
+actually gate the work. Reason about the filter outputs when asking "will my check
+run on this PR?"
+
+### Merging to `main` does not run CI or Integration
+
+*2026-12-23.* `ci.yml` and `integration.yml` have no `push` trigger. The ruleset
+requires PR branches to be up to date and squash-merges them, so the merge commit
+has the same tree the PR just tested, and re-running cost up to seven scarce macOS
+jobs per merge. Consequences:
+
+- **An all-green merge commit proves nothing about CI.** Its check runs come from
+  CodeQL and Documentation only. Before a release, dispatch both workflows on
+  `main` (`/cut-release` Phase 7).
+- **Codecov's `main` baseline is weekly** (`ci.yml`'s Sunday schedule). A PR is
+  compared with the nearest ancestor that has a report, which is why
+  `.codecov.yml` sets `allow_coverage_offsets`. Dispatch `ci.yml` on `main` for a
+  fresh one.
+- **Only `main`'s caches are shared with new PRs**, and only the weekly run saves
+  them. After a change to `ci.yml` or `Package.swift` (both in the cache key), each
+  PR's first run is cold until the next Sunday run or a dispatch on `main`.
+- If the up-to-date rule is ever relaxed, put the `push` triggers back.
 
 ### An issue template's field is a convention, not a schema — parse it defensively
 
