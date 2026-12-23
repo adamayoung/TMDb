@@ -134,10 +134,10 @@ struct TMDbChangesServicePaginationTests {
     // MARK: - Page limit
 
     /// Unlike other endpoints, the change lists serve pages past 500 — a busy
-    /// two-week movie window really does fill them — up to page 1,000 (#558).
-    @Test("change lists are read up to page 1,000")
-    func changeListsAreReadUpToPage1000() async throws {
-        let responses = (1 ... 1000).map { ChangedIDCollection.mock(page: $0, totalPages: 2219) }
+    /// two-week movie window fills over 2,000 — up to page 20,000 (#558).
+    @Test("change lists are read up to page 20,000")
+    func changeListsAreReadUpToPage20000() async throws {
+        let responses = (1 ... 20000).map { ChangedIDCollection.mock(page: $0, totalPages: 20001) }
 
         for sequence in [
             service.allMovieChangesPages(),
@@ -149,7 +149,7 @@ struct TMDbChangesServicePaginationTests {
 
             for try await _ in sequence {}
 
-            #expect(apiClient.requests.count == 1000)
+            #expect(apiClient.requests.count == 20000)
         }
 
         for sequence in [
@@ -162,7 +162,7 @@ struct TMDbChangesServicePaginationTests {
 
             for try await _ in sequence {}
 
-            #expect(apiClient.requests.count == 1000)
+            #expect(apiClient.requests.count == 20000)
         }
     }
 

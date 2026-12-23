@@ -391,7 +391,7 @@ public method that silently does nothing.
 
 ## Pagination
 
-### `total_pages` can exceed the last page served — 500, or 1,000 on the change lists
+### `total_pages` can exceed the last page served — 500, or 20,000 on the change lists
 
 *2026-12-22, #558.* `/discover/movie`, `/discover/tv`, `/movie/popular` and
 `/person/popular` report `total_pages: 1001`, but page 501 answers **400**, code
@@ -399,12 +399,17 @@ public method that silently does nothing.
 reported total to 500; `/4/list/{id}`, `/movie/{id}/reviews` and
 `/person/{id}/tagged_images` reject 501 too.
 
-**The change lists are the exception, and the error text lies about it.**
-`/movie/changes`, `/tv/changes` and `/person/changes` serve real rows up to page
-**1,000** and reject 1,001 with the same "max at 500" message. A 14-day movie
-window reported 2,219 pages, so a blanket 500 cap would have dropped data that
-is really served. Hence `PagingPolicy.defaultMaximumPage` and
-`changesMaximumPage`.
+**The change lists are the exception.** `/movie/changes`, `/tv/changes` and
+`/person/changes` accept pages up to **20,000** and reject 20,001 with "max at
+20000". A 14-day movie window (the longest accepted) reported about 2,220 pages
+and served real rows on the last of them, so a blanket 500 cap would drop data.
+A page past `total_pages` but within the limit answers 200 with no rows. Hence
+`PagingPolicy.defaultMaximumPage` and `changesMaximumPage`.
+
+**The change-list limit moves without notice.** It was 1,000 on 2026-12-22, with
+an error that still said "max at 500", and 20,000 a day later. The integration
+test `ChangesIntegrationTests.lastServedPage` pins both sides of it, so if that
+test goes red, re-probe the limit before suspecting the code.
 
 ## Decoding resilience
 

@@ -20,7 +20,7 @@ enum PagingPolicy {
 
     /// The last page TMDb serves on the change lists (`/movie/changes`,
     /// `/tv/changes` and `/person/changes`), which go further than the rest.
-    static let changesMaximumPage = 1000
+    static let changesMaximumPage = 20000
 
     ///
     /// Whether there is another page worth asking for.
