@@ -59,11 +59,10 @@ for try await movie in tmdbClient.movies.allTopRated() {
 TMDb serves at most 500 pages of most lists, even when it reports a larger
 ``PageableListResult/totalPages``. A sequence finishes after the last page TMDb
 serves rather than asking for one it rejects. The lists in ``ChangesService``
-go up to 1,000 pages.
+go up to 20,000 pages.
 
 To read more results than that, split the request into smaller ones, for example
-by release year with ``DiscoverService`` or by date range with
-``ChangesService``.
+by release year with ``DiscoverService``.
 
 ## Retrying After an Error
 
