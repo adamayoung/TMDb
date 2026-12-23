@@ -120,7 +120,7 @@ extension TMDbFactory {
             // background queue. Cancelling before that lookup replies can crash
             // the process, in `URLSession`'s own task registry. Nothing is lost
             // by going without: it never stores a response with a `Vary`
-            // header, which TMDb's responses have.
+            // header, which TMDb's responses have. See `knowledge/gotchas.md`.
             configuration.urlCache = nil
         #else
             // Fail an offline request straight away with a network error. Waiting
