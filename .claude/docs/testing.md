@@ -57,6 +57,12 @@ Unit tests alone can pass even when JSON fixtures don't match actual API
 responses, fields are missing from models, or the API structure has
 changed. Integration tests catch these issues.
 
+In CI, pull requests run the integration suite on **Linux**; the weekly run is on
+**macOS**. Suites behind `canImport(NaturalLanguage)` or
+`canImport(FoundationModels)` don't compile on Linux, so a PR's green check says
+nothing about them. When a change touches those, run `/integration-test` on a Mac,
+or dispatch `integration.yml` on the branch with `runner: macos`.
+
 ## Test Coverage
 
 - **New features**: unit tests AND integration tests

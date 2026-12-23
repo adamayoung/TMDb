@@ -139,6 +139,12 @@ Run the failing suite locally to reproduce — `/integration-test` (or
 - **A genuine library regression** → fix it properly, test-first. If it is not a
   quick, confident fix, **stop and report** — don't merge a workaround.
 
+**The PR's own Integration check runs on Linux, the weekly run on macOS.** So a
+failure in a suite that needs `NaturalLanguage` or `FoundationModels`, or in
+Apple's `URLSession`, is not re-tested by the PR's check. For those, also dispatch
+`integration.yml` on the fix branch with `runner: macos` once it is pushed
+(`gh workflow run integration.yml --ref <branch> -f runner=macos`).
+
 Verify: `/integration-test` green for the touched suite, then **`make ci`**
 (mandatory full gate). If `make ci` is red, fix and re-run — never PR on red.
 

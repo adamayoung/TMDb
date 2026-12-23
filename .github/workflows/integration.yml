@@ -14,6 +14,14 @@ on:
     # Every Sunday at 12am
     - cron: '0 0 * * 0'
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Where to run the suite
+        type: choice
+        options:
+          - linux
+          - macos
+        default: linux
 
 concurrency:
   group: "integration-${{ github.head_ref || github.run_id }}"
@@ -48,10 +56,26 @@ jobs:
     name: Integration Test
     needs: changes
     if: always()
+    # Pull requests run on Linux, because macOS runners are scarce. The weekly
+    # run stays on macOS: it is what tests Apple's `URLSession` against the live
+    # API, and the only one that runs the suites needing NaturalLanguage or
+    # FoundationModels. Dispatch with `runner: macos` to run those on demand.
+    # `Integration Test` is a required check, so keep this one job, not one per OS.
     runs-on: >-
       ${{
-        (needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
+        (github.event_name == 'schedule' || inputs.runner == 'macos')
         && 'xcode-27' || 'ubuntu-latest'
+      }}
+    # An empty string means no container: macOS runners can't use one, and a run
+    # with nothing to test has no need to pull the image.
+    container: >-
+      ${{
+        (
+          github.event_name != 'schedule'
+          && inputs.runner != 'macos'
+          && (needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch')
+        )
+        && 'swift:6.1-jammy' || ''
       }}
     timeout-minutes: 30
     steps:
@@ -70,28 +94,35 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Install xcsift
-        if: >-
-          needs.changes.outputs.swift == 'true'
-          || github.event_name == 'workflow_dispatch'
-          || github.event_name == 'schedule'
+        if: runner.os == 'macOS'
         run: |
           # Drop runner-preinstalled taps Homebrew's trust policy warns about.
           brew untap aws/tap azure/bicep 2>/dev/null || true
           brew install xcsift
 
-      - name: Build
-        if: >-
-          needs.changes.outputs.swift == 'true'
-          || github.event_name == 'workflow_dispatch'
-          || github.event_name == 'schedule'
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
         run: set -o pipefail && swift build --build-tests 2>&1 | xcsift -f github-actions
+
+      - name: Build (Linux)
+        if: >-
+          runner.os == 'Linux'
+          && (needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch')
+        run: swift build --build-tests
 
       - name: Test
         if: >-
           needs.changes.outputs.swift == 'true'
           || github.event_name == 'workflow_dispatch'
           || github.event_name == 'schedule'
-        run: set -o pipefail && swift test --skip-build --filter TMDbIntegrationTests --xunit-output junit.xml 2>&1 | xcsift -f github-actions
+        shell: bash
+        run: |
+          set -o pipefail
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            swift test --skip-build --filter TMDbIntegrationTests --xunit-output junit.xml 2>&1 | xcsift -f github-actions
+          else
+            swift test --skip-build --filter TMDbIntegrationTests --xunit-output junit.xml
+          fi
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           TMDB_USERNAME: ${{ secrets.TMDB_USERNAME }}
@@ -102,10 +133,21 @@ jobs:
           TMDB_API_READ_ONLY_TOKEN: ${{ secrets.TMDB_API_READ_ONLY_TOKEN }}
           TMDB_API_USER_TOKEN: ${{ secrets.TMDB_API_USER_TOKEN }}
 
+      # The Swift image has no curl, which the Codecov action needs. Reporting to
+      # Codecov is best-effort, so neither step below may fail a required check.
+      - name: Install curl
+        if: >-
+          !cancelled()
+          && runner.os == 'Linux'
+          && (needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch')
+        continue-on-error: true
+        run: apt-get update -qq && apt-get install -y -qq curl
+
       - name: Upload test results to Codecov
         if: >-
           !cancelled()
           && (needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
+        continue-on-error: true
         uses: codecov/codecov-action@v7
         with:
           files: ./junit-swift-testing.xml
