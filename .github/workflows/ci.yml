@@ -33,6 +33,7 @@ jobs:
       swift: ${{ steps.filter.outputs.swift }}
       markdown: ${{ steps.filter.outputs.markdown }}
       versioncheck: ${{ steps.filter.outputs.versioncheck }}
+      docs: ${{ steps.filter.outputs.docs }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -62,14 +63,21 @@ jobs:
               - 'README.md'
             # Inputs of `Scripts/check-readme-version.py`, and only its inputs.
             # Split out of `swift` because `swift` gates five jobs — Lint,
-            # build-test, the 4-way build-platforms matrix and build-test-linux —
-            # so a CHANGELOG typo used to buy the entire Apple build matrix AND a
-            # Linux container build. Do not add the DocC catalog or Sources here:
-            # the prose call-form check needs those and deliberately stays on
-            # `swift`.
+            # build-test, build-platforms, build-test-linux and
+            # unit-test-timezones — so a CHANGELOG typo used to buy every Apple
+            # platform build AND a Linux container build. Do not add the DocC
+            # catalog or Sources here: the prose call-form check needs those and
+            # deliberately stays on `swift`.
             versioncheck:
               - 'README.md'
               - 'CHANGELOG.md'
+            # Every DocC catalog, not only TMDb's (which `swift` also lists): a PR
+            # editing just TMDbIntelligence's or TMDbTesting's catalog must still
+            # build the docs. Gates one step, `Build documentation`, so such a PR
+            # skips the platform builds. `**/*.swift` is not repeated here because
+            # that step is gated on `swift || docs`.
+            docs:
+              - '**/*.docc/**'
             markdown:
               - 'README.md'
               - 'CLAUDE.md'
@@ -334,49 +342,43 @@ jobs:
         if: needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch'
         run: set -o pipefail && swift build -c release -Xswiftc -warnings-as-errors 2>&1 | xcsift -f github-actions --Werror
 
+  # One job, not a matrix plus a separate docs job. These were five macOS jobs of
+  # one to two minutes each, and the scarce thing is the runner rather than the
+  # minutes: on 2026-12-22 the median macOS job here waited 14 minutes for an
+  # `xcode-27` runner, and GitHub dropped 27 of them without ever starting one.
+  #
+  # Each build step carries `!cancelled()` so a failure on one platform does not
+  # hide the others, which is what the matrix's `fail-fast: false` used to do.
+  #
+  # No DerivedData cache: measured over the old matrix, a cache hit built in about
+  # the same time as a miss (54-86s against 55-114s), so it wasn't worth a restore.
   build-platforms:
-    name: Build (${{ matrix.name }})
+    name: Build Platforms and Docs
     needs: changes
     if: always()
-    # Job-level backstop for a hung test (#435): ~3x this job's p95. See
+    # Job-level backstop for a hung build (#435): ~3x this job's expected time. See
     # EXPECTED_JOB_TIMEOUTS in Scripts/tests/test_workflow_gates.py.
-    timeout-minutes: 15
+    timeout-minutes: 30
     runs-on: >-
       ${{
-        (needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch')
+        (needs.changes.outputs.swift == 'true' || needs.changes.outputs.docs == 'true'
+        || github.event_name == 'workflow_dispatch')
         && 'xcode-27' || 'ubuntu-latest'
       }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: iOS
-            destination: generic/platform=iOS Simulator
-          - name: tvOS
-            destination: generic/platform=tvOS Simulator
-          - name: watchOS
-            destination: generic/platform=watchOS Simulator
-          - name: visionOS
-            destination: generic/platform=visionOS Simulator
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
     steps:
       - name: No changes detected
-        if: needs.changes.outputs.swift != 'true' && github.event_name != 'workflow_dispatch'
-        run: echo "No Swift changes detected, skipping ${{ matrix.name }} build"
+        if: >-
+          needs.changes.outputs.swift != 'true' && needs.changes.outputs.docs != 'true'
+          && github.event_name != 'workflow_dispatch'
+        run: echo "No Swift or DocC changes detected, skipping platform and documentation builds"
 
       - name: Checkout
-        if: needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch'
+        if: >-
+          needs.changes.outputs.swift == 'true' || needs.changes.outputs.docs == 'true'
+          || github.event_name == 'workflow_dispatch'
         uses: actions/checkout@v7
-
-      - name: Cache Xcode DerivedData
-        if: needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch'
-        uses: actions/cache@v6
-        with:
-          path: ~/Library/Developer/Xcode/DerivedData
-          key: ${{ runner.os }}-xcode-${{ matrix.name }}-${{ hashFiles('.github/workflows/ci.yml') }}-${{ hashFiles('Package.swift') }}
-          restore-keys: |
-            ${{ runner.os }}-xcode-${{ matrix.name }}-${{ hashFiles('.github/workflows/ci.yml') }}-
 
       - name: Install xcsift
         if: needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch'
@@ -384,9 +386,55 @@ jobs:
           brew untap aws/tap azure/bicep 2>/dev/null || true
           brew install xcsift
 
-      - name: Build
-        if: needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch'
-        run: set -o pipefail && xcodebuild build -scheme TMDb-Package -destination '${{ matrix.destination }}' 2>&1 | xcsift -f github-actions --Werror
+      - name: Build iOS
+        if: >-
+          !cancelled()
+          && (needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch')
+        run: set -o pipefail && xcodebuild build -scheme TMDb-Package -destination 'generic/platform=iOS Simulator' 2>&1 | xcsift -f github-actions --Werror
+
+      - name: Build tvOS
+        if: >-
+          !cancelled()
+          && (needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch')
+        run: set -o pipefail && xcodebuild build -scheme TMDb-Package -destination 'generic/platform=tvOS Simulator' 2>&1 | xcsift -f github-actions --Werror
+
+      - name: Build watchOS
+        if: >-
+          !cancelled()
+          && (needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch')
+        run: set -o pipefail && xcodebuild build -scheme TMDb-Package -destination 'generic/platform=watchOS Simulator' 2>&1 | xcsift -f github-actions --Werror
+
+      - name: Build visionOS
+        if: >-
+          !cancelled()
+          && (needs.changes.outputs.swift == 'true' || github.event_name == 'workflow_dispatch')
+        run: set -o pipefail && xcodebuild build -scheme TMDb-Package -destination 'generic/platform=visionOS Simulator' 2>&1 | xcsift -f github-actions --Werror
+
+      # Last, because SWIFTCI_DOCC adds the DocC plugin to the package graph and
+      # writes a Package.resolved, neither of which the builds above should see.
+      # The same command as documentation.yml, which builds and deploys the site
+      # from `main`; test_workflow_gates.py keeps the two identical.
+      - name: Build documentation
+        if: >-
+          !cancelled()
+          && (needs.changes.outputs.swift == 'true' || needs.changes.outputs.docs == 'true'
+          || github.event_name == 'workflow_dispatch')
+        run: |
+          swift package \
+          --allow-writing-to-directory docs \
+          generate-documentation \
+          --target TMDb \
+          --target TMDbIntelligence \
+          --target TMDbTesting \
+          --target TMDbIntelligenceTesting \
+          --enable-experimental-combined-documentation \
+          --disable-indexing \
+          --transform-for-static-hosting \
+          --hosting-base-path TMDb \
+          --output-path docs \
+          --warnings-as-errors
+        env:
+          SWIFTCI_DOCC: 1
 
   build-test-linux:
     name: Build and Test (Linux)

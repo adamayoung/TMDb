@@ -447,14 +447,6 @@ EXPECTED_CACHE_STEPS = {
         "-${{ hashFiles('Package.swift') }}",
         "restore_keys": ["${{ runner.os }}-swift-ci-${{ hashFiles('.github/workflows/ci.yml') }}-"],
     },
-    ("ci.yml", "Cache Xcode DerivedData"): {
-        "paths": ["~/Library/Developer/Xcode/DerivedData"],
-        "key": "${{ runner.os }}-xcode-${{ matrix.name }}-${{ hashFiles('.github/workflows/ci.yml') }}"
-        "-${{ hashFiles('Package.swift') }}",
-        "restore_keys": [
-            "${{ runner.os }}-xcode-${{ matrix.name }}-${{ hashFiles('.github/workflows/ci.yml') }}-"
-        ],
-    },
     ("codeql.yml", "Cache Swift packages"): {
         "paths": [".build", "~/Library/Developer/Xcode/DerivedData"],
         "key": "${{ runner.os }}-swift-codeql-${{ hashFiles('.github/workflows/codeql.yml') }}"
@@ -499,6 +491,8 @@ EXPECTED_MARKDOWN_FILTER = [
 
 EXPECTED_VERSIONCHECK_FILTER = ["README.md", "CHANGELOG.md"]
 
+EXPECTED_DOCS_FILTER = ["**/*.docc/**"]
+
 # Per-workflow, not a global total. A single `assertGreaterEqual(checked, 10)`
 # would be satisfied by ci.yml's 16 alone, so the other five files could all
 # parse to zero — the exact slack `run-script-tests.py` argues against. These are
@@ -508,7 +502,7 @@ EXPECTED_LITERAL_PATH_COUNTS = {
     "ci.yml": 16,
     "claude.yml": 0,
     "codeql.yml": 0,
-    "documentation.yml": 2,
+    "documentation.yml": 1,
     "integration-failure.yml": 0,
     "integration.yml": 3,
 }
@@ -558,10 +552,8 @@ class CacheKeyTests(unittest.TestCase):
             globs,
             [
                 ".github/workflows/ci.yml",
-                ".github/workflows/ci.yml",
                 ".github/workflows/codeql.yml",
                 ".github/workflows/documentation.yml",
-                "Package.swift",
                 "Package.swift",
                 "Package.swift",
                 "Package.swift",
@@ -610,7 +602,7 @@ class CacheKeyTests(unittest.TestCase):
                         key.startswith(resolved) and key != resolved,
                         f"{resolved!r} is not a strict prefix of its own key {key!r}",
                     )
-        self.assertGreaterEqual(checked, 4, "floor: found no restore-keys to check")
+        self.assertGreaterEqual(checked, 3, "floor: found no restore-keys to check")
 
     def test_cache_steps_sharing_a_path_do_not_share_a_namespace(self):
         compared = 0
@@ -764,6 +756,25 @@ class ChangeGateTests(unittest.TestCase):
     def test_markdown_filter_matches_its_exact_declared_inventory(self):
         self.assertEqual(self.filters.get("markdown"), EXPECTED_MARKDOWN_FILTER)
 
+    def test_docs_filter_covers_every_docc_catalog(self):
+        self.assertEqual(self.filters.get("docs"), EXPECTED_DOCS_FILTER)
+
+    def test_the_docs_build_is_the_same_command_in_both_workflows(self):
+        # Pull requests check the docs in ci.yml; documentation.yml builds the site
+        # it deploys from `main`. If the flags drift apart, a PR can pass a docs
+        # build that then fails, or publishes something different, after merging.
+        commands = {}
+        for filename in ("ci.yml", "documentation.yml"):
+            for block in step_blocks(workflow_texts()[filename].splitlines()):
+                if block[0].strip() != "name: Build documentation":
+                    continue
+                for i, line in enumerate(block):
+                    if line.strip().startswith("run:"):
+                        commands[filename] = _scalar(block, i)[1]
+        self.assertEqual(sorted(commands), ["ci.yml", "documentation.yml"])
+        self.assertIn("--warnings-as-errors", commands["ci.yml"], "floor: command not read")
+        self.assertEqual(commands["ci.yml"], commands["documentation.yml"])
+
     def test_versioncheck_filter_lists_its_consumer_inputs(self):
         self.assertEqual(self.filters.get("versioncheck"), EXPECTED_VERSIONCHECK_FILTER)
 
@@ -875,12 +886,13 @@ TOOLCHAIN_COMMAND = re.compile(r"\b(?:swift\s+(?:build|test)|xcodebuild)\b")
 # The exact job-level timeouts, in minutes (issue #435). Each is roughly 3x the
 # p95 of that job's successful runs over the 40 most recent green CI runs
 # (2026-12-03): build-test ~11 min, build-test-linux ~5 min, the two timezone
-# jobs ~4 min, the platform builds ~2.5 min. Without one, a test parked on a
+# jobs ~4 min. build-platforms (four platform builds plus the docs) is sized from
+# the ~8 min those took as separate jobs. Without one, a test parked on a
 # never-resumed continuation holds the job for GitHub's 6-hour default — and
 # `.timeLimit` cannot rescue that case (see knowledge/gotchas.md).
 EXPECTED_JOB_TIMEOUTS = {
     "build-test": 35,
-    "build-platforms": 15,
+    "build-platforms": 30,
     "build-test-linux": 15,
     "unit-test-timezones": 15,
 }

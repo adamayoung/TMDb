@@ -418,16 +418,29 @@ collection rather than failing. Both wrapper types are distinguishable by their
 key (`results` vs `logos`), so assert on that key in any test built from these,
 and a mis-capture fails loudly instead of passing empty.
 
-### A new CI job gates nothing unless it is registered in **two** places
+### A new CI job gates nothing until its name is in the `main` ruleset
 
-*2026-08-21 (#490).* The branch ruleset requires one check — the aggregate
-`ci` job — and that job enumerates its dependencies **by hand, twice**:
+*2026-08-21 (#490), corrected 2026-12-23.* The `main` ruleset requires checks
+**by job name**, one entry per job. It does not require the aggregate `ci` job,
+as this entry used to claim. So a new job blocks merges only once its `name:` is
+added to the ruleset, and **renaming or removing a required job blocks every PR**
+until the ruleset matches, because the old name never reports. Read the live list
+rather than trusting a copy:
+
+```bash
+gh api repos/adamayoung/TMDb/rules/branches/main \
+  --jq '.[] | select(.type == "required_status_checks")
+        | .parameters.required_status_checks[].context'
+```
+
+The aggregate still feeds the at-a-glance `CI` check, and it enumerates its
+dependencies **by hand, twice**:
 
 1. its `needs: [changes, lint, lint-markdown, build-test, …]` list, and
 2. a `results=( "${{ needs.<job>.result }}" … )` array in its run step.
 
-A job missing from either is invisible to the required check, so it can go red
-while the PR merges green. Adding a job means editing both. This is the same
+A job missing from either can go red while `CI` stays green. Adding a job means
+editing the ruleset and both of those. This is the same
 hardcoded-in-N-places trap `.claude/docs/testing.md` records for test-target
 names — which is now **five** sites, the fifth being the `unit-test-timezones`
 matrix job.
@@ -1336,7 +1349,7 @@ grep -B6 "class SystemLanguageModel" \
 *2026-08-13 (#449).* Sibling to the Linux entry above. `make ci`
 compiles for the **macOS host and nothing else**: `swift build` cannot target
 another platform, so iOS, tvOS, watchOS and visionOS are covered *only* by
-`.github/workflows/ci.yml`'s **`build-platforms`** matrix job. A green `make ci`
+`.github/workflows/ci.yml`'s **`build-platforms`** job. A green `make ci`
 says nothing about the other four — and that gap is precisely what let issue
 416 ship.
 

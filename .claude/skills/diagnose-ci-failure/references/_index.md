@@ -12,7 +12,7 @@ matching file.
 | **Lint Markdown** | [markdown.md](markdown.md) | `markdownlint` failed on README, `CLAUDE.md`, a DocC `.md`, `.claude/**`, `knowledge/**` or `.github/*.md` |
 | **Build and Test** (build step) | [build.md](build.md) | `swift build … -warnings-as-errors` failed (error or warning) |
 | **Build and Test** (test step) | [unit-tests.md](unit-tests.md) | `swift test` failed (filter covers all four unit-test targets) |
-| **Build (iOS / tvOS / watchOS / visionOS)** | [build.md](build.md) | the `xcodebuild` simulator matrix failed — platform availability/gating |
+| **Build Platforms and Docs** | [build.md](build.md) | an `xcodebuild` simulator step failed — platform availability/gating — or the DocC build did |
 | **Build and Test (Linux)** | [linux.md](linux.md) | Fails in the `swift:6.1-jammy` container but passes on macOS |
 | **Test (America/Los_Angeles or Pacific/Auckland)** | [unit-tests.md](unit-tests.md) | the TZ matrix failed — a date/calendar assertion depends on the runner's zone |
 
@@ -27,7 +27,8 @@ matching file.
 - `superfluous_disable_command` on **unchanged** code → [lint.md](lint.md) (version drift)
 - SwiftFormat `--lint` reports a file would change → [lint.md](lint.md)
 - a `python3 Scripts/<name>.py` step failed (fixture / curation / prose / version / run-list) → [lint.md](lint.md)
-- fails only in `Build (<platform>)`, macOS build green → [build.md](build.md) (availability gating)
+- fails only in a `Build <platform>` step, macOS build green → [build.md](build.md) (availability gating)
+- fails only in the `Build documentation` step → [build.md](build.md) (DocC warning)
 - fails only in `Test (<timezone>)` → [unit-tests.md](unit-tests.md) (local-zone date dependency)
 - markdownlint `MD0xx` → [markdown.md](markdown.md)
 

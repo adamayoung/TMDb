@@ -15,8 +15,8 @@ a broken unit test, or a Linux-portability gap. Start from the diff, not from
 
 CI fans out into six real jobs (plus a `changes` paths-filter job and a `ci`
 gate job that only aggregates results): `Lint`, `Lint Markdown`,
-`Build and Test` (macOS), `Build (<platform>)` (an iOS/tvOS/watchOS/visionOS
-simulator-build matrix), `Build and Test (Linux)`, and `Test (<timezone>)` (a
+`Build and Test` (macOS), `Build Platforms and Docs` (iOS/tvOS/watchOS/visionOS
+simulator builds, then the DocC build), `Build and Test (Linux)`, and `Test (<timezone>)` (a
 time-zone matrix re-running the unit suites). The diagnosis differs per job, so
 this skill is a **router**: identify the failing job, then follow the matching
 reference file for that job's causes, fixes, and local-reproduction command.
@@ -29,7 +29,7 @@ reference file for that job's causes, fixes, and local-reproduction command.
 ## Agent Behaviour Contract
 
 1. **Identify the failing job first** — `Lint`, `Lint Markdown`, `Build and Test`
-   (macOS), `Build (<platform>)`, `Build and Test (Linux)`, or
+   (macOS), `Build Platforms and Docs`, `Build and Test (Linux)`, or
    `Test (<timezone>)`. Don't guess the cause before you know the job.
 2. **Assume the change caused it.** CI gates the PR; read the diff and tie the
    failure to a changed file. Don't open with "transient" or "flaky".
@@ -71,9 +71,11 @@ Once you know which job failed:
   └─ `references/build.md` — compile errors and `--Werror` warnings
 - **Build and Test** — the **test** step failed?
   └─ `references/unit-tests.md` — failing `Suite/test`, fixture/model mismatch
-- **Build (iOS / tvOS / watchOS / visionOS)** — a simulator matrix build failed?
-  └─ `references/build.md` — platform-specific API availability; it is
-  `xcodebuild`, not SwiftPM, so `make build` green does not clear it
+- **Build Platforms and Docs** — a `Build <platform>` step or the
+  `Build documentation` step failed?
+  └─ `references/build.md` — platform-specific API availability (it is
+  `xcodebuild`, not SwiftPM, so `make build` green does not clear it), or a
+  DocC warning
 - **Build and Test (Linux)** — fails on Linux but passes on macOS?
   └─ `references/linux.md` — Apple-only API gating, Foundation differences
 - **Test (America/Los_Angeles or Pacific/Auckland)** — the TZ matrix failed?
@@ -114,6 +116,6 @@ directly):
 | `references/_index.md` | — | Navigation index by symptom |
 | `references/lint.md` | Lint | SwiftLint `--strict`, SwiftFormat `--lint`, the six `Scripts/*.py` gates, pinned versions, drift |
 | `references/markdown.md` | Lint Markdown | markdownlint on README, `CLAUDE.md`, DocC, `.claude/`, `knowledge/`, `.github/*.md` |
-| `references/build.md` | Build and Test (build step); Build (\<platform\>) | compile errors, `--Werror` warnings, release build, simulator-matrix availability |
+| `references/build.md` | Build and Test (build step); Build Platforms and Docs | compile errors, `--Werror` warnings, release build, platform availability, DocC warnings |
 | `references/unit-tests.md` | Build and Test (test step); Test (\<timezone\>) | Swift Testing failures, JSON fixture/model mismatch, TZ-matrix date dependencies |
 | `references/linux.md` | Build and Test (Linux) | Apple-only API gating, Foundation portability |

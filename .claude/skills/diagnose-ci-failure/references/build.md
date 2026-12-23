@@ -51,10 +51,15 @@ surface as GitHub `::error::` annotations with `file:line`.
 **Cause:** the compile error or `--Werror` warning, tied to a changed file.
 **Fix:** resolve it at `file:line`; reproduce with `/build-for-testing`.
 
-## The `Build (<platform>)` simulator matrix
+## The `Build Platforms and Docs` job
 
-`Build (iOS)` / `Build (tvOS)` / `Build (watchOS)` / `Build (visionOS)` are one
-matrix job that builds the `TMDb-Package` scheme with **`xcodebuild`** against a
+One job with a step per platform — `Build iOS`, `Build tvOS`, `Build watchOS`,
+`Build visionOS` — then `Build documentation`. Every step runs even when an
+earlier one fails, so **read all the red steps**, not just the first.
+
+### A platform step failed
+
+Each one builds the `TMDb-Package` scheme with **`xcodebuild`** against a
 generic simulator destination — not SwiftPM — so a green `make build` does not
 clear it. A failure here and nowhere else is almost always **platform-specific
 API availability**: a symbol that does not exist on that platform, a missing
@@ -67,6 +72,22 @@ Reproduce from Xcode (the **TMDb** scheme against that platform's simulator),
 or read the flagged `file:line` — the availability fix is usually evident from
 the diagnostic without a local simulator build.
 
-**Summary:** Build (\<platform\>) — `error` at `file:line`.
+**Summary:** Build Platforms and Docs — Build \<platform\> step — `error` at
+`file:line`.
 **Cause:** platform-specific availability/gating, tied to a changed file.
 **Fix:** add or correct the `@available` / `#if canImport` gate at `file:line`.
+
+### The documentation step failed
+
+DocC runs with `--warnings-as-errors` over all four doc-bearing targets. The
+usual causes are a symbol link that does not resolve, a missing or misnamed
+`- Parameter`, or a catalog page naming a symbol that was renamed or removed.
+The same command deploys the site from `main` in `documentation.yml`.
+
+Reproduce with `make build-docs`.
+
+**Summary:** Build Platforms and Docs — Build documentation step — DocC warning
+at `file:line`.
+**Cause:** the unresolved link or doc mismatch, tied to a changed declaration.
+**Fix:** correct the `///` comment or catalog page; reproduce with
+`make build-docs`.
