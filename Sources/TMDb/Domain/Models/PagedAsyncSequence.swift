@@ -33,7 +33,7 @@ import Foundation
 /// - **Lazy fetching**: Pages are fetched only when needed, one at a time
 /// - **Automatic termination**: Stops when reaching the last page (based on `totalPages`) or an empty page
 /// - **Page limit**: Stops after page 500, the last one TMDb serves on most endpoints, even when it
-///   reports a larger `totalPages`. The change lists are read up to page 1,000
+///   reports a larger `totalPages`. The change lists are read up to page 20,000
 /// - **Skipped rows**: A page left empty only because every row on it was skipped while decoding
 ///   (an unmodelled media type) does not end the sequence while `totalPages` is known — iteration
 ///   continues with the next page
