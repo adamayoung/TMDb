@@ -115,7 +115,14 @@ extension TMDbFactory {
         configuration.requestCachePolicy = .useProtocolCachePolicy
         configuration.timeoutIntervalForRequest = 30
 
-        #if !canImport(FoundationNetworking)
+        #if canImport(FoundationNetworking)
+            // swift-corelibs-foundation looks a request up in the cache on a
+            // background queue. Cancelling before that lookup replies can crash
+            // the process, in `URLSession`'s own task registry. Nothing is lost
+            // by going without: it never stores a response with a `Vary`
+            // header, which TMDb's responses have.
+            configuration.urlCache = nil
+        #else
             // Fail an offline request straight away with a network error. Waiting
             // would suspend the caller until connectivity returns, up to the
             // seven-day resource timeout: `timeoutIntervalForRequest` does not

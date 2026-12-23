@@ -21,7 +21,7 @@ import Testing
 /// and the weekly scheduled Integration run opens a PR on failure, so a racy
 /// test here would manufacture spurious work. Cancelling first is deterministic
 /// on both the Darwin `data(for:)` path and the Linux continuation path, whose
-/// `if Task.isCancelled { dataTask.cancel() }` re-check exists for exactly this.
+/// data task is cancelled unstarted for exactly this case.
 ///
 @Suite(
     .integrationGate,
