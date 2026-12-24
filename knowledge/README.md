@@ -24,6 +24,11 @@ here and is read on demand.
 - **After learning something durable** (a gotcha, an API quirk, a decision),
   record it here in the same pull request as the change that taught it.
 - Keep entries **concise and dated**. Link related entries and ADRs.
+- **A trap that passes every gate also gets a rule.** When an entry describes
+  a mistake that compiles, lints and tests green, add a line or two to the
+  matching file in [`.claude/rules/`](../.claude/rules/), which loads by
+  itself when a session opens a file in that area. The entry stays here as
+  the explanation; the rule is the reminder.
 
 ## Writing an entry
 
