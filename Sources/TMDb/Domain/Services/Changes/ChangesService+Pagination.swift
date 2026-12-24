@@ -17,9 +17,9 @@ import Foundation
 /// metadata as ``PageableListResult`` pages of ``ChangedID`` so they can reuse the shared
 /// pagination primitives.
 ///
-/// TMDb serves at most 1,000 pages of a change list, and a busy two-week range can hold more. A
-/// sequence finishes at page 1,000 without an error, so use a shorter date range to read every
-/// change; ``PageableListResult/totalPages`` on the page-level sequences says when that is needed.
+/// TMDb serves up to 20,000 pages of a change list, and accepts a date range of up to 14 days. A
+/// busy 14-day range of movie changes fills a little over 2,000 pages, so a sequence reads every
+/// change in the range.
 ///
 @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 public extension ChangesService {

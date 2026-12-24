@@ -104,18 +104,19 @@ importable"*.
 whether a check you add actually runs.
 
 **Every step in the `Lint` job — `Checkout` included — is conditioned on the
-`changes` job's outputs**, and the job's `runs-on` selects `xcode-27` vs
-`ubuntu-latest` off `swift` alone. So a step gated on a filter key that
+`changes` job's outputs**. So a step gated on a filter key that
 `Checkout` is *not* gated on runs **with no repository checked out**. Widening a
 step means widening `Checkout` with it: `Checkout`'s condition has to be the
 union of every step condition in the job, which is why it reads
 `swift || markdown || versioncheck` today while the swiftlint/swiftformat steps
 stay on `swift` alone.
 
-Two consequences of `runs-on` keying off `swift` by itself. A `markdown`- or
-`versioncheck`-only run lands on `ubuntu-latest` — fine for the stdlib-Python
-checks, and cheaper — but a step gated on a wider key that *needs* Xcode would
-fail there opaquely. `Scripts/tests/test_workflow_gates.py` enforces both halves:
+The macOS jobs add a second trap: their `runs-on` selects `xcode-27` vs
+`ubuntu-latest` off `swift` alone, so a step there gated on a wider key that
+*needs* Xcode would fail opaquely on `ubuntu-latest`. (`Lint` did the same until
+2026-12-23; it now always runs on Linux.)
+
+`Scripts/tests/test_workflow_gates.py` enforces both halves:
 `test_checkout_condition_covers_every_step_condition` asserts the subset rule, and
 `test_runner_selection_covers_every_step_condition` requires any step gated more
 widely than the runner selection to carry a `# runner-safe:` comment saying why.
@@ -1229,7 +1230,13 @@ members). Every time, `swift build` / `make build-tests` reported **0 errors /
 ### swiftlint / swiftformat versions are pinned — drift causes false violations
 
 - CI and local are pinned to **swiftlint 0.63.2 / swiftformat 0.61.1**; CI
-  downloads these exact binaries.
+  downloads the Linux builds of these exact versions.
+- On Linux, use the zip's `swiftlint`, **not `swiftlint-static`**. The static
+  build has no SourceKit, so it skips `statement_position` with only a warning
+  and exits 0 on code the macOS build rejects. The dynamic build needs a Swift
+  toolchain and `libxml2.so.2`, which is why the `Lint` job pins `ubuntu-24.04`
+  (`ubuntu-latest` is 26.04, without that library). Without SourceKit it crashes
+  rather than skipping the rule.
 - A `superfluous_disable_command` error on **unchanged** files is almost always
   a version-drift artifact (a rule's behaviour changed between versions), **not**
   a real violation. Check `swiftlint version` against the pin before editing
@@ -1238,7 +1245,7 @@ members). Every time, `swift build` / `make build-tests` reported **0 errors /
   then flags **`wrapIfStatementBodies`** on unchanged files *and*, worse, makes
   the PostToolUse format hook reshape edited files away from CI's output.
   Reinstall the pin to `~/.local/bin` (which precedes Homebrew on `PATH`, like
-  the swiftlint pin) from the same URL CI uses:
+  the swiftlint pin) from the release CI pins:
   `curl -fsSL https://github.com/nicklockwood/SwiftFormat/releases/download/0.61.1/swiftformat.zip`,
   unzip, and `install` the binary to `~/.local/bin/swiftformat`.
 

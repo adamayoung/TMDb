@@ -95,7 +95,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Iterating every page of a long list, such as `discover.allMovies()`, now
   finishes after the last page TMDb serves instead of throwing. That is page 500
   for most lists, including sequences built with `init(pageFetcher:)`, and page
-  1,000 for the change lists (#558).
+  20,000 for the change lists (#558).
 - `MovieService.accountStates` and `TVSeriesService.accountStates` no longer throw
   for a title the user has not rated. TMDb sends `"rated": false` rather than
   `null`, and `AccountStates` now decodes it as a `nil` rating (#552).
