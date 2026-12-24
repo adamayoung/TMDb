@@ -31,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MockTVEpisodeService` in `TMDbTesting` record and stub the new methods. See
   the *Managing User Accounts* article.
 
+- `DiscoverMovieFilter.country` — sends TMDb's `region` parameter to
+  `/discover/movie`, so each result's `releaseDate` is the movie's release
+  date in that country instead of its primary release date. Combined with
+  `releaseDateMin` or `releaseDateMax`, only that country's releases in the
+  date range are matched. It is separate from `watchRegion`, which only
+  applies to the watch provider filters (#550).
+
 ### Changed
 
 - **Breaking:** `HTTPRequest.Method` is now a struct with static members

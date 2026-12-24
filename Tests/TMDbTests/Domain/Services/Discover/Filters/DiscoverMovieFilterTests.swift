@@ -49,6 +49,14 @@ struct DiscoverMovieFilterTests { // swiftlint:disable:this type_body_length
         #expect(filter.releaseDateMin == nil)
         #expect(filter.releaseDateMax == nil)
         #expect(filter.withoutWatchProviders == nil)
+        #expect(filter.country == nil)
+    }
+
+    @Test("init with country sets country")
+    func initWithCountrySetsCountry() {
+        let filter = DiscoverMovieFilter(country: "US")
+
+        #expect(filter.country == "US")
     }
 
     @Test("init with release date range sets release date properties")

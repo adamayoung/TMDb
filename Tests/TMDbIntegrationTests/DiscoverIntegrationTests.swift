@@ -42,6 +42,26 @@ struct DiscoverIntegrationTests {
         #expect(!movieList.results.isEmpty)
     }
 
+    @Test("movies with country returns that country's release dates")
+    func moviesWithCountryReturnsThatCountrysReleaseDates() async throws {
+        // Amélie opened in France in April 2001 and in the United States
+        // that November.
+        let amelieID = 194
+        let frenchFilter = DiscoverMovieFilter(
+            originalLanguage: "fr", primaryReleaseYear: .on(2001), country: "FR"
+        )
+        let americanFilter = DiscoverMovieFilter(
+            originalLanguage: "fr", primaryReleaseYear: .on(2001), country: "US"
+        )
+
+        let frenchList = try await discoverService.movies(filter: frenchFilter, sortedBy: .voteCount())
+        let americanList = try await discoverService.movies(filter: americanFilter, sortedBy: .voteCount())
+
+        let frenchDate = try #require(frenchList.results.first { $0.id == amelieID }?.releaseDate)
+        let americanDate = try #require(americanList.results.first { $0.id == amelieID }?.releaseDate)
+        #expect(frenchDate < americanDate)
+    }
+
     @Test("movies with keywords replaces the deprecated keyword movies endpoint")
     func moviesWithKeywords() async throws {
         let keywordID = 378

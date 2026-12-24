@@ -269,7 +269,8 @@ extension DiscoverMovieFilter {
             releaseDateMax: releaseDateMax,
             withoutWatchProviders: withoutWatchProviders,
             genresJoin: genresJoin ?? self.genresJoin,
-            keywordsJoin: keywordsJoin ?? self.keywordsJoin
+            keywordsJoin: keywordsJoin ?? self.keywordsJoin,
+            country: country
         )
     }
 
