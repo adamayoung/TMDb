@@ -20,8 +20,8 @@ glob matching no tracked file, and the tests then assert a hash survives.
 
 **2. A change gate that silently stops gating.** `ci.yml`'s three build jobs are
 `if: always()` at job level with every real step gated on `needs.changes.outputs.swift`,
-and the `ci` aggregate fails only on `failure`/`cancelled` — so a job that runs and
-skips every step reports **success**. Over-pruning the `swift` paths filter would
+and a job that runs and skips every step reports **success**, which the `ci` aggregate
+rightly accepts. Over-pruning the `swift` paths filter would
 therefore turn the build matrix off while the required check stayed green. And every
 step in the `Lint` job — *including `Checkout`* — is gated on that same output, so a
 step gated on any other filter key runs with no repository on disk (PR #476).
@@ -42,6 +42,7 @@ scanner that stops reading block scalars goes red rather than quietly green.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import unittest
@@ -978,6 +979,89 @@ class JobTimeoutTests(unittest.TestCase):
             with self.subTest(job=job):
                 self.assertGreater(minutes, 0)
                 self.assertLessEqual(minutes, 60)
+
+
+AGGREGATE_JOB = "ci"
+
+# Everything the aggregate may accept. `skipped` is a job turned off on purpose by a
+# job-level `if:`. One skipped because its dependency broke is still caught, since
+# every job is in `needs:` and the dependency's own result is not on this list.
+AGGREGATE_PASSING_RESULTS = ("success", "skipped")
+
+# `abandoned` is undocumented but real: it is what `needs.<job>.result` held in run
+# 51030180030 for two jobs no runner ever picked up, while the API showed those jobs
+# as `cancelled`. The aggregate passed. The last two stand in for whatever else
+# GitHub adds.
+AGGREGATE_FAILING_RESULTS = ("failure", "cancelled", "abandoned", "timed_out", "something_new")
+
+
+def aggregate_needs() -> list[str]:
+    for line in job_bodies()[AGGREGATE_JOB]:
+        match = re.match(r"^needs:\s*\[(.*)\]$", line.strip())
+        if match:
+            return [job.strip() for job in match.group(1).split(",") if job.strip()]
+    return []
+
+
+def aggregate_step() -> dict[str, str]:
+    """`{"RESULTS": expression, "run": script}` for the aggregate's only step."""
+    lines = job_bodies()[AGGREGATE_JOB]
+    step: dict[str, str] = {}
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("RESULTS:"):
+            step["RESULTS"] = stripped.partition(":")[2].strip()
+        elif stripped.startswith("run:"):
+            _, items, _ = _scalar(lines, i)
+            step["run"] = "\n".join(items)
+    return step
+
+
+class AggregateResultTests(unittest.TestCase):
+    """The `CI` job passes only on results known to be fine.
+
+    These run the script out of ci.yml rather than matching its text, so what is
+    pinned is the verdict and not the spelling.
+    """
+
+    def setUp(self):
+        self.step = aggregate_step()
+
+    def verdict(self, *results: str) -> int:
+        # `bash -e` is the shell GitHub gives a `run:` step with no `shell:`.
+        return subprocess.run(
+            ["bash", "-e", "-c", self.step["run"]],
+            env={**os.environ, "RESULTS": " ".join(results)},
+            capture_output=True,
+            text=True,
+        ).returncode
+
+    def test_aggregate_needs_every_other_job(self):
+        self.assertEqual(
+            sorted(aggregate_needs()),
+            sorted(set(job_bodies()) - {AGGREGATE_JOB}),
+            "a job missing from the aggregate's `needs:` can fail while `CI` stays green",
+        )
+
+    def test_aggregate_reads_the_result_of_every_needed_job(self):
+        self.assertEqual(self.step["RESULTS"], "${{ join(needs.*.result, ' ') }}")
+
+    def test_passes_when_every_job_succeeded_or_was_skipped(self):
+        self.assertEqual(self.verdict(*["success"] * 7), 0)
+        for result in AGGREGATE_PASSING_RESULTS:
+            with self.subTest(result=result):
+                self.assertEqual(self.verdict("success", result, "success"), 0)
+
+    def test_fails_on_any_other_result_in_any_position(self):
+        for result in AGGREGATE_FAILING_RESULTS:
+            for position in range(3):
+                results = ["success", "skipped", "success"]
+                results[position] = result
+                with self.subTest(results=results):
+                    self.assertEqual(self.verdict(*results), 1)
+
+    def test_fails_when_there_are_no_results_to_check(self):
+        self.assertEqual(self.verdict(), 1)
 
 
 if __name__ == "__main__":

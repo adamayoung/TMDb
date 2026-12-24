@@ -121,9 +121,8 @@ silently — if it ever stopped working, every assertion would still read
   `releaseDateMin:` is now read as its GMT calendar day.
 - **The whole proof hangs on one CI job.** Delete `unit-test-timezones`, or trim
   it to a single zone, and a class of test silently stops proving anything. The
-  job is registered in both the `ci` aggregate job's `needs:` list and its
-  `results=( … )` array — a job in neither gates nothing — and the leg asymmetry
-  is documented in the test file.
+  job is in the `ci` aggregate job's `needs:` list, and the leg asymmetry is
+  documented in the test file.
 - **Two parse strategies remain**, and the duplication is intentional. A future
   "tidy this up" that shares them re-introduces silent data corruption; the
   characterisation tests exist to fail if anyone tries.

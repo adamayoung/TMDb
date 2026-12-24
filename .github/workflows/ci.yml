@@ -519,20 +519,21 @@ jobs:
     needs: [changes, lint, lint-markdown, build-test, build-platforms, build-test-linux, unit-test-timezones]
     runs-on: ubuntu-latest
     steps:
+      # Accept only results known to be fine. GitHub also reports `abandoned`, for a
+      # job no runner ever picked up, which a list of bad results let through.
+      # RESULTS covers every job in `needs:`. NEEDS is there to be read in the log.
       - name: Check job results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          NEEDS: ${{ toJSON(needs) }}
         run: |
-          results=( \
-            "${{ needs.changes.result }}" \
-            "${{ needs.lint.result }}" \
-            "${{ needs.lint-markdown.result }}" \
-            "${{ needs.build-test.result }}" \
-            "${{ needs.build-platforms.result }}" \
-            "${{ needs.build-test-linux.result }}" \
-            "${{ needs.unit-test-timezones.result }}" \
-          )
-          for result in "${results[@]}"; do
-            if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
-              echo "Job failed or cancelled: $result"
+          if [[ -z "$RESULTS" ]]; then
+            echo "::error::No job results to check"
+            exit 1
+          fi
+          for result in $RESULTS; do
+            if [[ "$result" != "success" && "$result" != "skipped" ]]; then
+              echo "::error::A job finished as '$result'. NEEDS above shows which one."
               exit 1
             fi
           done

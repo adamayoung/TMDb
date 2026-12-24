@@ -437,14 +437,13 @@ collection rather than failing. Both wrapper types are distinguishable by their
 key (`results` vs `logos`), so assert on that key in any test built from these,
 and a mis-capture fails loudly instead of passing empty.
 
-### A new CI job gates nothing until its name is in the `main` ruleset
+### A new CI job gates nothing until the ruleset names it
 
-*2026-08-21 (#490), corrected 2026-12-23.* The `main` ruleset requires checks
-**by job name**, one entry per job. It does not require the aggregate `ci` job,
-as this entry used to claim. So a new job blocks merges only once its `name:` is
-added to the ruleset, and **renaming or removing a required job blocks every PR**
-until the ruleset matches, because the old name never reports. Read the live list
-rather than trusting a copy:
+*2026-08-21 (#490), corrected 2026-12-24.* This entry used to say that the branch
+ruleset requires one check, the aggregate `CI` job. It doesn't: it lists checks by
+job name, and `CI` is not one of them. The two `Test (<timezone>)` jobs weren't
+either until PR #586 combined the platform and docs jobs and the list was edited to
+match. The live list is the only one to trust:
 
 ```bash
 gh api repos/adamayoung/TMDb/rules/branches/main \
@@ -452,17 +451,16 @@ gh api repos/adamayoung/TMDb/rules/branches/main \
         | .parameters.required_status_checks[].context'
 ```
 
-The aggregate still feeds the at-a-glance `CI` check, and it enumerates its
-dependencies **by hand, twice**:
+- **Adding a job:** it can go red while the PR merges green until its check name
+  is in the ruleset. Also add it to the `ci` job's `needs:` list. That one list is
+  enough, because the results are read with `needs.*.result`, and
+  `Scripts/tests/test_workflow_gates.py` fails if a job is missing from it.
+- **Renaming or removing a job:** the ruleset keeps waiting for the old name, so
+  every PR is blocked until the ruleset is edited too.
 
-1. its `needs: [changes, lint, lint-markdown, build-test, …]` list, and
-2. a `results=( "${{ needs.<job>.result }}" … )` array in its run step.
-
-A job missing from either can go red while `CI` stays green. Adding a job means
-editing the ruleset and both of those. This is the same
-hardcoded-in-N-places trap `.claude/docs/testing.md` records for test-target
-names — which is now **five** sites, the fifth being the `unit-test-timezones`
-matrix job.
+`.claude/docs/testing.md` records the same hardcoded-in-N-places trap for
+test-target names, which is now **five** sites, the fifth being the
+`unit-test-timezones` matrix job.
 
 Note also that the aggregate treats `skipped` as a pass, so the paths filter
 decides what a green `ci` check actually proved. The `swift` key is deliberately
@@ -473,6 +471,20 @@ fixture-only or ci.yml-only change *does* run the build/test jobs. The residual
 gap is narrower: a PR touching only a **non-ci** workflow (`claude.yml`,
 `codeql.yml`, `documentation.yml`, `integration*.yml`) sets only `markdown`, so
 the build/test jobs skip and the aggregate passes on skips.
+
+### A job no runner picks up has the result `abandoned`, not `cancelled`
+
+*2026-12-23, seen in CI run 51030180030.* When GitHub can't find a runner for a job
+("The job was not acquired by Runner"), the API and the web page show that job as
+`cancelled` with no steps, but `needs.<job>.result` holds `abandoned`, a value
+GitHub doesn't document. The aggregate `CI` job failed only on `failure` and
+`cancelled`, so it went green with `Build and Test` never having run. It now passes
+only on `success` and `skipped`.
+
+- **Check `needs` results against the good values, never the bad ones.** The same
+  goes for `if: needs.x.result != 'failure'`.
+- **A red `CI` next to `cancelled` jobs with no steps is a runner shortage**, not
+  the code. Re-run the failed jobs.
 
 ### CodeQL's traced `swift build` needs `--disable-sandbox` on macOS 27 — and it wasn't the Dependabot bump
 
