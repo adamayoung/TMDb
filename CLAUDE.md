@@ -67,6 +67,12 @@ transcript. Code review follows the shared spec
 skills, the project board lifecycle and the supporting subagents are in
 [`workflow.md`](.claude/docs/workflow.md).
 
+**A simpler issue flow is replacing `/deliver`**: `/create-issue` writes a
+short spec of *what* to build, and `/implement-issue [n]` designs, builds,
+reviews and opens the PR for one issue. With no number it takes the next
+issue labelled `claude: ready`, a label only a maintainer can apply. Prefer
+it for new work.
+
 ## Build and Test Tooling
 
 - **Prefer the project skills**: `/build`, `/build-for-testing`, `/test`,
