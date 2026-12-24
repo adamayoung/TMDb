@@ -2364,6 +2364,28 @@ no IPv6 route. The path is unsatisfied, which is the state `URLSession` waits
 on. swift-corelibs-foundation has no `waitsForConnectivity`, so Linux never
 shows this.
 
+### On Linux, a `URLSession` with a `URLCache` can crash when a request is cancelled
+
+*2026-12-23 (#537).* `FoundationNetworking/TaskRegistry.swift:118: Fatal error:
+Trying to access a behaviour for a task that in not in the registry` is a
+swift-corelibs-foundation race, and it takes the whole process down.
+
+With a `URLCache`, starting a task looks the request up on a background queue. A
+`cancel()` that arrives before the reply waits with the start, and both are
+released together: if the request finishes before the cancel is handled, the
+cancel looks up a task that is no longer registered. Without a cache there is no
+lookup and no gap. `release/6.1`, `release/6.2` and `main` all have the lookup.
+
+- **`URLSessionConfiguration.default` has a cache on Linux too**
+  (`URLCache.shared`), so "we don't set one" is not "there isn't one".
+  `TMDbFactory` sets it to `nil`. Do the same for any session a Linux test
+  cancels.
+- The request has to finish almost at once: a mocked `URLProtocol`, or a refused
+  connection. Both were reproduced; a live TMDb response was not.
+- Dropping the cache costs nothing: corelibs never stores a response that has a
+  `Vary` header, and TMDb's have one. Its cache key also **ignores the query
+  string**, so a cache that did store them would mix up searches and languages.
+
 ## Swift concurrency
 
 ### Gate-driven interleaving tests: park inside the transport, open on every path

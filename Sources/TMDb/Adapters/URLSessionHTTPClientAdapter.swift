@@ -143,20 +143,40 @@ extension URLSessionHTTPClientAdapter {
 extension URLSessionHTTPClientAdapter {
 
     #if canImport(FoundationNetworking)
+        /// Starts a data task, unless it has already been cancelled.
+        ///
+        /// Cancelling a task straight after resuming it can crash the process
+        /// in swift-corelibs-foundation, so a request that is cancelled before
+        /// it starts is never resumed.
+        ///
         /// `@unchecked Sendable` is safe here: `URLSessionDataTask` is itself
-        /// thread-safe, and the box's only mutable state (`task`) is fully
-        /// guarded by `lock`, so the box can be shared across the
-        /// cancellation handler and the continuation closure without a data race.
+        /// thread-safe, and the box's mutable state is fully guarded by
+        /// `lock`, so the box can be shared across the cancellation handler
+        /// and the continuation closure without a data race.
         private final class DataTaskBox: @unchecked Sendable {
             private let lock = NSLock()
             private var task: URLSessionDataTask?
+            private var isCancelled = false
 
-            func store(_ task: URLSessionDataTask) {
-                lock.withLock { self.task = task }
+            /// Starts the task, or cancels it unstarted when ``cancel()`` has
+            /// already been called. Either way its completion handler runs.
+            func start(_ task: URLSessionDataTask) {
+                lock.withLock {
+                    self.task = task
+
+                    if isCancelled {
+                        task.cancel()
+                    } else {
+                        task.resume()
+                    }
+                }
             }
 
             func cancel() {
-                lock.withLock { task?.cancel() }
+                lock.withLock {
+                    isCancelled = true
+                    task?.cancel()
+                }
             }
         }
 
@@ -184,14 +204,7 @@ extension URLSessionHTTPClientAdapter {
                         continuation.resume(returning: (data ?? Data(), response))
                     }
 
-                    box.store(dataTask)
-                    dataTask.resume()
-
-                    // Handle case where task was already cancelled before
-                    // the cancellation handler was registered.
-                    if Task.isCancelled {
-                        dataTask.cancel()
-                    }
+                    box.start(dataTask)
                 }
             } onCancel: {
                 box.cancel()

@@ -28,6 +28,9 @@ final class URLSessionHTTPClientAdapterTests {
 
         let configuration = URLSessionConfiguration.default
         configuration.protocolClasses = [MockURLProtocol.self]
+        // Matches the session the library ships on Linux. With a `URLCache`,
+        // the cancellation tests can crash the process there (#537).
+        configuration.urlCache = nil
         self.urlSession = URLSession(configuration: configuration)
         self.httpClient = URLSessionHTTPClientAdapter(urlSession: urlSession)
     }
@@ -134,6 +137,35 @@ final class URLSessionHTTPClientAdapterTests {
         // or a successful response if it finished before cancellation.
         _ = await task.result
     }
+
+    // Linux only: the Darwin path hands cancellation to `URLSession.data(for:)`,
+    // which makes no promise about whether loading starts.
+    #if canImport(FoundationNetworking)
+        @Test("perform when task is already cancelled throws cancelled without starting the request")
+        func performWhenTaskIsAlreadyCancelledDoesNotStartLoading() async throws {
+            let configuration = URLSessionConfiguration.default
+            configuration.protocolClasses = [LoadRecordingURLProtocol.self]
+            configuration.urlCache = nil
+            let client = URLSessionHTTPClientAdapter(urlSession: URLSession(configuration: configuration))
+            let url = try #require(URL(string: "https://some.domain.com/already-cancelled"))
+
+            let task = Task { () -> (any Error)? in
+                withUnsafeCurrentTask { $0?.cancel() }
+
+                do {
+                    _ = try await client.perform(request: HTTPRequest(url: url))
+                    return nil
+                } catch {
+                    return error
+                }
+            }
+            let error = try #require(await task.value) as NSError
+
+            #expect(error.domain == NSURLErrorDomain)
+            #expect(error.code == NSURLErrorCancelled)
+            #expect(!LoadRecordingURLProtocol.hasStartedLoading)
+        }
+    #endif
 
     @Test("perform when header set should be present in URL request")
     func performWhenHeaderSetShouldBePresentInURLRequest() async throws {
@@ -304,3 +336,35 @@ final class URLSessionHTTPClientAdapterTests {
     }
 
 }
+
+#if canImport(FoundationNetworking)
+    /// Records whether any request reached `startLoading()`.
+    ///
+    /// Kept apart from `MockURLProtocol`, whose state is process-global and
+    /// driven by other suites at the same time.
+    private final class LoadRecordingURLProtocol: URLProtocol, @unchecked Sendable {
+
+        private static let lock = NSLock()
+        private nonisolated(unsafe) static var unsafeHasStartedLoading = false
+
+        static var hasStartedLoading: Bool {
+            lock.withLock { unsafeHasStartedLoading }
+        }
+
+        override static func canInit(with _: URLRequest) -> Bool {
+            true
+        }
+
+        override static func canonicalRequest(for request: URLRequest) -> URLRequest {
+            request
+        }
+
+        override func startLoading() {
+            Self.lock.withLock { Self.unsafeHasStartedLoading = true }
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+        }
+
+        override func stopLoading() {}
+
+    }
+#endif
