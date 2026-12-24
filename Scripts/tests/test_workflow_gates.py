@@ -494,17 +494,17 @@ EXPECTED_VERSIONCHECK_FILTER = ["README.md", "CHANGELOG.md"]
 EXPECTED_DOCS_FILTER = ["**/*.docc/**"]
 
 # Per-workflow, not a global total. A single `assertGreaterEqual(checked, 10)`
-# would be satisfied by ci.yml's 16 alone, so the other five files could all
+# would be satisfied by ci.yml's 11 alone, so the other five files could all
 # parse to zero — the exact slack `run-script-tests.py` argues against. These are
 # also the only assertion covering claude.yml, integration.yml and
 # documentation.yml, which have no `EXPECTED_*_FILTER` pin.
 EXPECTED_LITERAL_PATH_COUNTS = {
-    "ci.yml": 16,
+    "ci.yml": 11,
     "claude.yml": 0,
     "codeql.yml": 0,
     "documentation.yml": 1,
     "integration-failure.yml": 0,
-    "integration.yml": 3,
+    "integration.yml": 2,
 }
 
 EXPECTED_LINT_GATE_OUTPUTS = frozenset({"swift", "markdown", "versioncheck"})
@@ -694,6 +694,16 @@ class ChangeGateTests(unittest.TestCase):
                     f"'{key}' is filtered but never exported, so every "
                     f"needs.changes.outputs.{key} is the empty string and its steps "
                     "silently never run",
+                )
+
+    def test_every_output_is_forced_on_for_the_weekly_run(self):
+        """A new output without the override would silently skip its jobs weekly."""
+        self.assertIn("\n  schedule:\n", self.ci, "floor: ci.yml has no weekly run")
+        for key, value in changes_outputs().items():
+            with self.subTest(output=key):
+                self.assertEqual(
+                    value,
+                    f"${{{{ github.event_name == 'schedule' || steps.filter.outputs.{key} }}}}",
                 )
 
     def test_every_referenced_output_exists(self):

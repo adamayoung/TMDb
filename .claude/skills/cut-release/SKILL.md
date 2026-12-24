@@ -26,8 +26,9 @@ Stop on any failure; report which one and what to do.
   (`git status --porcelain`, `git rev-list --count main..origin/main`).
 - `git fetch --tags`; establish the last release:
   `git tag --sort=-v:refname | head -1`.
-- CI is **green on the current `main` tip**:
-  `gh api repos/adamayoung/TMDb/commits/<sha>/check-runs`. This is the *entry*
+- CI and Integration are **green on the current `main` tip**. Merging does not
+  run either of them, so look for runs on that exact commit and dispatch them if
+  there are none (see "Running CI on `main`" in Phase 7). This is the *entry*
   check — the commit that actually gets tagged does not exist yet (Phase 7
   creates it), and Phase 7 re-checks that one. Starting from a red `main` just
   means finding out later.
@@ -181,19 +182,29 @@ the diff is Markdown only — but `/pr` owns that call; do not pre-empt it.
 
 Merge once green.
 
-**Then wait for `main`'s own run.** `ci.yml` triggers on push to `main` with
-`**/*.md` among its paths, so the squashed merge commit gets a CI run of its
-own — a *different* commit from the PR head, and the one the tag will point at.
-Phase 1's "green on the exact commit being tagged" means this run, not the PR's.
-Poll it:
+**Running CI on `main`.** The squashed merge commit is a *different* commit from
+the PR head, and the one the tag will point at. `ci.yml` and `integration.yml` do
+**not** run on push to `main`, so start them there yourself:
 
 ```bash
-gh api repos/adamayoung/TMDb/commits/$(git rev-parse HEAD)/check-runs \
-  --jq '[.check_runs[] | {name, status, conclusion}]'
+gh api -X POST repos/adamayoung/TMDb/actions/workflows/ci.yml/dispatches -f ref=main
+gh api -X POST repos/adamayoung/TMDb/actions/workflows/integration.yml/dispatches -f ref=main
 ```
 
-Red or still running → do not tag. This is the cheapest place in the whole skill
-to be patient.
+Then poll the runs on that exact commit:
+
+```bash
+git checkout main && git pull
+gh api "repos/adamayoung/TMDb/actions/runs?head_sha=$(git rev-parse HEAD)" \
+  --jq '[.workflow_runs[] | {name, event, status, conclusion}]'
+```
+
+`CI` and `Integration` must both be **listed** and successful. CodeQL and
+Documentation still run on every merge, so a list that is all green but has no
+`CI` entry means CI never ran, not that it passed.
+
+Red, missing or still running → do not tag. This is the cheapest place in the
+whole skill to be patient.
 
 ## Phase 8 — Tag
 
@@ -235,7 +246,7 @@ shipped, name them — that is the moment someone can still object.
 
 - **A red tag.** Tagging a commit whose CI never passed. Phase 1 exists for this;
   do not skip it because "the PR was green" — the merge commit is a different
-  commit, and it gets its own run.
+  commit, and it gets a run only when you dispatch one.
 - **Assuming a bad tag is cheap to undo.** Two active tag rulesets cover `~ALL`
   tags with `creation`, `update` and `deletion` rules. The repository-role bypass
   means the owner *can* force it, but nothing here is a casual `git push --delete`

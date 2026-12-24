@@ -4,19 +4,13 @@ on:
   pull_request:
     branches:
       - main
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/ci.yml"
-      - ".swiftformat"
-      - ".swiftlint.yml"
-      - ".swift-version"
-      - "**/*.swift"
-      - "**/*.md"
-      - "Scripts/**"
-      - "Makefile"
-      - "Tests/TMDbTests/Resources/**"
+  # No `push` trigger, deliberately: `main` requires PR branches to be up to date
+  # and squash-merges them, so a merge produces the tree its PR already tested.
+  # The weekly run is what keeps Codecov's `main` baseline and the `main`-scoped
+  # caches (the only ones a new PR can restore) alive.
+  schedule:
+    # Every Sunday at 3am, clear of the midnight Integration and CodeQL runs
+    - cron: '0 3 * * 0'
   workflow_dispatch:
 
 concurrency:
@@ -29,11 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
+    # The weekly run has no diff worth filtering on (paths-filter would look at
+    # the last commit alone), so every output is forced on for it.
     outputs:
-      swift: ${{ steps.filter.outputs.swift }}
-      markdown: ${{ steps.filter.outputs.markdown }}
-      versioncheck: ${{ steps.filter.outputs.versioncheck }}
-      docs: ${{ steps.filter.outputs.docs }}
+      swift: ${{ github.event_name == 'schedule' || steps.filter.outputs.swift }}
+      markdown: ${{ github.event_name == 'schedule' || steps.filter.outputs.markdown }}
+      versioncheck: ${{ github.event_name == 'schedule' || steps.filter.outputs.versioncheck }}
+      docs: ${{ github.event_name == 'schedule' || steps.filter.outputs.docs }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -93,15 +89,8 @@ jobs:
               # Checkout and `Run-list builder check` are already gated on
               # `swift || markdown`, and `swift` stays false so the macOS jobs
               # still land on ubuntu-latest. Side effect, accepted: `markdown` also
-              # gates the `lint-markdown` job, so a workflow-only PR now spins that up too —
-              # one container linting an unchanged set of files. (This covers
-              # pull requests, which is where the
-              # gate matters — `on.pull_request` carries no `paths:` filter, so
-              # every PR evaluates these outputs. `on.push.paths` above still
-              # lists only ci.yml, deliberately: widening it would fire the whole
-              # six-job workflow on pushes touching integration.yml or claude.yml,
-              # and every change reaches main through a PR that has already run
-              # this suite.)
+              # gates the `lint-markdown` job, so a workflow-only PR now spins that
+              # up too — one container linting an unchanged set of files.
               - '.github/workflows/**'
 
   lint:

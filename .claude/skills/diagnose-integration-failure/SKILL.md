@@ -6,15 +6,16 @@ description: Diagnose a failing TMDb integration-test run — summarise the fail
 # Diagnose an integration-test failure
 
 The TMDb integration tests hit the **live** TMDb API. The suite runs on three
-triggers — **`pull_request` / `push`** (where it *gates* the change) and
-**`schedule`** (the weekly live-API canary). **Which run failed flips the most
-likely cause, so determine the trigger first** (step 0):
+triggers — **`pull_request`** (where it *gates* the change),
+**`schedule`** (the weekly live-API canary) and **`workflow_dispatch`** (manual).
+**Which run failed flips the most likely cause, so determine the trigger first**
+(step 0):
 
-- **PR / push-triggered** → this run is the gate for a code change, so a
-  **regression in the diff is a real candidate** — weigh it alongside backend/data
-  drift. This is the common case when invoked from `/watch-pr` or `/fix-pr-checks`.
-- **Scheduled** → no code changed, so a regression is **unlikely**; the cause is
-  almost certainly a backend change, drifted test data, or a transient error.
+- **PR-triggered** (or dispatched on a PR branch) → this run is the gate for a
+  code change, so a **regression in the diff is a real candidate** — weigh it
+  alongside backend/data drift. This is the common case when invoked from `/watch-pr` or `/fix-pr-checks`.
+- **Scheduled** (or dispatched on `main`) → no code changed, so a regression
+  is **unlikely**; the cause is almost certainly a backend change, drifted test data, or a transient error.
 
 > **Wrong suite?** If a **CI** check failed instead (lint, markdown, build, or
 > unit tests from `ci.yml`), use `/diagnose-ci-failure`. That one leads with the
@@ -57,7 +58,7 @@ suite/test where visible.
 **ranked by the trigger** (step 0). Each cause 1 or 2 carries its `observed:`
 line, or is marked `unverified`:
 
-- **If PR / push-triggered**, add as a **top candidate**:
+- **If PR-triggered**, add as a **top candidate**:
   0. **A regression in the changed code** — read the diff (`git diff main...HEAD`).
      A new/renamed request path or query item, a changed model/`CodingKeys`, or a
      decoder tweak can break a live call. This run is the gate, so the diff is a
@@ -96,9 +97,9 @@ Keep it under ~150 words.
    you (e.g. `/watch-pr` / `/fix-pr-checks` diagnose a **PR** run), use that.
    Otherwise read it from the run with `mcp__github__actions_get` method
    `get_workflow_run` (owner/repo from the `origin` remote, `resource_id: <id>`) →
-   `event` is `pull_request`, `push`, or `schedule` (headless / no MCP:
+   `event` is `pull_request`, `schedule` or `workflow_dispatch` (headless / no MCP:
    `gh run view <id> --json event,displayTitle`). If you can't tell, assume
-   **PR/push** when a local diff vs `main` exists, else scheduled.
+   **PR** when a local diff vs `main` exists, else scheduled.
 
 1. **Locate the failure log**, in this order — use the first that exists:
    - A path the caller handed you (e.g. `failure-log.txt` in the working
