@@ -117,6 +117,7 @@ private extension APIRequestQueryItems {
         }
 
         self[ifPresent: .watchRegion] = filter.watchRegion
+        self[ifPresent: .region] = filter.country
 
         applyCertificationAndExtendedFilters(from: filter)
     }

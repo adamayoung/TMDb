@@ -243,6 +243,27 @@ struct DiscoverMoviesRequestTests { // swiftlint:disable:this type_body_length
         )
     }
 
+    @Test("queryItems with country sends region")
+    func queryItemsWithCountrySendsRegion() {
+        let filter = DiscoverMovieFilter(country: "US")
+        let request = DiscoverMoviesRequest(filter: filter)
+
+        #expect(request.queryItems == ["region": "US"])
+    }
+
+    @Test("queryItems with country and watch region sends both")
+    func queryItemsWithCountryAndWatchRegionSendsBoth() {
+        let filter = DiscoverMovieFilter(watchRegion: "GB", country: "US")
+        let request = DiscoverMoviesRequest(filter: filter)
+
+        #expect(
+            request.queryItems == [
+                "watch_region": "GB",
+                "region": "US"
+            ]
+        )
+    }
+
     @Test("queryItems with certification")
     func queryItemsWithCertification() {
         let filter = DiscoverMovieFilter(certification: "PG-13")

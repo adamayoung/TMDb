@@ -209,7 +209,8 @@ struct DiscoverMovieFilterFluentTests {
             releaseDateMax: Date(timeIntervalSince1970: 2_000_000),
             withoutWatchProviders: [9],
             genresJoin: .or,
-            keywordsJoin: .or
+            keywordsJoin: .or,
+            country: "FR"
         )
     }
 

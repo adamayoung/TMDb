@@ -80,6 +80,27 @@ logical `AND` by default, meaning a result must match **every** value. Use
 let filter = DiscoverMovieFilter().withGenres([28, 12], joinedBy: .or)
 ```
 
+### Getting a Country's Release Dates
+
+A movie is released on different dates around the world. By default each
+result carries its primary release date. Set
+``DiscoverMovieFilter/country`` to get the release date in one country
+instead.
+
+```swift
+// Popular movies, each with its release date in the United States
+let filter = DiscoverMovieFilter(country: "US")
+
+let movies = try await tmdbClient.discover.movies(filter: filter)
+```
+
+On its own the country does not change which movies are returned. Combined
+with ``DiscoverMovieFilter/releaseDateMin``,
+``DiscoverMovieFilter/releaseDateMax`` or
+``DiscoverMovieFilter/releaseTypes``, only that country's releases are
+matched. It is separate from ``DiscoverMovieFilter/watchRegion``, which
+selects the country used by the watch provider filters.
+
 ## Discovering TV Series
 
 Use ``DiscoverService/tvSeries(filter:sortedBy:page:language:)`` to

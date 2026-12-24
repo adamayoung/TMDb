@@ -334,6 +334,24 @@ needs both. In this package: the year-granular `primaryReleaseYear` filter maps 
 `primary_release_date.*`, and the `Date`-granular `releaseDateMin`/`releaseDateMax`
 maps to `release_date.*`.
 
+### `region` on `discover/movie` swaps the release date, and narrows only with a date window
+
+*2026-12-24.* Sent alone, `region` returns the **same movies in the same
+order** and replaces each result's `release_date` with that country's date:
+on the first page of `primary_release_year=2026`, 14 of 20 dates changed for
+`region=US`. Adding `with_release_type` without a date window still changes
+nothing about which movies match (186 Danish-language 2019 movies with or
+without it, for any region).
+
+It narrows only alongside `release_date.gte`/`.lte`, where the window is then
+matched against that country's releases: Danish-language movies with a
+release in June 2019 were 25 with no region, 17 for `region=DK` and 0 for
+`region=US`, and `with_release_type` cut each of those further. A blank or
+unknown region is ignored (HTTP 200, same as none), and the code is not case
+sensitive. In this package it is `DiscoverMovieFilter.country`, which is not
+defaulted from `TMDbConfiguration.defaultCountry` because that would change
+the dates existing callers get.
+
 ### TMDb silently ignores unknown query parameters (returns 200)
 
 *2026-06-24.* `discover/movie` and `discover/tv` return **HTTP 200** for a bogus

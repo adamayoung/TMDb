@@ -192,6 +192,25 @@ public struct DiscoverMovieFilter: Equatable, Hashable, Sendable {
     public let keywordsJoin: DiscoverFilterJoin?
 
     ///
+    /// The country whose release date each movie is returned with
+    /// (ISO-3166-1).
+    ///
+    /// Sent as TMDb's `region` parameter. When set, each result's
+    /// ``MovieListItem/releaseDate`` is the movie's release date in this
+    /// country rather than its primary release date. On its own it does not
+    /// change which movies are returned.
+    ///
+    /// ``releaseDateMin``, ``releaseDateMax`` and ``releaseTypes`` then match
+    /// against this country's releases only, so combined with a release date
+    /// range it also narrows the results.
+    ///
+    /// This is not ``watchRegion``, which only selects the country used by the
+    /// watch provider filters. TMDb ignores a country code it does not
+    /// recognise.
+    ///
+    public let country: String?
+
+    ///
     /// Creates a discover movies filter.
     ///
     /// - Parameters:
@@ -230,6 +249,8 @@ public struct DiscoverMovieFilter: Equatable, Hashable, Sendable {
     ///   - withoutWatchProviders: Watch provider identifiers to exclude.
     ///   - genresJoin: The logical operator used to join ``genres``.
     ///   - keywordsJoin: The logical operator used to join ``keywords``.
+    ///   - country: The country whose release date each movie is returned
+    ///     with (ISO-3166-1).
     ///
     public init(
         people: [Person.ID]? = nil,
@@ -264,7 +285,8 @@ public struct DiscoverMovieFilter: Equatable, Hashable, Sendable {
         releaseDateMax: Date? = nil,
         withoutWatchProviders: [WatchProvider.ID]? = nil,
         genresJoin: DiscoverFilterJoin? = nil,
-        keywordsJoin: DiscoverFilterJoin? = nil
+        keywordsJoin: DiscoverFilterJoin? = nil,
+        country: String? = nil
     ) {
         self.people = people
         self.originalLanguage = originalLanguage
@@ -299,6 +321,7 @@ public struct DiscoverMovieFilter: Equatable, Hashable, Sendable {
         self.withoutWatchProviders = withoutWatchProviders
         self.genresJoin = genresJoin
         self.keywordsJoin = keywordsJoin
+        self.country = country
     }
 
 }
