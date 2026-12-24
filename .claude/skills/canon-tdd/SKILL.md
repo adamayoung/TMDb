@@ -71,9 +71,10 @@ Apply the loop with the project's tooling and conventions:
 
 - **Framework:** Swift Testing — `@Suite`, `@Test`, `#expect`, `#require`. Never
   force-unwrap in tests; unwrap optionals with `try #require(...)`.
-- **Run tests via the delegated skills**, not `make` directly, so output stays
-  out of context: `/test` (unit) and `/integration-test` (live API). Re-run after
-  each red→green and after refactoring.
+- **Run one test directly** (`swift test --filter "Suite/test"`), and a full
+  suite through the `tooling-runner` agent, so its log stays out of context:
+  the `test` target (unit) and the `integration-test` target (live API).
+  Re-run after each red→green and after refactoring.
 - **Both layers are required for new behaviour.** Unit tests with JSON fixtures
   AND integration tests against the live API — put both kinds of items on the
   test list from the start.

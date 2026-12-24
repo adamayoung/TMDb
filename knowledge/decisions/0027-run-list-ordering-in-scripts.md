@@ -1,6 +1,7 @@
 # ADR-0027: Compute the triage run-list in `Scripts/`, not in a workflow
 
-- **Status:** Accepted (unreleased — tooling only)
+- **Status:** Superseded by
+  [ADR-0032](0032-issue-flow-replaces-deliver.md)
 - **Date:** 2026-08-20
 - **Deciders:** Adam Young
 

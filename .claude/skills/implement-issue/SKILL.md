@@ -128,8 +128,9 @@ Then establish, with file paths and symbol names you have opened:
 1. **What TMDb really does.** Check the endpoint with the TMDb MCP server
    (`mcp__tmdb__*`) and the OpenAPI spec, as
    [`.claude/docs/tmdb-api.md`](../../docs/tmdb-api.md) describes. Check the
-   issue's own claims the same way. Sample tens of records before deciding a
-   field's optionality.
+   issue's own claims the same way, and vary the other parameters while you
+   do: a claim that held for the reporter's one request may not hold in
+   general. Sample tens of records before deciding a field's optionality.
 2. **How the nearest siblings do it.** Read the one or two closest existing
    members of the family: another method on the service, another model,
    another filter. Note the input validation, the error case thrown, the
@@ -210,7 +211,9 @@ Give it the absolute package directory (`git rev-parse --show-toplevel`) and
 the target. Its report echoes the directory it used: check that line names
 your tree before you believe the result. A report without its `Directory` and
 `Status` lines is void; run it again. For one test, `swift test --filter
-"Suite/test"` directly is fine.
+"Suite/test"` directly is fine, and it is the only run that proves a named
+test executed: a full-suite report carries counts, not names.
+[`tooling.md`](../../docs/tooling.md) has the runner's contract in full.
 
 Then, in this order:
 
@@ -267,10 +270,11 @@ networking layer or `HTTPClient`, a hand-written `Decodable`, credentials or
 URL building, public API beyond one simple additive member, or more than
 about 400 changed lines outside tests and docs.
 
-When the branch touches networking, credentials, URL or query building,
-logging, `Package.swift`, `.github/workflows/` or `.claude/settings*`, run the
-built-in `/security-review` the same way, in a second fresh subagent, after
-the first returns.
+When the branch touches the `HTTPClient` layer, credentials or session
+handling, how a URL's path is built, logging, `Package.swift`,
+`.github/workflows/` or `.claude/settings*`, run the built-in
+`/security-review` the same way, in a second fresh subagent, after the first
+returns. A new query item on an existing request does not need it.
 
 Gate: a review has run only if it read this branch's diff. The stat line the
 reviewer quotes must match your own; otherwise run it again.
@@ -312,7 +316,8 @@ gh pr create --repo adamayoung/TMDb --base main --head <branch> --title "<title>
 gh issue edit <N> --remove-label "claude: in progress" --add-label "claude: in review"
 ```
 
-The GitHub MCP does the same job where `gh` is not available (ADR-0009).
+The `gh` commands in this skill are the plain form of each call. The GitHub
+MCP (`mcp__github__*`) is the default where it is mounted (ADR-0009).
 
 ## 8. Watch the PR
 
@@ -342,6 +347,14 @@ In the same PR, before it is ready:
   command's behaviour is tested by running the command.
 - Record only what is durable and not already in the repository. Recording
   nothing is a valid outcome.
+- Follow [`knowledge/README.md`](../../../knowledge/README.md) for the entry
+  shape, and for retiring the entries this change made untrue: if the branch
+  touched `Makefile`, `Package.swift`, `.github/workflows/` or `.claude/`,
+  grep `knowledge/` for entries that cite what changed, and rewrite or delete
+  them.
+- A lesson that would hold on any project, not only this one, may also suit
+  the maintainer's personal wiki. Where the `wiki` MCP is present, search it
+  first and offer the entry with `propose_entry`. Never save one unasked.
 
 A lesson that contradicts a line in this skill, `CLAUDE.md` or a topic doc
 is not fixed on the feature branch. Quote the line and the replacement in the

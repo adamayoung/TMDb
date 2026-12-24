@@ -3,7 +3,8 @@
 The **single source of truth** for reviewing changes to the TMDb Swift package.
 Both reviewers follow this one file so they stay aligned:
 
-- the **local** `code-reviewer` agent (run via `/pr` and `/deliver`), and
+- the **local** review that `/implement-issue` runs before a push (the
+  built-in `/code-review`, in a fresh subagent), and
 - the **GitHub Actions** reviewer (`.github/workflows/claude.yml`).
 
 Keeping them aligned matters: when the two reviews use different criteria, the
@@ -28,7 +29,7 @@ away:
   via `WebFetch`, sosumi). Do the deep verification the sections below
   describe: model↔API alignment, fixture accuracy, and Apple-API checks.
   **But do not build or run tests** — no `make`, no `swift build`, no
-  `swift test`, and don't invoke `/build`, `/test` or `/integration-test`.
+  `swift test`, and don't spawn the `tooling-runner` agent.
   Reviewing is a reading task: the caller has already run every gate and owns
   the worktree's single build slot, and parallel reviewers building into one
   scratch path *invalidate* each other's build plans rather than queueing. If

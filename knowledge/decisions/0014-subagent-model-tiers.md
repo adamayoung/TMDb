@@ -1,7 +1,7 @@
 # ADR-0014: Model-tier policy for skills and subagents
 
 - **Status:** Accepted (amended in part by
-  [ADR-0020](0020-review-knowledge-audit-tier.md))
+  [ADR-0032](0032-issue-flow-replaces-deliver.md): only the `tooling-runner` and review tiers still apply)
 - **Date:** 2026-07-06
 - **Deciders:** Adam Young, Claude
 

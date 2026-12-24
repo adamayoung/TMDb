@@ -10,10 +10,9 @@ sentinel comment there points here), or a plan already contains one breaking
 change (batch deliberately, or record why not) — and **`/cut-release` reads it
 before tagging**, which is the backstop for entries queued after the CHANGELOG
 section was already open.
-**Write to it** via `/capture-knowledge` whenever a fix is rejected or
-deferred *because* it is breaking. **Remove an entry when it ships** (the
-CHANGELOG records it) or is rejected outright (record that in
-`skill-improvement-log.md`).
+**Write to it** whenever a fix is rejected or deferred *because* it is
+breaking. **Remove an entry when it ships** (the CHANGELOG records it) or is
+rejected outright.
 
 > **Status: 20.0.0 shipped on 2026-12-03, and the 21.0.0 window is OPEN.**
 > Anything added here is queued for **21.0.0**. Every entry below was carried

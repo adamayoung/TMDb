@@ -1,6 +1,7 @@
 # ADR-0015: Durable `/deliver` run state in `.git/deliver/`
 
-- **Status:** Accepted (unreleased — tooling only, no library impact)
+- **Status:** Superseded by
+  [ADR-0032](0032-issue-flow-replaces-deliver.md)
 - **Date:** 2026-07-29
 - **Deciders:** Adam Young
 

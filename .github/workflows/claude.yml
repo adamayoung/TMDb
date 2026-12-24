@@ -16,7 +16,7 @@ on:
     types: [created]
 
 # A new push (synchronize) supersedes the in-flight review for the same PR —
-# cancel it so reviews don't stack up and double-post while watch-pr iterates.
+# cancel it so reviews don't stack up and double-post while a fix loop iterates.
 #
 # The group is keyed by event type as well as PR number. Without that, the
 # review's own `track_progress` tracking comment fires an `issue_comment` event
@@ -58,7 +58,7 @@ jobs:
 
             Read and follow `.github/CODE_REVIEW.md` (it is checked out in the
             workspace). It is the SINGLE SOURCE OF TRUTH shared with the local
-            `code-reviewer` agent, so the two reviews stay aligned. It defines the
+            review, so the two reviews stay aligned. It defines the
             goal, severity rubric, project context/architecture, in/out scope, and
             the output shape. Do not invent criteria — the file wins.
 

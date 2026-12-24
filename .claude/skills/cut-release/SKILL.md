@@ -176,9 +176,10 @@ change request, apply it and return to this phase; the gate re-arms every time.
 
 Only after approval. The branch already exists from Phase 3.
 
-Commit the Phase 3 edits as `🔧 Prepare the <version> release`, open the PR via
-`/pr`, and let its CI run. The narrowed docs/config gate usually applies here —
-the diff is Markdown only — but `/pr` owns that call; do not pre-empt it.
+Commit the Phase 3 edits as `🔧 Prepare the <version> release`, run the pre-PR
+gate, open the PR, and let its CI run. The docs and config narrowing in
+[`workflow.md`](../../docs/workflow.md#completion-checklist) usually applies
+here, because the diff is Markdown only.
 
 Merge once green.
 
