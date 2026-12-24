@@ -49,8 +49,9 @@ so the two shapes cannot drift apart across mapping sites:
   under-match a genuine one.
 - Matched on `NSURLErrorDomain` + `NSURLErrorCancelled` rather than
   `as? URLError`, because of the Linux bridge. This is deliberately **not**
-  provable by the integration suite, which never runs on Linux in CI — a
-  Linux-runnable unit test injecting that `NSError` is the real coverage.
+  left to the integration suite to prove — a Linux-runnable unit test injecting
+  that `NSError` is the real coverage. (When this was written the suite never ran
+  on Linux in CI; pull requests have run it there since 2026-12.)
 
 **`RetryHTTPClient` keeps its own two checks unchanged.** They answer a different
 question — *should this be retried?* — for which a session-initiated

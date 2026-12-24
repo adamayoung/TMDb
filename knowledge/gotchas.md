@@ -121,11 +121,29 @@ The macOS jobs add a second trap: their `runs-on` selects `xcode-27` vs
 `test_runner_selection_covers_every_step_condition` requires any step gated more
 widely than the runner selection to carry a `# runner-safe:` comment saying why.
 
-**`on.pull_request` carries no `paths:` filter — only `on.push` does.** So every
-PR triggers the workflow regardless, and the `changes` job's `dorny/paths-filter`
-outputs are what actually gate the work. Editing `on.push.paths` changes only the
-post-merge push run; it has no effect on PR runs. Reason about the filter
-outputs, not `on.paths`, when asking "will my check run on this PR?"
+**`on.pull_request` carries no `paths:` filter.** So every PR triggers the
+workflow regardless, and the `changes` job's `dorny/paths-filter` outputs are what
+actually gate the work. Reason about the filter outputs when asking "will my check
+run on this PR?"
+
+### Merging to `main` does not run CI or Integration
+
+*2026-12-23.* `ci.yml` and `integration.yml` have no `push` trigger. The ruleset
+requires PR branches to be up to date and squash-merges them, so the merge commit
+has the same tree the PR just tested, and re-running cost up to seven scarce macOS
+jobs per merge. Consequences:
+
+- **An all-green merge commit proves nothing about CI.** Its check runs come from
+  CodeQL and Documentation only. Before a release, dispatch both workflows on
+  `main` (`/cut-release` Phase 7).
+- **Codecov's `main` baseline is weekly** (`ci.yml`'s Sunday schedule). A PR is
+  compared with the nearest ancestor that has a report, which is why
+  `.codecov.yml` sets `allow_coverage_offsets`. Dispatch `ci.yml` on `main` for a
+  fresh one.
+- **Only `main`'s caches are shared with new PRs**, and only the weekly run saves
+  them. After a change to `ci.yml` or `Package.swift` (both in the cache key), each
+  PR's first run is cold until the next Sunday run or a dispatch on `main`.
+- If the up-to-date rule is ever relaxed, put the `push` triggers back.
 
 ### An issue template's field is a convention, not a schema — parse it defensively
 
@@ -419,19 +437,30 @@ collection rather than failing. Both wrapper types are distinguishable by their
 key (`results` vs `logos`), so assert on that key in any test built from these,
 and a mis-capture fails loudly instead of passing empty.
 
-### A new CI job gates nothing unless it is registered in **two** places
+### A new CI job gates nothing until the ruleset names it
 
-*2026-08-21 (#490).* The branch ruleset requires one check — the aggregate
-`ci` job — and that job enumerates its dependencies **by hand, twice**:
+*2026-08-21 (#490), corrected 2026-12-24.* This entry used to say that the branch
+ruleset requires one check, the aggregate `CI` job. It doesn't: it lists checks by
+job name, and `CI` is not one of them. The two `Test (<timezone>)` jobs weren't
+either until PR #586 combined the platform and docs jobs and the list was edited to
+match. The live list is the only one to trust:
 
-1. its `needs: [changes, lint, lint-markdown, build-test, …]` list, and
-2. a `results=( "${{ needs.<job>.result }}" … )` array in its run step.
+```bash
+gh api repos/adamayoung/TMDb/rules/branches/main \
+  --jq '.[] | select(.type == "required_status_checks")
+        | .parameters.required_status_checks[].context'
+```
 
-A job missing from either is invisible to the required check, so it can go red
-while the PR merges green. Adding a job means editing both. This is the same
-hardcoded-in-N-places trap `.claude/docs/testing.md` records for test-target
-names — which is now **five** sites, the fifth being the `unit-test-timezones`
-matrix job.
+- **Adding a job:** it can go red while the PR merges green until its check name
+  is in the ruleset. Also add it to the `ci` job's `needs:` list. That one list is
+  enough, because the results are read with `needs.*.result`, and
+  `Scripts/tests/test_workflow_gates.py` fails if a job is missing from it.
+- **Renaming or removing a job:** the ruleset keeps waiting for the old name, so
+  every PR is blocked until the ruleset is edited too.
+
+`.claude/docs/testing.md` records the same hardcoded-in-N-places trap for
+test-target names, which is now **five** sites, the fifth being the
+`unit-test-timezones` matrix job.
 
 Note also that the aggregate treats `skipped` as a pass, so the paths filter
 decides what a green `ci` check actually proved. The `swift` key is deliberately
@@ -442,6 +471,20 @@ fixture-only or ci.yml-only change *does* run the build/test jobs. The residual
 gap is narrower: a PR touching only a **non-ci** workflow (`claude.yml`,
 `codeql.yml`, `documentation.yml`, `integration*.yml`) sets only `markdown`, so
 the build/test jobs skip and the aggregate passes on skips.
+
+### A job no runner picks up has the result `abandoned`, not `cancelled`
+
+*2026-12-23, seen in CI run 51030180030.* When GitHub can't find a runner for a job
+("The job was not acquired by Runner"), the API and the web page show that job as
+`cancelled` with no steps, but `needs.<job>.result` holds `abandoned`, a value
+GitHub doesn't document. The aggregate `CI` job failed only on `failure` and
+`cancelled`, so it went green with `Build and Test` never having run. It now passes
+only on `success` and `skipped`.
+
+- **Check `needs` results against the good values, never the bad ones.** The same
+  goes for `if: needs.x.result != 'failure'`.
+- **A red `CI` next to `cancelled` jobs with no steps is a runner shortage**, not
+  the code. Re-run the failed jobs.
 
 ### CodeQL's traced `swift build` needs `--disable-sandbox` on macOS 27 — and it wasn't the Dependabot bump
 
@@ -489,8 +532,8 @@ So adding a step to the `lint` target (or to `ci`) gates only a local
 shipped this way for one review round before it was caught.
 
 **Wire a new check in both places**, and add its inputs to the `changes`
-paths-filter *and* `on.push.paths` — otherwise a PR touching only that script
-skips the whole job that runs it.
+paths-filter — otherwise a PR touching only that script skips the whole job that
+runs it.
 
 Six checks are mirrored this way today — `check-defaulted-witnesses.py`,
 `check-fixtures.py`, `check-docc-curation.py`, `check-prose-call-forms.py`,
@@ -683,8 +726,8 @@ the cache being frozen at its first write forever. Both halves are measurable
 (`gh api /repos/adamayoung/TMDb/actions/caches`, see *Proving what an Actions
 cache actually did* below): on 2026-08-21 the pre-fix `macOS-swift-` entry on
 `refs/heads/main` was created **2026-04-26** and had never been re-saved in 117
-days, while the fixed idiom at `build-platforms` held three generations from
-four days of `ci.yml` edits. A `${{ github.run_id }}` component would make the
+days, while the fixed idiom at `build-platforms` (cached until PR #586) held
+three generations from four days of `ci.yml` edits. A `${{ github.run_id }}` component would make the
 save per-run, at the price of a fresh multi-hundred-MB entry every run against
 GitHub's 10 GB LRU-evicted per-repo cap — rejected in PR #493.
 
@@ -1343,7 +1386,7 @@ grep -B6 "class SystemLanguageModel" \
 *2026-08-13 (#449).* Sibling to the Linux entry above. `make ci`
 compiles for the **macOS host and nothing else**: `swift build` cannot target
 another platform, so iOS, tvOS, watchOS and visionOS are covered *only* by
-`.github/workflows/ci.yml`'s **`build-platforms`** matrix job. A green `make ci`
+`.github/workflows/ci.yml`'s **`build-platforms`** job. A green `make ci`
 says nothing about the other four — and that gap is precisely what let issue
 416 ship.
 

@@ -7,14 +7,14 @@ description: Diagnose and fix a failing scheduled (or standalone) TMDb Integrati
 
 The **`Integration`** workflow (`.github/workflows/integration.yml`) runs the
 live-API integration suite on a **weekly schedule** (`cron: '0 0 * * 0'` — Sunday
-00:00 UTC), as well as on PRs/pushes. The scheduled run is a **live-API canary**:
+00:00 UTC), as well as on PRs. The scheduled run is a **live-API canary**:
 nothing in the code changed, so a failure means the live TMDb API drifted, a test's
 assumed data went stale, or a transient error/rate-limit hit. This skill takes such
 a failure from **red run → green main**: diagnose it, then either re-run a transient
 or fix the real cause on its own branch and open (and optionally merge) a PR.
 
 > **Scope.** This is for an Integration failure **not attached to an open feature
-> PR** — the scheduled canary, a `workflow_dispatch`, or a failure on `main`. When a
+> PR** — the scheduled canary, a `workflow_dispatch`, or any other failure on `main`. When a
 > failing Integration check belongs to an **open PR**, `/watch-pr` and
 > `/fix-pr-checks` own that; they delegate the *pre-existing/unrelated* case back
 > here (fix on a branch off `main`), which is exactly this skill's job.
@@ -138,6 +138,12 @@ Run the failing suite locally to reproduce — `/integration-test` (or
   tests in the same suite.
 - **A genuine library regression** → fix it properly, test-first. If it is not a
   quick, confident fix, **stop and report** — don't merge a workaround.
+
+**The PR's own Integration check runs on Linux, the weekly run on macOS.** So a
+failure in a suite that needs `NaturalLanguage` or `FoundationModels`, or in
+Apple's `URLSession`, is not re-tested by the PR's check. For those, also dispatch
+`integration.yml` on the fix branch with `runner: macos` once it is pushed
+(`gh workflow run integration.yml --ref <branch> -f runner=macos`).
 
 Verify: `/integration-test` green for the touched suite, then **`make ci`**
 (mandatory full gate). If `make ci` is red, fix and re-run — never PR on red.

@@ -1,3 +1,9 @@
+# `main` uploads coverage weekly, not per merge, so a PR's base commit usually has
+# no report and Codecov compares against the nearest ancestor that has one. This
+# lets it adjust that older report for the commits in between.
+codecov:
+  allow_coverage_offsets: true
+
 coverage:
   status:
     project:
