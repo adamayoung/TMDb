@@ -94,6 +94,28 @@ scratch directory. Every target accepts an overridable `SCRATCH_PATH`
   its own scratch dir, e.g. `make test SCRATCH_PATH=.build/agent-a`. Any path
   under `.build` is already covered by the `/.build` `.gitignore` rule.
 
+## Without macOS
+
+`make ci` is written for the Mac: its build and test targets pipe through
+`xcsift`, and the docs build includes the Apple-only `TMDbIntelligence`
+catalog. On a Linux machine or in a cloud session, run what the platform
+allows and let the pull request's CI gate the rest:
+
+- **Build and unit tests**: `make build-linux` and `make test-linux`, which
+  run in the `swift:6.1-jammy` container CI's Linux job uses.
+- **Integration tests**: `swift test --filter TMDbIntegrationTests` in the
+  same container, with the `TMDB_*` variables passed through.
+- **Lint**: the pinned Linux builds of `swiftlint` and `swiftformat`
+  ([`code-style.md`](code-style.md)). Use the dynamic `swiftlint`, inside the
+  Swift container: `swiftlint-static` has no SourceKit and silently skips
+  rules that need it. The `check-*.py` scripts and `markdownlint` run
+  anywhere.
+- **Left to CI**: the macOS build and tests, the other Apple platforms, the
+  release build on macOS, and the docs build.
+
+Say in the PR body which checks ran locally and which were left to CI. A
+check nobody ran is not a pass.
+
 ## Shell Environment
 
 Run shell commands directly — do not prefix them with
