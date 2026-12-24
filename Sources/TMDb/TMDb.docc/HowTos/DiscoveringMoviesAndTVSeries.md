@@ -95,11 +95,11 @@ let movies = try await tmdbClient.discover.movies(filter: filter)
 ```
 
 On its own the country does not change which movies are returned. Combined
-with ``DiscoverMovieFilter/releaseDateMin``,
-``DiscoverMovieFilter/releaseDateMax`` or
-``DiscoverMovieFilter/releaseTypes``, only that country's releases are
-matched. It is separate from ``DiscoverMovieFilter/watchRegion``, which
-selects the country used by the watch provider filters.
+with ``DiscoverMovieFilter/releaseDateMin`` or
+``DiscoverMovieFilter/releaseDateMax``, only that country's releases in the
+date range are matched, and ``DiscoverMovieFilter/releaseTypes`` then applies
+to those releases. It is separate from ``DiscoverMovieFilter/watchRegion``,
+which selects the country used by the watch provider filters.
 
 ## Discovering TV Series
 

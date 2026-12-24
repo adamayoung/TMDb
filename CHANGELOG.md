@@ -34,9 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DiscoverMovieFilter.country` — sends TMDb's `region` parameter to
   `/discover/movie`, so each result's `releaseDate` is the movie's release
   date in that country instead of its primary release date. Combined with
-  `releaseDateMin`, `releaseDateMax` or `releaseTypes`, only that country's
-  releases are matched. It is separate from `watchRegion`, which only applies
-  to the watch provider filters (#550).
+  `releaseDateMin` or `releaseDateMax`, only that country's releases in the
+  date range are matched. It is separate from `watchRegion`, which only
+  applies to the watch provider filters (#550).
 
 ### Changed
 

@@ -200,9 +200,11 @@ public struct DiscoverMovieFilter: Equatable, Hashable, Sendable {
     /// country rather than its primary release date. On its own it does not
     /// change which movies are returned.
     ///
-    /// ``releaseDateMin``, ``releaseDateMax`` and ``releaseTypes`` then match
-    /// against this country's releases only, so combined with a release date
-    /// range it also narrows the results.
+    /// Combined with ``releaseDateMin`` or ``releaseDateMax`` it also narrows
+    /// the results: the date range is then matched against this country's
+    /// releases only, and ``releaseTypes`` against this country's releases in
+    /// that range. Without a date range, ``releaseTypes`` and the country
+    /// together do not narrow the results.
     ///
     /// This is not ``watchRegion``, which only selects the country used by the
     /// watch provider filters. TMDb ignores a country code it does not
