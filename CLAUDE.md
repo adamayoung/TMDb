@@ -32,6 +32,12 @@ so the core `TMDb` product carries no API that cannot function on Linux.
 carries reference material — why/what/gotcha. Keep new content on its own side
 of that line.
 
+[`.claude/rules/`](.claude/rules/) holds short rules scoped to a path — the
+traps that pass every gate. Each loads by itself when you open a file its
+`paths:` matches, so there is nothing to remember to read. A rule states the
+trap in a line or two and points at the `knowledge/gotchas.md` entry or ADR
+behind it; keep the detail there.
+
 ## Knowledge Base
 
 Durable, project-specific learnings live in [`knowledge/`](knowledge/) — read

@@ -30,7 +30,7 @@ Instances, each with its countermeasure:
 - **Debug-green vs release-broken** — a `@testable import` in a non-test
   target passed debug, `--build-tests`, 2868 unit and 291 integration tests;
   only `swift build -c release` failed (#398). *Check: run the release build
-  before declaring done — now a `/deliver` Phase 3 checkpoint (#400).*
+  before declaring done (`make build-release`).*
 - **"No failures" while a required check was still running** — a stale
   "ready" call read absence-of-red as green (#361). *Check: every required
   check is `COMPLETED` + `SUCCESS` on the current tip.*
@@ -54,8 +54,8 @@ Instances, each with its countermeasure:
 - **A test runner that collected nothing** — `python3 -m unittest discover`
   exits 0 when it finds no tests, and counts a skipped test as a success, so a
   renamed file or one `@unittest.skip` empties a gate while it stays green
-  (2026-08-20, PR #476). *Check: assert a collection floor **and** re-assert it
-  against tests actually executed — see Tooling.*
+  (2026-08-20, PR #476). *Check: assert an exact collected count **and**
+  re-assert it against tests actually executed — see Tooling.*
 - **N mechanical edits reported, wrong symbols edited** — a sweep script did a
   first-occurrence `str.replace` per file, so it stripped the default argument
   from `favouriteMovies` rather than `lists`, and still reported exactly the 36
@@ -63,7 +63,7 @@ Instances, each with its countermeasure:
   evidence; assert each edit landed on the symbol it was aimed at.*
 
 The same discipline applies to this knowledge base: an entry that reads
-confidently is not thereby true. `/review-knowledge` audits it against the tree.
+confidently is not thereby true. Check it against the tree before relying on it.
 
 When an instance's countermeasure becomes tooling-enforced, its bullet may be
 retired; the family heading stays.
@@ -90,8 +90,10 @@ reports `collected: 2, testsRun: 2, skipped: 2, wasSuccessful: True`. So a
 keeps a collection-count check green too.
 
 `Scripts/run-script-tests.py` is the countermeasure: it asserts an **exact**
-count before running (a loose floor lets a whole class vanish inside the slack)
-and re-asserts it afterwards against `testsRun - skipped - expectedFailures`.
+count before running (a loose floor lets a whole class vanish inside the slack,
+and drifts lower every time a test is added without raising it) and re-asserts
+it afterwards against `testsRun - skipped - expectedFailures`. Adding or
+retiring a test means changing `EXPECTED_TESTS` in the same commit.
 
 One unrelated 3.9 constraint in the same area: `discover`'s start directory must
 be **importable**, so pass `top_level_dir` equal to the start directory (or add
@@ -145,149 +147,31 @@ jobs per merge. Consequences:
   PR's first run is cold until the next Sunday run or a dispatch on `main`.
 - If the up-to-date rule is ever relaxed, put the `push` triggers back.
 
-### An issue template's field is a convention, not a schema — parse it defensively
-
-*2026-08-20 (PR #474).* `.github/ISSUE_FILING.md` ends every issue body with
-`**Breaking class:** none | source-breaking | behavioural | needs a decision`.
-A read-only sweep of the board's `Ready` column found it written **three
-different ways**, and a parser expecting the documented shape gets two of the
-three wrong:
-
-| Shape | Live example |
-| --- | --- |
-| Inline bold label, mid-paragraph, followed by prose rather than a bare value | issue 437 |
-| Its own `## Breaking class` heading with the value in the sentence below | issue 448 |
-| **Absent entirely** | issue 426 |
-
-At the time, only 3 of the 12 issues in `Ready` carried the line at all. So any
-automation gating on a template field needs (a) to accept more than one shape,
-and (b) a **fail-closed default for absence** — the unlabelled issue is the one
-nobody classified, which makes it the *last* thing to auto-approve, not a
-convenient default. Same reasoning as *A fixture you invented tests your belief,
-not the API*: read what is actually there, in quantity, before deciding what the
-field means.
-
-### GitHub Projects MCP: one `list_project_items` call gives status, fields and pagination
-
-*2026-08-20 (PR #474).* `mcp__github__projects_list` /
-`list_project_items` returns each item's `content.state` (`open`/`closed`)
-alongside the requested `field_names`, plus `pageInfo.hasNextPage` and
-`nextCursor`. So filtering a column to *open* issues with their `Priority` and
-`Size` is **one paginated call**, not a per-issue follow-up — verified live.
-
-Worth knowing because the two facts disagree in practice: a **closed** issue can
-sit in a `Ready` column for as long as the board's automation takes to move it,
-so `Status` alone is not a liveness test. Filter on both.
-
 ### A rule written in two files drifts, and the copy you didn't edit is the one that wins
 
-*2026-08-20 (PR #474).* One delivery produced **three** instances, one of them a
-security HIGH — so treat a rule stated in more than one place as a defect to fix
-at the moment you notice it, not a tidiness issue.
+*2026-08-20 (PR #474).* A rule stated in more than one skill or doc is a defect
+to fix when you notice it, not a tidiness issue. The reader picks the copy, so
+which one wins is unpredictable, and a stale copy in a file that calls itself
+authoritative does not lag, it overrides. Across five review passes of one
+change, every High finding was in a *restatement* of a rule, never in the
+primary. Countermeasures, cheapest first:
 
-- **The reflexive glob set.** `/deliver`'s Phase 0 listed three globs;
-  `next-mode.md` §5b listed four. Phase 10's merge-drop keys on Phase 0's
-  computation, so the missing glob — `.claude/workflows/**` — meant
-  `/deliver auto merge next` could have squash-merged a rewrite of
-  `deliver-panel.js`, the script defining the panel that authorises unattended
-  work, with nobody reading the diff.
-- **A board transition's owner.** A rule changed in `deliver/SKILL.md` was left
-  stale in `.github/ISSUE_FILING.md` — a file whose own first lines say *"If this
-  file and a skill ever disagree, this file is right."* A stale authoritative
-  copy doesn't lag, it **overrides**: an agent reconciling the two concludes the
-  new behaviour is unsanctioned.
-- **An enumeration inside a single file.** A third test was added to a section,
-  and two other lists in the *same file* still enumerated only the first two.
-
-*Recurred 2026-08-20 (#482), four more times, in the delivery whose whole
-purpose was closing this class.* The reflexive set turned out to have a **third**
-copy (`deliver/references/worktree-lifecycle.md`) missing `.claude/workflows/**`,
-while `SKILL.md` asserted the set was "quoted in exactly one other place". Then
-three gate restatements outside `SKILL.md` were left keyed on the old wording —
-**two of them by the commits that were fixing the other findings**. The pattern
-worth internalising: across five review passes, **every** High finding was in a
-*restatement* or in the *test*, never in the primary rule. The primary was right
-from the first commit. Sweep the copies, and sweep again after each fix commit.
-
-What makes this worse than ordinary duplication is that the *reader* picks the
-copy, so which one wins is unpredictable. Countermeasures, cheapest first:
-
-- **Name the set once and quote it by name** ("the reflexive set"), with each
-  copy pointing at the other and saying *change both or neither*. Prose can't be
-  compiled, so the cross-reference is the only thing making drift visible to
-  someone reading one file alone.
-- **Grep for the *old* wording after every edit** — including after a
-  review-loop fix that changes the rule a second time. The first two commits of
-  that delivery passed the sweep; the commit that *fixed* everything else
-  reintroduced the drift, because the sweep had been run against the original
-  change's wording rather than the fix's.
-- **Prefer fail-closed defaults** where two lists gate the same thing, so a
-  drifted copy under-permits rather than over-permits.
-- **Mutation-test the executable check itself.** *(2026-08-20, issue 481.)* The
-  countermeasure below is only as good as the test enforcing it, and in the very
-  delivery that added one, the test was blind three separate ways — see *A test
-  that asserts on prose can be blind* below. Adding the check is half the work;
-  proving it fails is the other half.
+- **State the rule once** and point at it from everywhere else.
+- **Grep for the *old* wording after every edit**, including after a review
+  fix that changes the rule a second time.
 - **Make the agreement executable when one copy is code.** If a format or value
-  is *built* in code and *quoted* in prose, have a test read the prose file off
-  disk and assert against it — then drift fails a gate instead of waiting for a
-  reader to pick the wrong copy. Asserting against a string literal in the test
-  does **not** count: that is a further copy, not a check on the others. See
-  `Scripts/tests/test_build_run_list.py`'s `AntiDriftTests`, which parses every
-  run-list example out of `next-mode.md` with the same regex the builder is
-  paired with, and `Scripts/check-prose-call-forms.py` for the same idea applied
-  to code samples. This caught a re-introduced grammar template in the very
-  commit that removed the original (2026-08-20, PR #476).
+  is *built* in code and *quoted* in prose, have a test read the prose off disk
+  and assert against it. `Scripts/check-prose-call-forms.py` does this for the
+  code samples in `README.md` and the DocC articles.
 
-### A test that asserts on prose can be blind — mutation-test it, don't read the green
+### A test that reads the repo's own files must enumerate with `git ls-files`, never a filesystem glob
 
-*2026-08-20 (#482).* This repo now guards prose rules with tests that
-read the skill files off disk (`Scripts/tests/test_deliver_selection_prose.py`,
-`test_build_run_list.py`'s `AntiDriftTests`). Those tests are the countermeasure
-for the entry above — and in one delivery **three** of them passed while checking
-nothing. Each blindness mode is invisible from a green run:
-
-- **A line window bleeds into its neighbours.** Asserting a token appears within
-  6 lines before / 14 after an anchor: `SKILL.md`'s four gate predicates are
-  consecutive bullets, so each one's window contained the next. Reverting a
-  predicate left the test green because the *neighbouring* copy still supplied
-  the token. Fix: split on blank lines **and** on list-item markers — a
-  blank-line-only split does not separate adjacent bullets.
-- **An edit to the test silently does not apply.** A string-replace whose
-  needle had drifted updated the docstring but not the regex, so the file
-  *described* behaviour it did not have. The docstring is not the test.
-- **Narrative prose supplies the very token being checked.** A paragraph
-  explaining a past drift names the glob it is describing, so unioning matches
-  across "every paragraph mentioning X" masks a deletion from the canonical
-  list. In one file the canonical list and its narrative were in the **same
-  paragraph** — the sentence documenting the bug was hiding the bug.
-
-**The only reliable check is to break the thing on purpose and confirm the suite
-goes red.** A throwaway harness that reverts each guarded rule in turn costs
-minutes and is the difference between a test and a decoration:
-
-```text
-revert 'selection missing or empty' -> RED     drop workflows glob (SKILL.md)   -> RED
-revert 'planReview missing'         -> RED     drop workflows glob (next-mode)  -> RED
-revert 'Release stranded'           -> RED     drop workflows glob (lifecycle)  -> RED
-baseline                            -> GREEN
-```
-
-Two of those started GREEN. Prefer asserting a **canonical phrase** (here
-"(`next` or `explicit`)") over bare substrings: a bare `next` is satisfied by any
-`next-mode.md` link in view, and a bare `explicit` by the word "explicitly".
-
-### Anti-drift tests must enumerate with `git ls-files`, never a filesystem glob
-
-*2026-08-20 (#482).* `.claude/worktrees/` is gitignored
-(`.gitignore:18`) but **present on disk**, and it holds a complete second copy of
-every skill file — one per in-flight `/deliver` run, and concurrent runs are
-explicitly sanctioned. So a test globbing `.claude/**/*.md` walks *other
-branches'* checkouts: it is red locally and green in CI, non-deterministically,
-depending on what someone else is delivering. Ask git instead
-(`git ls-files -z '*.md'`), which restores the invariant that the tracked tree is
-what is under test. Verified live: the worktree running that delivery was itself
-one of the stale copies its own test would have read.
+*2026-08-20 (#482).* `.claude/worktrees/` is gitignored but **present on
+disk**, and each worktree there is a complete second copy of the tree, on
+another branch. A test that globs `.github/workflows/*.yml` or `**/*.md` from
+the filesystem walks those checkouts too: red locally and green in CI,
+depending on what another session is working on. Ask git instead
+(`git ls-files -z '*.md'`), as `Scripts/tests/test_workflow_gates.py` does.
 
 ### A gate keyed on `git tag` passes vacuously in CI — the checkout has no tags
 
@@ -327,20 +211,19 @@ than line-by-line nearly doubled coverage (44 → 83 call forms).
 *2026-08-19 (#466).* Two observations that look contradictory and are both
 true:
 
-- **The authoring session sees it at once.** Writing
-  `.claude/agents/check-diagnoser.md` made the harness announce the new
-  `subagent_type` in the same session, before any restart — no lag.
-- **Every other context lags.** A session already running when the file merges
-  (and a worktree, whose skill/agent registry loads from the main checkout —
-  see `knowledge/delivery-retros.md`) may not have the type until a fresh
-  session. The failure is **silent**: the Agent tool starts a plain
-  general-purpose agent for an unrecognised `subagent_type` rather than
-  erroring, so the spawn "works" with none of the agent file's contract.
+- **The authoring session sees it at once.** Writing a new agent file made the
+  harness announce the new `subagent_type` in the same session, with no
+  restart.
+- **Every other context lags.** A session already running when the file merges,
+  and a worktree (whose skill and agent registry loads from the main checkout),
+  may not have the type until a fresh session. The failure is **silent**: the
+  Agent tool starts a plain general-purpose agent for an unrecognised
+  `subagent_type` instead of erroring, so the spawn "works" with none of the
+  agent file's contract.
 
-`/fix-pr-checks` §2 carries the operational fallback (announce, then re-spawn
-as `general-purpose` with the agent file read into the prompt). The durable
-fact is the asymmetry: don't fear the lag in the session that authored the
-file, and don't trust type recognition anywhere else until a restart.
+The same lag applies to an edited skill: a change to a `SKILL.md` on a branch
+is not what the session executes until it is on the main checkout and the
+session restarts, so a changed skill cannot be tried out before it merges.
 
 ### `build-docs` cannot see a *missing* curation line — only a broken or ambiguous one
 
@@ -393,7 +276,7 @@ flag, compiles clean, and invites the conclusion that a `make test` failure is
 fixed when it is not.
 
 Reach for the direct build only to *read* an error `xcsift` has truncated, and
-re-confirm the fix with the `make` target (or `/test`).
+re-confirm the fix with the `make` target.
 
 ### An unreachable `catch` arm is a compile **error** under `--Werror` — ordering is enforced, not conventional
 
@@ -535,15 +418,14 @@ shipped this way for one review round before it was caught.
 paths-filter — otherwise a PR touching only that script skips the whole job that
 runs it.
 
-Six checks are mirrored this way today — `check-defaulted-witnesses.py`,
+Seven checks are mirrored this way today: `check-defaulted-witnesses.py`,
 `check-fixtures.py`, `check-docc-curation.py`, `check-prose-call-forms.py`,
-`check-readme-version.py` (gated `swift || versioncheck`; the `versioncheck` key
-is `README.md` + `CHANGELOG.md`) and `run-script-tests.py`, which runs **every**
-suite under `Scripts/tests/` — the run-list builder's, the `/deliver`
-selection-prose cases and the workflow cache-key cases — gated `swift || markdown`
-because its inputs are `Scripts/**` (in `swift`) plus `.claude/**/*.md` and
-`.github/workflows/**` (both in `markdown`). Each is a `make lint` prerequisite
-*and* its own step in the CI `Lint` job.
+`check-service-conformance.py`, `check-readme-version.py` (gated
+`swift || versioncheck`; the `versioncheck` key is `README.md` +
+`CHANGELOG.md`) and `run-script-tests.py`, which runs every suite under
+`Scripts/tests/` and is gated `swift || markdown` because its inputs are
+`Scripts/**` (in `swift`) and `.github/workflows/**` (in `markdown`). Each is a
+`make lint` prerequisite *and* its own step in the CI `Lint` job.
 
 **Prefer an existing paths-filter key over a new `outputs:` entry**, because a
 filter key with no matching line under `outputs:` makes
@@ -813,118 +695,46 @@ reviewer's blocker cited a live cache entry as proof a fix could not work; the
 same API showed that entry had rotated three times in four days, which settled
 it.
 
-### `git ls-tree` doesn't support `:!exclude` — and fails into an empty hash
+### The `tooling-runner` must be given the package directory — a subagent runs in the main checkout
 
-*2026-07-29.* Building a content stamp over "everything except `knowledge/`",
-the obvious form is a silent trap:
+*2026-07-24.* Agent-tool subagents execute in the **main checkout**, not the
+worktree the session switched into. A `make test` spawned that way builds
+`main`'s pristine sources, misses the worktree's changes, and reports a green
+baseline, or **"no matching test cases found"** for suites that plainly exist.
+The runner therefore refuses to run without an absolute package directory and
+echoes the one it used; [`tooling.md`](../.claude/docs/tooling.md) has the
+contract.
 
-```bash
-git ls-tree -r HEAD -- . ':!knowledge'   # fatal: pathspec magic not supported
-```
-
-`ls-tree` (unlike `git diff` / `git log` / `git ls-files`) has **no exclude
-pathspec magic**. Piped into `git hash-object --stdin`, the failure feeds it
-**empty stdin**, which hashes to git's empty blob
-`e69de29bb2d1d6434b8b29ae775ad8c2e48c5391` — *every time*. So two "stamps"
-compare **equal** and the check passes while measuring nothing. A textbook
-member of the **False green** family at the top of this file: the signal looks
-identical whether or not the thing being checked is broken.
-
-Use a line filter on the output instead — `ls-tree -r` emits
-`<mode> <type> <object>\t<path>`, so the tab keeps the path field unambiguous:
-
-```bash
-git ls-tree -r HEAD | grep -v $'\tknowledge/' | git hash-object --stdin
-```
-
-**Always sanity-check a hash against the empty blob** before trusting a
-pipeline that computes one. Verified while designing the `/deliver` resume
-stamp, which needs a hash that survives `/pr`'s rebase (so a commit sha is
-unusable) and ignores the pipeline's own `knowledge/` bookkeeping commits.
-
-### The build/test tooling-runner runs in the main checkout, not the active worktree
-
-*2026-07-24.* During a `/deliver` in a worktree, the `tooling-runner` (Haiku)
-subagent behind `/build` / `/build-for-testing` / `/test` / `/integration-test` —
-and Agent-tool subagents generally — execute in the **main checkout**, not the
-worktree the conductor switched into. So `make test` spawned that way builds
-`main`'s pristine sources, **misses the worktree's committed changes**, and
-(compounded by the toon `errors[]` quirk below) misreports. **Detect it:** the
-run's `.build/last-*.log` lands under the **main checkout** and the worktree's
-`.build/` has none — or, when the worktree adds a *new* suite, the run reports
-**"no matching test cases found"** for a `--filter` naming suites that plainly
-exist (observed 2026-07-24, #397).
-
-**Fixed 2026-07-24** — the four skills now pass `Package directory: <absolute
-CWD>` in the task, and `tooling-runner` refuses to run without it, verifies
-`Package.swift` is there, uses `make -C "<dir>"` with absolute log paths, and
-echoes the directory it used. So the failure mode is now an explicit error
-rather than a plausible-looking wrong answer. **If you see a runner report
-without a `Directory:` line, it predates the fix — treat its result as
-untrusted** and re-run. **Prefer `make -C "<dir>" test`** as the fallback: it
-runs in the worktree CWD *and* takes the filter from `Makefile`'s `TEST_TARGET`,
-so it cannot drift.
-
-Going direct via `Bash` means hand-writing the filter, and **all four**
-unit-test targets must be named:
-
-```bash
-swift build --build-tests --scratch-path .build
-swift test --skip-build --scratch-path .build \
-  --filter "TMDbTests|TMDbTestingTests|TMDbIntelligenceTests|TMDbIntelligenceTestingTests"
-```
-
-A hand-copied two-target filter runs half the suite and reports green — at the
-exact moment this entry says to distrust the runner, i.e. when a narrower green
-is least likely to be questioned (**False green**, top of this file). Check it
-against `Makefile:2` before trusting it.
-
-**Extended 2026-07-29** — the `Directory:` / `Status:` lines are now a
-**contract**, and refusals report in the same shape (`Status: refused —
-<reason>`). That closes a hole: a refusal is a *caller bug* and carried no
-`Status:` line, so a naive "missing lines ⇒ fall back to `make`" rule would
-have converted this loud detector into a silent success path — the exact
-failure it was built to prevent. Callers now branch on shape: `refused` →
-hard error, never a fallback; `passed`/`failed` → a real result; **absent or
-malformed** → the subagent died, the run is *void* (not failed), re-invoke once
-then fall back with disclosure. The four skills carry the table.
+When falling back to a direct run, prefer `make -C "<dir>" test`: it takes the
+filter from `Makefile`'s `TEST_TARGET`. A hand-written `swift test --filter`
+must name **all four** unit-test targets
+(`TMDbTests|TMDbTestingTests|TMDbIntelligenceTests|TMDbIntelligenceTestingTests`);
+a two-target filter runs half the suite and reports green.
 
 ### Worktrees: the lock outlives the session, and `.claude/worktrees/` isn't there
 
-*2026-07-29.* Four facts that together broke `/deliver`'s GC sweep, all verified
-first-hand while rewriting it:
+*2026-07-29.* Four facts to know before cleaning up worktrees, all verified
+first-hand:
 
 1. **`.claude/worktrees/` is a CWD-relative path that does not exist *inside* a
-   worktree.** Any sweep doing `ls .claude/worktrees/` from a worktree
-   enumerates **nothing** and reports success — a garbage collector that is
-   clean because it looked in the wrong place (**False green**, top of this
-   file). Enumerate with **`git worktree list --porcelain`**.
+   worktree.** An `ls .claude/worktrees/` run from one lists nothing and
+   succeeds. Enumerate with **`git worktree list --porcelain`**.
 2. **That listing reports the *main checkout* first**, and every worktree of the
-   repo — including any you made by hand, anywhere on disk. Filter to
-   `<main-root>/.claude/worktrees/` before acting, or a sweep will happily
-   remove a workspace `/deliver` never created.
+   repo, including any made by hand elsewhere on disk. Filter to
+   `<main-root>/.claude/worktrees/` before removing anything.
 3. **`EnterWorktree` *locks* its worktree**, and the lock **outlives the session
-   that made it**:
+   that made it** (`.git/worktrees/<name>/locked` names the session's PID).
+   `git worktree remove --force` **refuses on a locked worktree**: run
+   `git worktree unlock <path>` first, and `test -d` afterwards before calling
+   it removed. The lock's PID is the only fact about whether a session still
+   owns it: test it with `kill -0`, never guess from a file's age.
+4. **`git rev-parse @{u}` errors** (it does not return false) on a never-pushed
+   branch, so an "is it pushed?" check must treat that as *unproven*.
 
-   ```text
-   .git/worktrees/<name>/locked
-   claude session <branch> (pid 85995 start Wed Jul 29 19:28:23 2026)
-   ```
-
-   `git worktree remove --force` **refuses on a locked worktree**, so the
-   dead-session worktrees a sweep most wants to reclaim are exactly the ones it
-   cannot — while happily reporting them reclaimed. **`git worktree unlock
-   <path>` first**, and `test -d` afterwards before counting a reclaim.
-   The lock's PID is also the only *fact* about liveness: test it (`kill -0`)
-   rather than guessing from a file's age.
-4. **`git rev-parse @{u}` errors** (rather than returning false) on a
-   never-pushed branch, so an "is it pushed?" proof must treat that as
-   *unproven*, not as *failed*.
-
-Related: `ExitWorktree` only removes worktrees **it** created this session — one
-entered via `EnterWorktree(path:)` must be removed with `git worktree remove`
-by hand, or the call silently no-ops while you report a reclaim
-([ADR-0015](decisions/0015-durable-deliver-run-state.md)).
+Related: `ExitWorktree` only removes worktrees **it** created this session. One
+entered with `EnterWorktree(path:)` must be removed with `git worktree remove`
+by hand, or the call silently does nothing. And delete a squash-merged branch
+with `git branch -D`: its commits are never on `main`, so `-d` refuses.
 
 ### In a worktree session, Bash refuses commands it can't prove stay inside it
 
@@ -935,132 +745,33 @@ it into plain, separate commands."* It fires on shape, not on actual destination
 so it also blocks commands that were never leaving. Seen refusing:
 
 - `jq … > "$tmp" && mv "$tmp" "$file"` and `curl -o <path>` where the path was
-  built from a variable — including writes to `.git/deliver/` (the durable
-  `/deliver` run file), which lives in the **common** git dir and is therefore
-  outside the worktree path by design.
+  built from a variable.
 - Multi-stage pipelines with `$(…)` substitution, `for`/`while` loops over
   `curl`, and `cd "$SOMEWHERE"` followed by a redirect.
-- *2026-08-13:* **ANSI-C quoting** — `grep -v $'\tknowledge/' in.txt > out.txt`
-  was refused although both paths are worktree-relative. Any `$'…'` word seems to
-  defeat the static check. Rewrite the pattern without it (here,
-  `awk '$4 !~ /^knowledge\//'` over `git ls-tree`'s tab-separated output).
+- **ANSI-C quoting**: `grep -v $'\tknowledge/' in.txt > out.txt` was refused
+  although both paths are worktree-relative. Any `$'…'` word seems to defeat
+  the static check.
 
-**For the `/deliver` run file the sanctioned route is now
-`Scripts/deliver-runfile.py`** (ADR-0015 addendum, 2026-08-22):
-`python3 Scripts/deliver-runfile.py set /abs/literal/path <dotted.path> <value>`
-is single-purpose with literal arguments — the shape the guard accepts — and it
-verifies its own postcondition, so a swallowed write exits non-zero instead of
-looking like success. For everything else, workarounds in order of preference:
-keep each command **single-purpose with fully literal paths** (`sed -i ''
-'s/…/…/' /abs/literal/path` succeeded where the `jq`+`mv` equivalent was
-refused); write scratch output **inside** the worktree under `.build/`
-(gitignored); or delegate the work to a subagent, which is not subject to the
-caller's guard. `Edit`/`Write` on a path outside the worktree are refused too,
-with a pointer to the worktree copy — which is wrong for `.git/`-relative
-state, so reach for the script (run file) or `sed` (anything else) there.
+Workarounds, in order of preference: keep each command **single-purpose with
+fully literal paths**; write scratch output **inside** the worktree under
+`.build/` (gitignored); or delegate the work to a subagent, which is not
+subject to the caller's guard. `Edit` and `Write` on a path outside the
+worktree are refused too.
 
-**Some refusals are silent — assume nothing landed until you check.** *2026-08-20
-(PR #474).* A `python3 - <<'EOF'` heredoc rewriting the `/deliver` run file in
-`.git/deliver/` produced **no output, no error and no write**. The refusal above
-at least announces itself; this one is indistinguishable from success, which is
-the **False green** family again — and the file it silently failed to write was
-the durable half of the delivery's state. The fix that worked, and generalises:
-**stage the new content inside the worktree, then move it with a single
-two-literal-path `cp`**.
+**Some refusals are silent.** *2026-08-20 (PR #474).* A `python3 - <<'EOF'`
+heredoc writing a file under the main checkout's `.git/` produced no output,
+no error and no write. After any write that leaves the worktree, **verify
+with a `grep` for a string you just wrote**.
 
-```bash
-python3 - <<'EOF'                     # writes .build/deliver-tmp/run.json — inside
-...
-EOF
-cp /abs/literal/worktree/.build/deliver-tmp/run.json /abs/literal/.git/deliver/<id>.json
-```
+### `EnterWorktree` does not use the requested name as the branch name
 
-Whatever route you take, **verify with a `grep` for a string you just wrote**.
-A write to `.git/` that reports nothing has told you nothing. For the run file
-that verification is built in now — `Scripts/deliver-runfile.py` re-reads the
-file and exits `2` when the value is not on disk — so the staged-`cp` idiom
-above survives only for *other* out-of-worktree writes.
-
-### `deliver-panel`'s `artifacts` must be an **array**, not a string
-
-*2026-08-21 (#486).* `.claude/workflows/deliver-panel.js:94` does
-`(input.artifacts || []).join('\n')`. Pass a newline-joined string — the obvious
-thing, since that is what the jurors end up reading — and `.join` is not a
-function on it, so the workflow throws at `workflow.js:88` **before any juror
-spawns**. The failure surfaces as a dead panel, and a dead panel is a `stop`, so
-a type slip in one argument reads as an adversarial verdict against the work.
-
-The panel's own docs (`SKILL.md`, `references/auto-and-async.md`) list
-`artifacts` among the facts-only arguments without stating its type, which is
-what makes the string look right. Pass `["path", "path"]`.
-
-### The `Workflow` tool resolves a repo-relative `scriptPath`
-
-*2026-07-29.* The three embedded-script skills describe `scriptPath` only as
-"the file path the `Workflow` tool returns", which reads as tool-managed. It
-also accepts a **repo-relative path** — `Workflow({ scriptPath:
-'.claude/workflows/deliver-panel.js' })` resolves and executes. That is what
-makes a committed, version-controlled workflow script viable rather than
-re-authored prose.
-
-Three testing notes. A script's **argument-validation `throw`s run before any
-agent spawns**, so guard rails can be exercised for free (the run fails with
-`agent_count: 0`). Such a script **cannot be run standalone** with `node` — it
-uses harness globals (`agent`, `parallel`, `phase`, `log`, `args`) and a
-top-level `return`; run it by extracting the body and supplying stubs.
-
-And to **parse-check** one without running it — the only pre-merge verification
-available for a reflexive delivery, since the skill registry loads from the main
-checkout and the edited script is never what executes — wrap it first. A bare
-`node --check script.mjs` reports `SyntaxError: Illegal return statement` on the
-harness's legal top-level `return`, which reads exactly like a real defect:
-
-```bash
-awk '/^```javascript$/{f=1;next} /^```$/{f=0} f' <skill>/SKILL.md > .build/s.mjs
-sed -i '' 's/^export const meta/const meta/' .build/s.mjs   # export is illegal once wrapped
-printf '(async () => {\n' > .build/w.mjs
-cat .build/s.mjs >> .build/w.mjs
-printf '})()\n' >> .build/w.mjs
-node --check .build/w.mjs
-```
-
-The async IIFE reproduces the harness's async context, making both top-level
-`return` and top-level `await` legal. Keep each command separate — the worktree
-Bash guard refuses the `{ …; } > file` one-liner (see the entry above).
-
-### The `Workflow` tool's contract is the schema authority — the sibling scripts are not
-
-*2026-08-13.* `/review-knowledge` became the first workflow here to need a
-**per-phase** model, and used the documented field for it:
-`phases: [{ title, detail, model: 'fable' }]` — the `Workflow` contract says
-plainly *"Add `model` to a phase entry when that phase uses a specific model
-override."* No other script in `.claude/` had ever set it, because none had ever
-had a per-phase split (`fix-pr-checks` varies model *per agent within one
-phase*, where a phase-level key cannot apply).
-
-The review agent flagged it **High** as an invented key that would either be
-ignored — leaving the file asserting a mechanism that does not exist — or throw
-at load. That was the right call from where it sat: the `code-reviewer` agent
-has no `Workflow` tool, and the tool's `meta` schema is documented **nowhere in
-this tree**, so it reasoned from the only evidence it had (four siblings, none
-using the field) and read absence-of-the-situation as avoidance-of-the-field.
-The finding was withdrawn once the contract was quoted back to it.
-
-So: when a review disputes a `Workflow` schema question, settle it by quoting
-the tool contract, not by surveying `.claude/`. And expect to have to — a
-reviewer cannot verify these fields, so **the first use of any `Workflow` field
-in this repo will read as fabricated**.
-
-### `EnterWorktree` no longer uses the requested name as the branch name
-
-*2026-07-05.* `EnterWorktree(name: "chore/deliver-retro-before-pr")` created the
-worktree directory as `.claude/worktrees/chore+deliver-retro-before-pr/` (the
-`/` becomes `+`) but named the **branch** `worktree-chore+deliver-retro-before-pr`
-— not the requested name, as earlier deliveries observed. Since the branch is
-what the PR and the conventional-prefix rule care about, rename it right after
-entering: `git branch -m chore/deliver-retro-before-pr` (safe — nothing is
-pushed yet). Check `git branch --show-current` after every `EnterWorktree`
-rather than assuming the tool honoured the name.
+*2026-07-05.* `EnterWorktree(name: "chore/some-change")` created the worktree
+directory as `.claude/worktrees/chore+some-change/` (the `/` becomes `+`) and
+named the **branch** `worktree-chore+some-change`, not the requested name. The
+branch is what the PR and the conventional-prefix rule care about, so create or
+rename it right after entering (`git switch -c <branch> origin/main`, or
+`git branch -m <branch>`; nothing is pushed yet). Check
+`git branch --show-current` after every `EnterWorktree`.
 
 ### GitHub MCP: `/x/<toolset>` paths are exclusive, and `mergeable_state` ≠ `mergeStateStatus`
 
@@ -1075,14 +786,13 @@ rather than assuming the tool honoured the name.
 - `pull_request_read` method `get` returns the **REST** `mergeable_state`
   (lowercase `clean`/`blocked`/`behind`/`unstable`/`dirty`/`unknown`/`draft`), **not**
   `gh`'s GraphQL `mergeStateStatus` (uppercase `CLEAN`/`BLOCKED`/…). Any logic ported
-  from `gh pr view --json mergeStateStatus` (e.g. `/watch-pr` merge-readiness, the
-  BLOCKED→CLEAN lag) must key off the REST field and lowercase values.
+  from `gh pr view --json mergeStateStatus` must key off the REST field and
+  lowercase values.
 - The MCP reply tool (`add_reply_to_pull_request_comment`) needs a numeric REST
   comment id, which `get_review_comments` does not return as a field. **Solved
   2026-08-07 — replies are on the MCP now**: the id is the `#discussion_r<id>`
   anchor of each comment's `html_url`. `gh api graphql` is the fallback, not the
-  route. See `/review-pr-threads` §1 and
-  [ADR-0009](decisions/0009-github-mcp-over-gh-cli.md).
+  route. See [ADR-0009](decisions/0009-github-mcp-over-gh-cli.md).
 
 ### The `markdownlint --fix` hook turns a line-leading `#416` into an H1
 
@@ -1122,32 +832,24 @@ violation). Code review caught it in the published article. After a `Write` of a
 docs/markdown file, verify the tail — e.g. `tail -3 <file>` or
 `grep -nE '</content>|</invoke>' <file>`.
 
-### DocC symbol links don't resolve across modules — use code spans in a second target
+### An unqualified DocC symbol link doesn't resolve across modules
 
-*2026-06-23.* The `TMDbTesting` target depends on `TMDb`, and its doc comments
-initially used DocC symbol links to `TMDb`/stdlib types (`` ``GenreService`` ``,
-`` ``TMDbError`` ``, `` ``Result`` ``). `make build-docs` failed: those links
-resolve against the *current* module's symbol graph, so a cross-module symbol
-isn't found (`'GenreService' doesn't exist at '/TMDbTesting'`). Module-qualifying
-them (`` ``TMDb/GenreService`` ``) also fails when DocC builds that target's graph
-in isolation.
+*2026-06-23; rewritten 2026-07-24 (#398).* A DocC symbol link resolves against
+the *current* module's symbol graph. `TMDbTesting` depends on `TMDb`, and a
+doc comment there that links `` ``GenreService`` `` fails `make build-docs`
+with `'GenreService' doesn't exist at '/TMDbTesting'`. The docs build covers
+every target and runs warnings-as-errors, so a second target's broken link
+fails the whole build.
 
-- **Fix:** reference cross-module and stdlib types with **inline code spans**
-  (single backticks) — `` `GenreService` ``, `` `TMDbError` ``. Reserve DocC
-  `` ``links`` `` for **same-module** symbols (a type's own members).
-- **Why it bites CI:** `make build-docs` runs
-  `generate-documentation --warnings-as-errors` **without `--target`**, i.e.
-  across *all* targets, so a second target's doc-link errors fail the build.
-
-> **Update (2026-07-24, #398):** this is **conditional on how the docs
-> are built**. Once the build passes `--enable-experimental-combined-documentation`
-> with every doc-bearing target listed (as `documentation.yml` and
-> `make generate-docs` now do), the module-qualified form **does** resolve:
-> `` ``TMDb/TMDbClient/languageModelTools`` `` builds clean under
-> `--warnings-as-errors` and produces a real link. Prefer it over a code span
-> when you want navigation — a code span silently loses the link. The
-> **unqualified** form (`` ``TMDbClient`` `` from another module) still fails
-> either way, and stdlib types still want code spans.
+- **From another module, module-qualify the link**:
+  `` ``TMDb/TMDbClient/languageModelTools`` `` resolves and produces a real
+  link. That works because every docs build here passes
+  `--enable-experimental-combined-documentation` with each doc-bearing target
+  listed (`make build-docs`, `ci.yml` and `documentation.yml`). Built in
+  isolation, the qualified form fails too.
+- **A code span** (`` `GenreService` ``) also builds, and silently loses the
+  navigation. Use it for standard-library types, which never resolve.
+- The **unqualified** form from another module fails either way.
 
 ### `make ci` skips the Linux build — CI has a separate `build-test-linux` job
 
@@ -1197,13 +899,13 @@ one delegating to the other; see *No workflow runs `make`* above.
 ### Edits can land in the main checkout instead of the active worktree
 
 *2026-06-23 / updated 2026-06-24.* Two variants of the same trap when working in a
-git worktree (e.g. `/deliver`):
+git worktree (as `/implement-issue` does on a Mac):
 
 - **Fanned-out subagents** — file-writing subagents sometimes wrote to the **main
   checkout** path (`…/TMDb/Sources/…`) instead of the active worktree, despite the
   worktree path being their working directory. Give them **absolute worktree
   paths** for every file.
-- **The conductor's own edits** — files `Read` *before* `EnterWorktree` yield
+- **Your own edits** — files `Read` *before* `EnterWorktree` yield
   **main-checkout absolute paths**; continuing to `Edit` those exact paths after
   entering the worktree writes to `main`, not the worktree (they share `.git` but
   have **separate working dirs**). The build/test then runs against the *pristine*
@@ -1903,7 +1605,8 @@ resolves `Date(...)` to the argument-less `Date()`).
 The integration target has no date-from-string helper; build dates there with
 `Date(timeIntervalSince1970:)` (the existing convention, e.g. the
 `video.publishedAt` assertions). This only surfaces when the **integration**
-target compiles, so `/integration-test` catches it; a unit-only check may not.
+target compiles, so `make integration-test` catches it; a unit-only check may
+not.
 
 > Originally filed as "exists only in the `TMDbTests` target". The helper moved
 > to the shared fixtures target in the #398 extraction; the **conclusion**
@@ -1936,7 +1639,7 @@ fields.
   a **precondition** failure, not a test failure.
 - They hit the **live** API, so HTTP 429 / timeout / network are possible — a
   truncated log with no assertion failure is likely transient, not a code bug.
-  Use `/diagnose-integration-failure` to attribute a failure.
+  `/fix-integration-failures` has the steps for telling the causes apart.
 
 ## Public API
 
@@ -2290,7 +1993,7 @@ and does not match:
 
 A peer parsing bytes still sees the separator, so any check deciding whether a
 string is safe to send must compare `unicodeScalars`, not Characters. Found by
-the `/deliver` security review of issue #421; `URLPathSegmentValidator` does its
+the security review of issue #421; `URLPathSegmentValidator` does its
 whole comparison in one scalar pass for this reason.
 
 ### The in-memory cache contract is stated in four places
