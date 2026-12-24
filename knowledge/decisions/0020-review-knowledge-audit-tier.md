@@ -1,6 +1,7 @@
 # ADR-0020: `/review-knowledge` audits on Opus; cross-examination stays on Fable
 
-- **Status:** Accepted (unreleased — tooling only)
+- **Status:** Superseded by
+  [ADR-0032](0032-issue-flow-replaces-deliver.md)
 - **Date:** 2026-08-13
 - **Deciders:** Adam Young, Claude
 - **Amends in part:** [ADR-0014](0014-subagent-model-tiers.md)
@@ -24,7 +25,7 @@ tier missed: the pin was chosen on *expected* depth, never on measured yield.
 **The two rounds are not symmetric.** An auditor that misses a finding costs one
 cycle — the next audit re-derives it. A cross-examiner that wrongly *refutes* a
 finding writes a `· refuted` entry into
-[`skill-improvement-log.md`](../skill-improvement-log.md), and the skill's own
+`skill-improvement-log.md` (since removed), and the skill's own
 Agent Behaviour Contract then makes every later audit **drop that finding
 without re-deriving it**. A weak refutation is therefore durable, self-concealing
 suppression; a weak audit is not.
@@ -66,7 +67,7 @@ DocC quality ever regresses, the Sonnet pin is the first suspect").
 - **The saving is projected, not measured** — no run at the new tier exists yet.
   So the skill's report contract now requires **every** run to record its agent
   count, total tokens, and consensus findings by severity in
-  [`skill-improvement-log.md`](../skill-improvement-log.md) — the skill's own
+  `skill-improvement-log.md` (since removed) — the skill's own
   memory, and the reader of the trigger below.
 
 **Revisit when** two consecutive `/review-knowledge` runs record **zero**

@@ -38,7 +38,7 @@ Consequences: the on-disk content can differ from what you wrote (imports
 reordered, blank lines collapsed, list markers normalised). **Re-`Read` a file
 before a dependent `Edit`** if the edit relies on exact surrounding text, and
 don't attribute hook reformatting to your own diff. The hooks can't fix real
-compile/lint errors — still run `/lint` and `make ci`.
+compile/lint errors — still run `make lint` and `make ci`.
 
 ## SourceKit `<new-diagnostics>` Lag on New Files
 

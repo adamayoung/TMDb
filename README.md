@@ -557,197 +557,20 @@ The v4 suites need two further credentials, and **skip silently** without them:
 
 Running unit tests on Linux requires [Docker](https://www.docker.com) to be running.
 
-### Claude Code Skills
+### Claude Code
 
-This repository ships a suite of
-[Claude Code](https://claude.com/claude-code) skills (in `.claude/skills/`)
-that automate the development workflow. Invoke any of them with `/<name>`.
+This repository carries its [Claude Code](https://claude.com/claude-code)
+setup in [`CLAUDE.md`](CLAUDE.md) and `.claude/`. Work is tracked as issues:
+`/create-issue` writes one up, and `/implement-issue` builds an issue that a
+maintainer has labelled `claude: ready`, then opens the pull request.
+[`.claude/docs/workflow.md`](.claude/docs/workflow.md) describes the flow.
 
-#### Delivery pipeline
-
-| Skill | Purpose |
-| --- | --- |
-| `/deliver` | Orchestrate the full pipeline from an approved plan to a ready-to-merge PR — or `/deliver next` / `/deliver issue <n>` to select an issue (top of the Ready queue, or the one you name) and plan it first |
-| `/review-plan` | Adversarially review the current plan with three independent critics and apply the consensus |
-| `/implement-plan` | Implement the plan test-first (Canon TDD) until the test list is empty |
-| `/review-changes` | Review the working-tree changes — one reviewer, or a parallel fan-out with adversarial verification for large diffs |
-| `/capture-knowledge` | Record durable learnings (gotchas, API quirks, ADRs) into `knowledge/` |
-| `/review-knowledge` | Audit `knowledge/` and `.claude/` for staleness with four adversarial auditors (two lenses over two trees) that cross-examine and reach a consensus |
-| `/triage-issues` | Groom the project board's Backlog: re-verify each issue against current `main` with a read-only fan-out, then close, promote to Ready with priority/size/order, or name the decision it needs |
-| `/cut-release` | Work out the next SemVer version from the evidence, do the pre-tag housekeeping, draft release notes, then tag and publish — stopping for approval before anything is published |
-| `/pr` | Create a pull request (`/format` → `make ci` → review → open) |
-| `/watch-pr` | Watch the PR: resolve review threads, fix failing checks, optionally merge |
-| `/review-pr-threads` | Resolve the PR's unresolved review threads in one sweep |
-| `/fix-pr-checks` | Fix the PR's failing CI checks in one sweep |
-
-#### Build, test & quality
-
-The build/test rows delegate to the shared `tooling-runner` agent (pinned to
-Haiku) to keep the main context lean; `/lint` and `/format` run `make`
-directly.
-
-| Skill | Purpose |
-| --- | --- |
-| `/build` | Compile the package for the current platform |
-| `/build-for-testing` | Compile the package and all test targets without running them |
-| `/test` | Run the unit tests (Swift Testing) |
-| `/integration-test` | Run the live-API integration tests |
-| `/lint` | Check swiftlint + swiftformat compliance |
-| `/format` | Auto-format with swiftlint + swiftformat |
-
-#### Diagnosis, TDD & docs
-
-| Skill | Purpose |
-| --- | --- |
-| `/diagnose-ci-failure` | Diagnose a failing CI job and propose a fix |
-| `/diagnose-integration-failure` | Diagnose a failing integration-test run and propose a fix |
-| `/fix-integration-failures` | Diagnose **and** fix a failing scheduled/standalone Integration run — re-run transients, or fix real drift on a branch off `main` and open a PR |
-| `/canon-tdd` | Drive test-first development (test list → failing test → pass → refactor) |
-| `/document-swift` | Write DocC documentation for public API per project conventions |
-
-Four subagents back the pipeline: `code-reviewer` (deep Swift/TMDb review,
-pinned to Opus), `documentation-writer` (bulk DocC generation, pinned to
-Sonnet), `tooling-runner` (build/test execution, pinned to Haiku), and
-`check-diagnoser` (PR-check diagnosis for `/fix-pr-checks` — reports, never
-fixes; pinned to Haiku, with a repeat re-diagnosed on Opus via the caller's
-call-site override). The
-reviewer follows the shared spec in
-[`.github/CODE_REVIEW.md`](.github/CODE_REVIEW.md).
-
-Multi-agent fan-outs run as `Workflow` scripts. Most are embedded in the skill
-that owns them (`/review-plan`, `/review-changes`, `/review-knowledge`), since
-each runs once per invocation. A script invoked *many times within one run*
-lives in [`.claude/workflows/`](.claude/workflows/) instead — currently
-`deliver-panel.js`, which resolves `/deliver auto`'s unattended decisions — so
-that an executed script cannot drift between invocations the way one
-re-authored from prose can.
-
-#### Self-healing weekly integration run
-
-The live-API integration suite runs on a weekly schedule
+The live-API integration suite also runs weekly
 ([`.github/workflows/integration.yml`](.github/workflows/integration.yml),
-Sunday 00:00 UTC). When that scheduled run fails,
+Sunday 00:00 UTC). When that run fails,
 [`.github/workflows/integration-failure.yml`](.github/workflows/integration-failure.yml)
-invokes `/fix-integration-failures` headless: it diagnoses the failure,
-re-runs a transient, or fixes real drift (a TMDb backend/shape change or a
-stale assumption) on a branch off `main` and opens a **PR for review** (it
-never auto-merges), then files/updates a tracking issue linking the fix. See
-the skill for the headless contract and the `INTEGRATION_FIX_PR_TOKEN` secret
-it needs.
-
-### Feature Workflow (plan mode → `/deliver`)
-
-To build a feature end-to-end, draft and approve a plan in Claude Code **plan
-mode** (or with the `Plan` agent — there is no `/plan` skill), then run
-`/deliver` to carry it all the way to a ready-to-merge pull request.
-**Invoking `/deliver` is itself the plan-approval gate** — it then runs
-autonomously to a single hard stop, **ready-to-merge**, and ends with a short
-retrospective.
-
-Working from the issue tracker instead? A **selection run** needs no plan.
-**`/deliver next`** takes the top startable issue off the project board's
-**Ready** column; **`/deliver issue 480`** takes the issue you name. Either way
-it re-verifies against `origin/main`, claims it, drafts a plan and shows it to
-you for approval, then runs the same pipeline. See *Picking the issue to work
-on* below.
-
-```text
-plan mode                ← you draft AND approve the plan
-  │
-  ▼  invoking /deliver = plan approval; it then runs autonomously:
-  ├─ (feature branch)
-  ├─ /review-plan        3 critics harden the plan (risky/large changes only)
-  ├─ /implement-plan     Canon TDD → empty test list (unit + integration green)
-  ├─ /review-changes     review + fix Critical/High (test-first; auto lite/full)
-  ├─ /capture-knowledge  record learnings into knowledge/
-  ├─ /pr reviewed        make ci gate → open the PR (red gate? triage, not stall)
-  ├─ /watch-pr           resolve threads + fix checks    ── GATE: ready-to-merge
-  └─ retrospective       append to knowledge/delivery-retros.md
-```
-
-* **The one gate** — `/deliver` stops at a green, ready-to-merge PR; you perform
-  the final merge (or pass `merge` to have it squash-merge once green).
-* **Auto-scaled** — mechanical changes take a *lite* path (skip the 3-critic plan
-  review, single-reviewer code review); risky/large ones get the *full* machinery.
-* **Red-gate triage** — a CI failure unrelated to your diff (e.g. a flaky live
-  integration test) is routed to `/fix-integration-failures` rather than stalling
-  the delivery.
-
-Each step is also usable on its own — e.g. `/review-changes` to review local
-changes, or `/watch-pr` to babysit an existing PR.
-
-#### Picking the issue to work on
-
-`/deliver` chooses its issue under one of two **selection policies**. Both then
-run the identical path — re-verify, claim, draft, approve, deliver:
-
-| Policy | Invocation | Chooses |
-| --- | --- | --- |
-| `top-of-run-list` | `/deliver next` | the top startable issue on the board's **Ready** column |
-| `explicit` | `/deliver issue 480` | the issue **you** name — and it may sit in **Backlog** |
-
-```text
-/deliver next                  pick + plan + approve, then the pipeline above
-/deliver auto next             same, unattended — jurors rule instead of you
-/deliver auto merge next       same, and squash-merge once green
-/deliver issue 480             deliver that issue specifically
-/deliver auto issue 480        same, unattended
-```
-
-`issue` takes one operand, with an optional `#`. It is a keyword rather than a
-bare number on purpose: a bare number would be ambiguous against a plan target
-whose first word happens to be a number, and pinning that would need a parser.
-
-**`/deliver next`** is `/triage-issues`' consumer — that skill grooms the
-Backlog into an ordered Ready queue and publishes the order as a Project status
-update. Selection reads that update's canonical run-list line, drops anything no
-longer open-and-`Ready`, and re-verifies the head candidate against
-`origin/main` before planning it — a `Ready` verdict was true at some sha, not
-necessarily at today's. A candidate whose claims no longer hold goes back to
-**Backlog** with a comment, and the run moves on.
-
-**`/deliver issue <n>`** skips the queue entirely: no run-list, no ordering, no
-`Ready` requirement, because choosing the issue yourself *is* the triage
-judgement. It still re-verifies the issue at `origin/main` and still claims it.
-The differences are in what happens when something is wrong — with no queue to
-move along, a failed **§2 filter** or a failed re-verification becomes a **stop
-with a report** rather than a pass-over, and re-verification stops rather than
-demoting the issue you just chose. The `merge`-mode refusals are the exception
-and behave differently again; see the constraint below.
-
-That line is **assembled by `Scripts/build_run_list.py`**, not written by hand:
-it carries the whole of `/triage-issues`' ordering — dependency order,
-contention spacing, and the promotion in which a P2 that unblocks a P0 goes
-first — and a re-worded line would lose exactly that while still looking
-correct.
-
-Four constraints are worth knowing before you reach for it:
-
-* **`merge` refuses a breaking change** — and equally a *reflexive* one (a
-  change to the repo's own skills, agents or workflows) or an issue written by
-  someone outside the repo. In `merge` mode an issue is selectable
-  only if its `Breaking class` is `none` — absent or unparseable counts as
-  "needs a decision". Under `next` the candidate is passed over; under
-  `issue <n>` there is nothing to pass over to, so the run **drops the `merge`
-  opt-in** and stops at the ready-to-merge gate for you instead. Either way the
-  compatibility call reaches a human, which is where it belongs.
-* **No run-list line, no unattended run.** If no status update carries the
-  line, `/deliver next` falls back to ordering by Priority then Size and says
-  loudly that contention spacing and dependency-driven promotion are
-  unavailable — but `auto` and `auto merge` **stop** and send you to
-  `/triage-issues`, since a warning nobody reads is not a warning. The fallback
-  is degraded, not unsafe: an open dependency still rejects a candidate outright.
-* **It needs the user-scoped Projects MCP**, so it runs in your own environment
-  (including a CCR-triggered session) but **not** on a GitHub Actions runner,
-  where that MCP is not mounted — the same limit `/triage-issues` has.
-* **The issue is claimed at the pick**, not at the worktree, which narrows the
-  window in which two concurrent runs could take the same one down to the
-  verification call (the board has no compare-and-swap, so it isn't zero).
-  If the run stops before its PR opens the claim is released back to the column
-  it came from — `Ready` for a `next` pick, and possibly **Backlog** for a named
-  issue —
-  and a run that dies without stopping has its claim released by the next
-  run's reconcile sweep.
+has Claude diagnose it and, for real drift, open a **PR for review**. It never
+merges.
 
 ## Acknowledgments
 

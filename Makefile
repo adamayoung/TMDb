@@ -38,7 +38,7 @@ format:
 	@swiftformat .
 
 .PHONY: lint
-lint: lint-witnesses lint-fixtures lint-curation lint-prose lint-readme-version lint-conformance lint-run-list
+lint: lint-witnesses lint-fixtures lint-curation lint-prose lint-readme-version lint-conformance lint-scripts
 	@swiftlint --strict .
 	@swiftformat --lint .
 
@@ -99,24 +99,16 @@ lint-readme-version:
 lint-conformance:
 	@python3 Scripts/check-service-conformance.py
 
-# The run-list builder's own suite. /triage-issues Phase 8 publishes one line
-# that /deliver next parses and nothing else, so a wrong ORDER is as damaging as
-# a wrong format and neither is visible at write time (issue #471). Two things
-# are covered: the sort rules, and — reading the skill files off disk — that the
-# prose still agrees with the grammar the module defines.
-#
-# Runs EVERY suite under Scripts/tests — the run-list builder's own cases, the
-# /deliver selection-prose anti-drift cases, and the workflow cache-key and
-# change-gate cases added for #448 — not just the run-list builder's, despite the
-# target name.
+# The tests of the scripts and workflow gates themselves: every suite under
+# Scripts/tests (today the workflow cache-key and change-gate cases).
 #
 # Run via the wrapper, never `unittest discover` directly: a bare discover exits
 # 0 when it collects NOTHING on Python 3.9, so a renamed file would empty this
-# gate while it still reported green. The wrapper asserts a collection floor.
-# Mirrored as the `Run-list builder check` step in .github/workflows/ci.yml —
+# gate while it still reported green. The wrapper asserts an exact count.
+# Mirrored as the `Script tests` step in .github/workflows/ci.yml —
 # see the note above lint-witnesses.
-.PHONY: lint-run-list
-lint-run-list:
+.PHONY: lint-scripts
+lint-scripts:
 	@python3 Scripts/run-script-tests.py
 
 .PHONY: lint-markdown

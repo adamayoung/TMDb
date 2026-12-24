@@ -77,8 +77,8 @@ jobs:
             markdown:
               - 'README.md'
               - 'CLAUDE.md'
-              # CODE_REVIEW.md and ISSUE_FILING.md are load-bearing specs that
-              # several skills depend on, and lived in a lint blind spot.
+              # CODE_REVIEW.md is a load-bearing spec that the reviews depend
+              # on, and lived in a lint blind spot.
               - '.github/*.md'
               - '**/*.docc/**/*.md'
               - '.claude/**/*.md'
@@ -86,7 +86,7 @@ jobs:
               # Widened from `ci.yml` to every workflow so that a PR editing
               # codeql.yml or documentation.yml runs the workflow cache-key suite
               # below — they sit in no other filter key. No new output is needed:
-              # Checkout and `Run-list builder check` are already gated on
+              # Checkout and `Script tests` are already gated on
               # `swift || markdown`, and `swift` stays false so the macOS jobs
               # still land on ubuntu-latest. Side effect, accepted: `markdown` also
               # gates the `lint-markdown` job, so a workflow-only PR now spins that
@@ -114,7 +114,7 @@ jobs:
 
       # Checkout must be gated on the UNION of every step's condition in this job:
       # a step gated on a key Checkout is not gated on runs with no repository on
-      # disk (PR #476). So `markdown` is here for the run-list builder check, and
+      # disk (PR #476). So `markdown` is here for the script tests, and
       # `versioncheck` for the README version check. Every swiftlint/swiftformat
       # step stays gated on `swift`.
       - name: Checkout
@@ -185,13 +185,12 @@ jobs:
       # Also runs when only `markdown` fired. Every suite under Scripts/tests is
       # stdlib-only Python 3 plus git. Checkout above is widened to match.
       #
-      # Mirrors `make lint-run-list`, which runs EVERY suite under Scripts/tests
-      # via the wrapper's collection floor — the run-list builder's cases plus the
-      # workflow cache-key / change-gate cases added for #448. No new paths-filter
-      # output is needed: the builder lives under `Scripts/**` (already in the
-      # `swift` key), its anti-drift cases read `.claude/**/*.md`, and the workflow
-      # suite reads `.github/workflows/**` — both already in the `markdown` key.
-      - name: Run-list builder check
+      # Mirrors `make lint-scripts`, which runs EVERY suite under Scripts/tests
+      # via the wrapper's exact count: today the workflow cache-key and
+      # change-gate cases. No new paths-filter output is needed: `Scripts/**`
+      # is already in the `swift` key, and the workflow suite reads
+      # `.github/workflows/**`, already in the `markdown` key.
+      - name: Script tests
         if: >-
           needs.changes.outputs.swift == 'true' || needs.changes.outputs.markdown == 'true'
           || github.event_name == 'workflow_dispatch'

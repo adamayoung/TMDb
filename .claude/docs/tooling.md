@@ -1,33 +1,55 @@
 # Build and Test Tooling
 
 > Topic doc referenced from [`CLAUDE.md`](../../CLAUDE.md). Read before
-> building or testing, choosing between `make`, the skills and Xcode, or
+> building or testing, choosing between `make`, the runner and Xcode, or
 > running builds across worktrees.
 
-## Prefer the Project Skills (Delegated to Haiku)
+## Full Builds and Suites Go Through the Runner
 
-For builds and test runs, invoke the project skills rather than calling `make`
-or the Xcode MCP directly: `/build`, `/build-for-testing`, `/test`, and
-`/integration-test`. Each spawns the shared `tooling-runner` agent
-(`.claude/agents/tooling-runner.md`, pinned to Haiku), which runs the command,
-writes the full output to a `.build/last-*.log` file, and returns only a
-concise summary (status, counts, failures as `file:line`) — keeping context
-lean. Its report is a **contract**: a `Directory:` and a `Status:`
-line, always. `Status: refused` means a caller bug (wrong or missing package
-directory) — surface it, never fall back; a report missing those lines means
-the subagent died, so the run is *void* rather than failed — re-invoke once,
-then fall back to `make -C <dir>` and say that you did.
+A full build or test run prints far more than anyone needs to read. Spawn the
+`tooling-runner` agent (`.claude/agents/tooling-runner.md`, pinned to Haiku)
+with **one** target and the **absolute package directory**:
 
-`/lint` and `/format` run `make` directly (they are fast and low-output), and
-`make ci` is run directly before a PR.
+> Run the `test` target: the TMDb unit test suite.
+> Package directory: `/absolute/path/to/this/checkout`
+
+Its targets are `build`, `build-for-testing`, `test` and `integration-test`.
+It runs the `make` command, writes the full output to a `.build/last-*.log`
+file, and returns a summary: status, counts, and failures as `file:line`.
+
+- **Always pass the directory** (`git rev-parse --show-toplevel`). The
+  subagent does not reliably inherit yours, and from a git worktree a bare
+  `make` builds the main checkout: a green build of code without your change,
+  or "no matching test cases found" for suites that exist.
+- **Its report is a contract**: a `Directory:` line and a `Status:` line,
+  always. Check the directory names your tree. `Status: refused` means the
+  call was wrong (a missing or bad directory): fix the call, never fall back.
+  A report missing those lines means the subagent died, so the run is void,
+  not failed: run it again once, then fall back to `make -C <dir> <target>`
+  and say that you did.
+- **A count is not evidence that your new test ran.** A full-suite log names
+  failures only, so `passed: 3105` reads the same whether a test you just
+  wrote ran or never compiled into the bundle. When it matters that one test
+  executed (a reproducer, the only live proof of a fix), run it alone with
+  `swift test --filter "Suite/test"` and read its name in the output.
+- **On a failure, read the log it names** before running anything again.
+
+Run directly, without the runner: a single test, `make lint`, `make format`,
+`make build-release`, and `make ci` before a PR.
 
 ## Common Commands
 
-The full command set lives in the `Makefile`; prefer the skills above over raw
-`make`. The mandatory pre-PR gate is `make ci` (lint, lint-markdown, test,
-integration-test, build-release, build-docs). A **single test** is the
-sanctioned direct exception to the delegate-to-Haiku rule — its output is
-small enough to run inline via `swift test --filter "Suite/test"`.
+The full command set lives in the `Makefile`. The mandatory pre-PR gate is
+`make ci` (lint, lint-markdown, test, integration-test, build-release,
+build-docs).
+
+`make lint` runs seven Python gates under `Scripts/` and then `swiftlint
+--strict .` and `swiftformat --lint .`. Each Python gate checks something no
+single-file linter can see (a protocol convenience that would witness its own
+requirement, fixture hygiene, DocC curation, code samples that call a method
+that does not exist, the README's package version, service conformance, and
+the workflow gates' own tests). A failure in one is not a formatting problem,
+and `make format` will not fix it: fix the defect the script names.
 
 There is no `make test-ios` target. Run simulator tests
 (iOS/watchOS/tvOS/visionOS) from Xcode using the **TMDb** (unit) or
@@ -71,7 +93,7 @@ carried a bearer-like credential for two months (issue #421).
 
 ## Inside Xcode vs. Terminal
 
-Outside Xcode (terminal Claude Code), the skills fall back to `make`
+Outside Xcode (terminal Claude Code), the runner uses `make`
 (`make build` / `make test` / `make integration-test`); the `mcp__xcode__*`
 server that `.mcp.json` registers is what a terminal session gets, but the
 `make` route is preferred there. Inside Xcode (the native Claude Agent
@@ -101,15 +123,17 @@ scratch directory. Every target accepts an overridable `SCRATCH_PATH`
 catalog. On a Linux machine or in a cloud session, run what the platform
 allows and let the pull request's CI gate the rest:
 
-- **Build and unit tests**: `make build-linux` and `make test-linux`, which
-  run in the `swift:6.1-jammy` container CI's Linux job uses.
+- **Build and unit tests**: `make build-linux`, `make test-linux` and
+  `make build-linux-release`, which run in the `swift:6.1-jammy` container
+  CI's Linux job uses.
 - **Integration tests**: `swift test --filter TMDbIntegrationTests` in the
   same container, with the `TMDB_*` variables passed through.
 - **Lint**: the pinned Linux builds of `swiftlint` and `swiftformat`
-  ([`code-style.md`](code-style.md)). Use the dynamic `swiftlint`, inside the
-  Swift container: `swiftlint-static` has no SourceKit and silently skips
-  rules that need it. The `check-*.py` scripts and `markdownlint` run
-  anywhere.
+  ([`code-style.md`](code-style.md)). Use the dynamic `swiftlint`, inside a
+  Swift container built on Ubuntu 24.04 (`swift:6.2-noble`): the binary needs
+  a newer glibc than the `jammy` image has, and `swiftlint-static` has no
+  SourceKit and silently skips rules that need it. The `Scripts/*.py` gates
+  and `markdownlint` run anywhere.
 - **Left to CI**: the macOS build and tests, the other Apple platforms, the
   release build on macOS, and the docs build.
 

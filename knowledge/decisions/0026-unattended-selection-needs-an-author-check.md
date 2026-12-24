@@ -1,6 +1,7 @@
 # ADR-0026: An unattended run must not read its authorisation from the work it selected
 
-- **Status:** Accepted (unreleased — tooling only)
+- **Status:** Superseded by
+  [ADR-0032](0032-issue-flow-replaces-deliver.md)
 - **Date:** 2026-08-20
 - **Deciders:** Adam Young
 

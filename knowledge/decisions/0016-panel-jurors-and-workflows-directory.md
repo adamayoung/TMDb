@@ -1,6 +1,7 @@
 # ADR-0016: Auto-mode panel as three independent jurors, in `.claude/workflows/`
 
-- **Status:** Accepted (unreleased — tooling only, no library impact)
+- **Status:** Superseded by
+  [ADR-0032](0032-issue-flow-replaces-deliver.md)
 - **Date:** 2026-07-29
 - **Deciders:** Adam Young
 

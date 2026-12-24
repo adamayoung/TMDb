@@ -107,7 +107,7 @@ jobs:
             from it; don't re-download logs), verify a fix with the targeted suite
             (`swift build --build-tests` + `swift test --filter <Suite>/<test>`,
             NOT the full `make ci`), and open a PR off `main` for review using
-            `git`/`gh` directly (not `/pr`). Do NOT run `/watch-pr` and do NOT
+            `git`/`gh` directly. Do NOT run `/watch-pr` and do NOT
             merge. Write your three-section diagnosis to `claude-analysis.md`, and
             if you open a PR write its URL on a single line to `pr-url.txt`. If the
             cause is transient (re-run territory) or a genuine regression you

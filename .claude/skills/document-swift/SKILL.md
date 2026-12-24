@@ -1,6 +1,6 @@
 ---
 name: document-swift
-description: Write and maintain high-quality Swift DocC documentation for the TMDb package, following its established `///` conventions. Use when adding or changing any public declaration (protocol, class, struct, enum, actor, model, property, initializer, method, typealias) and when keeping the DocC catalog in sync. This is the single source of truth for the project's documentation style — applied inline as you write, and followed by the `documentation-writer` agent for bulk sweeps.
+description: Write and maintain high-quality Swift DocC documentation for the TMDb package, following its established `///` conventions. Use when adding or changing any public declaration (protocol, class, struct, enum, actor, model, property, initializer, method, typealias) and when keeping the DocC catalog in sync. This is the single source of truth for the project's documentation style — applied inline as you write, and when sweeping many declarations at once.
 ---
 
 # Document Swift (DocC conventions)
@@ -8,9 +8,8 @@ description: Write and maintain high-quality Swift DocC documentation for the TM
 The canonical guide for documenting public API in the TMDb Swift package. Apply
 these conventions **inline, in the same step you write the declaration** — a
 public symbol without a `///` comment is not finished (`CLAUDE.md` requires it,
-and `make build-docs` runs warnings-as-errors, so a miss breaks the build). For
-documenting many files at once, the `documentation-writer` agent follows these
-same rules in an isolated context.
+and `make build-docs` runs warnings-as-errors, so a miss breaks the build). The
+same rules apply when documenting many files in one sweep.
 
 ## Scope
 

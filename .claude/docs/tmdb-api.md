@@ -12,6 +12,22 @@ The complete API spec is at:
 Use this to understand endpoints, request/response schemas, query
 parameters, and authentication requirements.
 
+The spec is about 3 MB of minified JSON on a single line, so never `cat`,
+`grep` or `Read` it whole: that puts the entire file in context. Fetch it
+once and pull out the one endpoint you need with `jq`. It is OpenAPI 3.1 with
+each response schema inlined under its endpoint (there is no shared
+`components.schemas`):
+
+```bash
+curl -fsSL --max-time 30 https://developer.themoviedb.org/openapi/tmdb-api.json -o tmdb-openapi.json
+jq -r '.paths | keys[]' tmdb-openapi.json
+jq '.paths."/3/movie/{movie_id}".get.responses."200".content."application/json".schema' tmdb-openapi.json
+```
+
+Add `.properties | keys[]` to the last command for the field names alone.
+The spec documents the intended shape; the live API is what the library
+decodes. Check both.
+
 ## TMDb MCP Server
 
 **ALWAYS use the TMDb MCP server** (`mcp__tmdb__*` tools) to query the

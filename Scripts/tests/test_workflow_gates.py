@@ -30,7 +30,7 @@ Two conventions carried from the sibling suites, both load-bearing:
 
 **Enumerate with `git ls-files`, never a filesystem glob.** `.claude/worktrees/` is
 gitignored but present on disk and holds a complete second copy of every file asserted
-on here — one per in-flight `/deliver` run. A filesystem walk would read other branches'
+on here — one per issue being implemented. A filesystem walk would read other branches'
 checkouts: red locally, green in CI, non-deterministically.
 
 **Every test carries a floor.** A parser that silently reaches a step but not its
@@ -814,8 +814,7 @@ class StepScannerTests(unittest.TestCase):
     tested on shapes this repo happens to write today. That is how a real blind
     spot survived a full review round: a cache step in the bare `- uses:` form was
     invisible, and no assertion could see it because no workflow used that form.
-    `test_build_run_list.py` already sets this precedent — it feeds its parser
-    synthetic inputs and asserts on the output directly.
+    So these feed the parser synthetic inputs and assert on the output directly.
     """
 
     def blocks(self, text: str) -> list[list[str]]:
