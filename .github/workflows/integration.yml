@@ -157,10 +157,12 @@ jobs:
     needs: [integration-test]
     runs-on: ubuntu-latest
     steps:
+      # Accept only results known to be fine, as in ci.yml: a job that no runner
+      # picked up finishes as `abandoned`, which a list of bad results lets through.
       - name: Check job results
         run: |
           result="${{ needs.integration-test.result }}"
-          if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
-            echo "Job failed or cancelled: $result"
+          if [[ "$result" != "success" && "$result" != "skipped" ]]; then
+            echo "::error::Integration Test finished as '$result'"
             exit 1
           fi

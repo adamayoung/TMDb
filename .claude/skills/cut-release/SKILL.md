@@ -188,8 +188,13 @@ the PR head, and the one the tag will point at. `ci.yml` and `integration.yml` d
 
 ```bash
 gh api -X POST repos/adamayoung/TMDb/actions/workflows/ci.yml/dispatches -f ref=main
-gh api -X POST repos/adamayoung/TMDb/actions/workflows/integration.yml/dispatches -f ref=main
+gh api -X POST repos/adamayoung/TMDb/actions/workflows/integration.yml/dispatches \
+  -f ref=main -f "inputs[runner]=macos"
 ```
+
+Ask for `macos` as shown: a manual Integration run defaults to Linux, and so do the
+PR checks, so without it the release would go out with no live-API run on Apple's
+`URLSession`.
 
 Then poll the runs on that exact commit:
 

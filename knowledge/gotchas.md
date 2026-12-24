@@ -532,8 +532,8 @@ So adding a step to the `lint` target (or to `ci`) gates only a local
 shipped this way for one review round before it was caught.
 
 **Wire a new check in both places**, and add its inputs to the `changes`
-paths-filter *and* `on.push.paths` — otherwise a PR touching only that script
-skips the whole job that runs it.
+paths-filter — otherwise a PR touching only that script skips the whole job that
+runs it.
 
 Six checks are mirrored this way today — `check-defaulted-witnesses.py`,
 `check-fixtures.py`, `check-docc-curation.py`, `check-prose-call-forms.py`,
@@ -726,8 +726,8 @@ the cache being frozen at its first write forever. Both halves are measurable
 (`gh api /repos/adamayoung/TMDb/actions/caches`, see *Proving what an Actions
 cache actually did* below): on 2026-08-21 the pre-fix `macOS-swift-` entry on
 `refs/heads/main` was created **2026-04-26** and had never been re-saved in 117
-days, while the fixed idiom at `build-platforms` held three generations from
-four days of `ci.yml` edits. A `${{ github.run_id }}` component would make the
+days, while the fixed idiom at `build-platforms` (cached until PR #586) held
+three generations from four days of `ci.yml` edits. A `${{ github.run_id }}` component would make the
 save per-run, at the price of a fresh multi-hundred-MB entry every run against
 GitHub's 10 GB LRU-evicted per-repo cap — rejected in PR #493.
 
