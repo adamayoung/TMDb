@@ -50,10 +50,75 @@ struct TitleMatchTests {
         #expect(TitleMatch(title: title, query: query) == .exact)
     }
 
+    @Test("a number is the same in words as in digits or Roman numerals", arguments: [
+        ("Ocean's Eleven", "Ocean's 11"),
+        ("Toy Story 2", "Toy Story Two"),
+        ("Rocky II", "Rocky Two"),
+        ("Fast Five", "Fast V"),
+        ("Friday the 13th Part III", "Friday the 13th Part Three"),
+        ("13 Going on 30", "Thirteen Going on Thirty"),
+        ("Stalag 17", "Stalag Seventeen"),
+        ("Apollo 13", "Apollo Thirteen!"),
+        ("Studio 54", "Studio Fifty-Four"),
+        ("Studio 54", "Studio Fifty Four"),
+        ("Catch-22", "Catch Twenty Two"),
+        ("Cloud 99", "Cloud Ninety-Nine")
+    ])
+    func exactNumberWord(_ title: String, query: String) {
+        #expect(TitleMatch(title: title, query: query) == .exact)
+        #expect(TitleMatch(title: query, query: title) == .exact)
+    }
+
+    @Test("a number word is also read at the start of a longer title", arguments: [
+        ("Seven Samurai", "7 Samurai"),
+        ("12 Angry Men", "Twelve Angry Men"),
+        ("The Three Musketeers", "The 3 Musketeers"),
+        ("21 Jump Street", "Twenty One Jump Street"),
+        ("50 First Dates", "Fifty First Dates")
+    ])
+    func exactLeadingNumberWord(_ title: String, query: String) {
+        #expect(TitleMatch(title: title, query: query) == .exact)
+        #expect(TitleMatch(title: query, query: title) == .exact)
+    }
+
+    @Test("a title that is only a number matches as written", arguments: [
+        ("Nine", "9"),
+        ("9", "Nine"),
+        ("Ten", "10"),
+        ("X", "Ten"),
+        ("The One", "The 1"),
+        ("21", "Twenty One"),
+        ("21", "Twenty-One")
+    ])
+    func loneNumber(_ title: String, query: String) {
+        #expect(TitleMatch(title: title, query: query) == .other)
+    }
+
+    @Test("letters that spell a number inside a longer word are not one", arguments: [
+        ("Someone Great", "Some1 Great"),
+        ("The Tenant", "The 10ant"),
+        ("V for Vendetta", "Five for Vendetta"),
+        ("Twenty Ones", "20 1s"),
+        ("Part Two", "Part Three")
+    ])
+    func notNumberWord(_ title: String, query: String) {
+        #expect(TitleMatch(title: title, query: query) == .other)
+    }
+
+    @Test("a title with a number word still matches as written", arguments: [
+        "Fast Five", "Twelve Monkeys", "The Ten Commandments", "One Flew Over the Cuckoo's Nest",
+        "Nine", "The One", "Twenty One", "Nineteen Eighty-Four"
+    ])
+    func exactNumberWordAsWritten(_ title: String) {
+        #expect(TitleMatch(title: title, query: title) == .exact)
+    }
+
     @Test("a title with a number in it can also differ by articles or be longer", arguments: [
         ("The Exorcist III", "Exorcist 3", TitleMatch.exactIgnoringArticles),
         ("Star Trek V: The Final Frontier", "Star Trek 5", .startsWith),
-        ("Home Alone 2: Lost in New York", "Home Alone II", .startsWith)
+        ("Home Alone 2: Lost in New York", "Home Alone II", .startsWith),
+        ("Rogue One: A Star Wars Story", "Rogue 1", .startsWith),
+        ("The 40 Year Old Virgin", "Forty Year Old Virgin", .exactIgnoringArticles)
     ])
     func numeralInLooserMatch(_ title: String, query: String, match: TitleMatch) {
         #expect(TitleMatch(title: title, query: query) == match)

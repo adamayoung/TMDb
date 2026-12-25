@@ -54,9 +54,9 @@ extension SearchPlanExecutor {
     /// search turned up.
     ///
     /// If there is still no exact match, a title with a number in it is searched
-    /// again in the other spelling, because TMDb's search for "Die Hard II" does not
-    /// return "Die Hard 2". A year at the end is left out of that search and picks
-    /// the release, as in "Halloween 2 2009".
+    /// again with the number in digits and then in Roman numerals, because TMDb's
+    /// search for "Die Hard II" does not return "Die Hard 2". A year at the end is
+    /// left out of those searches and picks the release, as in "Halloween 2 2009".
     ///
     /// - Parameters:
     ///   - title: The title as typed.
@@ -83,19 +83,19 @@ extension SearchPlanExecutor {
             }
         }
 
-        guard closest?.isExact != true,
-              let respelledTitle = TitleNumber.respelling(title),
-              let respelled = try await bestCandidate(title: respelledTitle, released: released, mediaType: mediaType)
-        else {
-            return closest?.show
+        for respelledTitle in TitleNumber.respellings(of: title) {
+            guard closest?.isExact != true else {
+                break
+            }
+            let respelled = try await bestCandidate(title: respelledTitle, released: released, mediaType: mediaType)
+            if let respelled, respelled.score > (closest?.score ?? 0) * Self.typedSpellingAdvantage {
+                closest = respelled
+            }
         }
-        guard let closest, respelled.score <= closest.score * Self.typedSpellingAdvantage else {
-            return respelled.show
-        }
-        return closest.show
+        return closest?.show
     }
 
-    /// How many times the score of the typed spelling's result the other spelling's
+    /// How many times the score of the typed spelling's result another spelling's
     /// must have to replace it. TMDb can match a title the result does not carry, so
     /// "Matrix 2" already finds "The Matrix Reloaded" (12,714 votes) and must not
     /// become the obscure "Matrix II" (0). "Die Hard 2" (6,797) still replaces "Die

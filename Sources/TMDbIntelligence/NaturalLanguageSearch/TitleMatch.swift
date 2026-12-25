@@ -11,7 +11,8 @@ import Foundation
 ///
 /// Case, accents, punctuation and spacing are ignored throughout, because people
 /// type "Leon", "Wall-E" and "Alien 3" for "Léon", "WALL·E" and "Alien³". A number
-/// matches in digits or Roman numerals, so "Rocky 2" is "Rocky II".
+/// matches in digits, words or Roman numerals, so "Rocky 2" is "Rocky II" and
+/// "Ocean's 11" is "Ocean's Eleven".
 enum TitleMatch: Equatable {
 
     /// The same title.
@@ -29,7 +30,7 @@ enum TitleMatch: Equatable {
     /// alternative title that a search result does not carry.
     case other
 
-    /// Compares the titles as written and again with Roman numerals read as digits,
+    /// Compares the titles as written and again with their numbers written in digits,
     /// and keeps the closer match, so reading "I" or "X" as a number never loses a
     /// match the letters make.
     init(title: String, query: String) {
@@ -37,8 +38,8 @@ enum TitleMatch: Equatable {
         let typedWords = Self.words(in: query)
         let asWritten = Self.match(titleWords, typedWords)
         let withDigits = Self.match(
-            TitleNumber.writingNumeralsAsDigits(in: titleWords),
-            TitleNumber.writingNumeralsAsDigits(in: typedWords)
+            TitleNumber.writingNumbersAsDigits(in: titleWords),
+            TitleNumber.writingNumbersAsDigits(in: typedWords)
         )
         self = withDigits.weight > asWritten.weight ? withDigits : asWritten
     }

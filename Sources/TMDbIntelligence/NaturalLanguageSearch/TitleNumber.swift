@@ -7,46 +7,108 @@
 
 import Foundation
 
-/// The numbers from 1 to 39 as titles spell them, in digits or Roman numerals:
-/// "Rocky 2" for "Rocky II", "Die Hard II" for "Die Hard 2".
+/// Numbers as titles spell them, in digits, words or Roman numerals: "Ocean's 11"
+/// for "Ocean's Eleven", "Rocky 2" for "Rocky II", "Rocky Two" for either.
 ///
-/// The range stops at 39 so that only the letters I, V and X are involved. L, C, D
-/// and M would turn words such as "mix" and "CD" into numbers.
+/// Words are read from 1 to 99. Roman numerals stop at 39 so that only the letters
+/// I, V and X are involved: L, C, D and M would turn words such as "mix" and "CD"
+/// into numbers.
 ///
 /// The first word of a title, after any "the", "a" or "an", is never read as a
 /// Roman numeral. That keeps "X", "I, Robot" and "V for Vendetta" apart from "10",
-/// "1 Robot" and "5 for Vendetta".
+/// "1 Robot" and "5 for Vendetta". A number word there is read ("7 Samurai" is
+/// "Seven Samurai") unless it is the whole title, because "Nine" and "9" are
+/// different films.
 enum TitleNumber {
 
-    /// The words of a title, already lowercased and without punctuation, with each
-    /// Roman numeral after the first word written in digits.
-    static func writingNumeralsAsDigits(in words: [String]) -> [String] {
-        mapWordsAfterFirst(words) { digitsByNumeral[$0] ?? $0 }
-    }
-
-    /// The title with each number after the first word in its other spelling, or
-    /// `nil` when it has none.
-    static func respelling(_ title: String) -> String? {
-        let words = title.split(whereSeparator: \.isWhitespace).map(String.init)
-        let respelled = mapWordsAfterFirst(words) { word in
-            let number = word.trimmingCharacters(in: .alphanumerics.inverted)
-            guard let otherSpelling = digitsByNumeral[number.lowercased()] ?? numeralsByDigits[number] else {
-                return word
-            }
-            return word.replacingOccurrences(of: number, with: otherSpelling)
-        }
-        return respelled == words ? nil : respelled.joined(separator: " ")
-    }
-
-    private static func mapWordsAfterFirst(
-        _ words: [String],
-        _ transform: (String) -> String
-    ) -> [String] {
-        guard let first = words.firstIndex(where: { !SearchPlanLexicon.articles.contains($0.lowercased()) }) else {
+    /// The words of a title with each number written in digits.
+    static func writingNumbersAsDigits(in words: [String]) -> [String] {
+        let joinedWords = joiningCompoundNumbers(in: words)
+        guard let first = firstSignificantIndex(in: joinedWords), first < joinedWords.count - 1 else {
             return words
         }
-        return words[...first] + words[(first + 1)...].map(transform)
+        return joinedWords.enumerated().map { index, word in
+            replacingNumber(in: word) { number in
+                digitsByWord[number] ?? (index > first ? digitsByNumeral[number] : nil)
+            }
+        }
     }
+
+    /// The title with its numbers written in digits, then in Roman numerals, leaving
+    /// out a spelling that changes nothing. Digits come first because more titles use
+    /// them.
+    ///
+    /// A digit is not respelled as a word: TMDb's search for "Ocean's 11" already
+    /// returns "Ocean's Eleven".
+    static func respellings(of title: String) -> [String] {
+        let typedWords = title.split(whereSeparator: \.isWhitespace).map(String.init)
+        let inDigits = writingNumbersAsDigits(in: typedWords)
+        guard let first = firstSignificantIndex(in: inDigits) else {
+            return []
+        }
+        let inNumerals = inDigits.enumerated().map { index, word in
+            index > first ? replacingNumber(in: word) { numeralsByDigits[$0] } : word
+        }
+
+        var spellings = [typedWords.joined(separator: " ")]
+        for spelling in [inDigits, inNumerals].map({ $0.joined(separator: " ") })
+            where !spellings.contains(where: { $0.caseInsensitiveCompare(spelling) == .orderedSame }) {
+            spellings.append(spelling)
+        }
+        return Array(spellings.dropFirst())
+    }
+
+    private static func firstSignificantIndex(in words: [String]) -> Int? {
+        words.firstIndex { !SearchPlanLexicon.articles.contains($0.lowercased()) }
+    }
+
+    /// Writes "Twenty One" as "Twenty-One", so that it is read as one number.
+    private static func joiningCompoundNumbers(in words: [String]) -> [String] {
+        words.reduce(into: []) { joined, word in
+            if let last = joined.last, tens.contains(last.lowercased()), units.contains(key(for: word)) {
+                joined[joined.count - 1] = "\(last)-\(word)"
+            } else {
+                joined.append(word)
+            }
+        }
+    }
+
+    /// Replaces the number in a word, leaving the punctuation around it.
+    private static func replacingNumber(in word: String, with spelling: (String) -> String?) -> String {
+        guard let replacement = spelling(key(for: word)) else {
+            return word
+        }
+        let number = word.trimmingCharacters(in: .alphanumerics.inverted)
+        return word.replacingOccurrences(of: number, with: replacement)
+    }
+
+    /// The form a word has in the tables below: "Twenty-One," is "twentyone".
+    private static func key(for word: String) -> String {
+        word.trimmingCharacters(in: .alphanumerics.inverted)
+            .replacingOccurrences(of: "-", with: "")
+            .lowercased()
+    }
+
+}
+
+// MARK: - Spellings
+
+extension TitleNumber {
+
+    private static let units = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+
+    private static let teens = [
+        "ten", "eleven", "twelve", "thirteen", "fourteen",
+        "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"
+    ]
+
+    private static let tens = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"]
+
+    private static let digitsByWord: [String: String] = {
+        let compounds = tens.flatMap { ten in [ten] + units.map { ten + $0 } }
+        let words = units + teens + compounds
+        return Dictionary(uniqueKeysWithValues: words.enumerated().map { ($1, String($0 + 1)) })
+    }()
 
     private static let numerals: [String] = {
         let units = ["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix"]

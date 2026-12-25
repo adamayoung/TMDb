@@ -355,6 +355,17 @@ all. *Die Hard 2* has no "II" among its alternative titles; *Halloween II* does
 have "Halloween 2" and still misses the top 8. To find a numbered title, search
 for both spellings.
 
+### Search finds a number word from a digit, but not always the reverse
+
+*2026-12-25 (issue #603).* `search/movie?query=Ocean's 11` returns *Ocean's
+Eleven*, and so did every digit tried for a title that spells its number out
+(about 30, such as "16 Candles" and "4 Lions"). From the word it works up to
+about ten ("Toy Story Two", "Scream Four") and mostly fails above that:
+`query=Apollo Thirteen` returns only *Apollo 13: Survival*, and `query=Fifty
+First Dates` and `query=Twelve Years a Slave` return nothing. A small number can
+fail too: `query=Halloween Two` has no *Halloween II* in its top 8. Search
+again in digits.
+
 ## Discover
 
 ### `discover/movie` has *two* distinct release-date filters
