@@ -11,7 +11,7 @@ import Testing
 @testable import TMDbIntelligence
 
 ///
-/// Searching again with a title's number in its other spelling, because TMDb's
+/// Searching again with a title's number spelled another way, because TMDb's
 /// search for "Die Hard II" does not return "Die Hard 2".
 ///
 @Suite("SearchPlanExecutor title number")
@@ -32,7 +32,13 @@ struct SearchPlanExecutorTitleNumberTests {
         ("Halloween 2", "Halloween II"),
         ("Friday the 13th part iii", "Friday the 13th part 3"),
         ("Paddington II!", "Paddington 2!"),
-        ("Die Hard II: Die Harder", "Die Hard 2: Die Harder")
+        ("Die Hard II: Die Harder", "Die Hard 2: Die Harder"),
+        ("Fifty First Dates", "50 First Dates"),
+        ("The Forty Year Old Virgin", "The 40 Year Old Virgin"),
+        ("The Forty-Year-Old Virgin", "The 40 Year Old Virgin"),
+        ("Twenty Eight Days Later", "28 Days Later"),
+        ("Twenty-Eight Days Later", "28 Days Later"),
+        ("Friday the Thirteenth Part Two", "Friday the Thirteenth Part 2")
     ])
     func searchesOtherSpelling(_ title: String, respelled: String) async throws {
         let show = try await resolve(title, from: [
@@ -54,14 +60,81 @@ struct SearchPlanExecutorTitleNumberTests {
         #expect(show == .movie(1))
     }
 
-    @Test("a title without a number after its first word is searched once", arguments: [
-        "Jaws", "X", "10", "The X Factor", "V for Vendetta", "Catch-22", "Super 40", "Ocean's Twelve"
+    @Test("a title without a number to respell is searched once", arguments: [
+        "Jaws", "X", "10", "The X Factor", "V for Vendetta", "Catch-22", "Super 40", "Nine", "The One", "Twenty One",
+        "11 Minutes", "Someone Great"
     ])
     func titleWithoutNumberIsSearchedOnce(_ title: String) async throws {
         let show = try await resolve(title, from: [:])
 
         #expect(dataSource.searchMoviesQueries == [title])
         #expect(show == nil)
+    }
+
+    @Test("a number word is searched in digits, then in Roman numerals")
+    func numberWordIsSearchedInDigitsThenNumerals() async throws {
+        let show = try await resolve("Halloween Two", from: [
+            "Halloween Two": [NLSFixture.movie(id: 442_062, title: "Goosebumps 2: Haunted Halloween", votes: 1710)],
+            "Halloween 2": [NLSFixture.movie(id: 1, title: "Boo 2! A Madea Halloween", votes: 501)],
+            "Halloween II": [NLSFixture.movie(id: 11281, title: "Halloween II", votes: 2410)]
+        ])
+
+        #expect(dataSource.searchMoviesQueries == ["Halloween Two", "Halloween 2", "Halloween II"])
+        #expect(show == .movie(11281))
+    }
+
+    @Test("a number word found in digits is not searched in Roman numerals")
+    func numberWordFoundInDigitsStops() async throws {
+        let show = try await resolve("Apollo Thirteen", from: [
+            "Apollo Thirteen": [NLSFixture.movie(id: 1_249_216, title: "Apollo 13: Survival", votes: 72)],
+            "Apollo 13": [NLSFixture.movie(id: 568, title: "Apollo 13", votes: 6000)]
+        ])
+
+        #expect(dataSource.searchMoviesQueries == ["Apollo Thirteen", "Apollo 13"])
+        #expect(show == .movie(568))
+    }
+
+    @Test("a number word is searched in digits beside a letter that is not a number")
+    func letterBesideNumberWordIsKept() async throws {
+        let show = try await resolve("Before I Turn Thirty", from: [
+            "Before I Turn 30": [NLSFixture.movie(id: 1, title: "Before I Turn 30")]
+        ])
+
+        #expect(dataSource.searchMoviesQueries == ["Before I Turn Thirty", "Before I Turn 30"])
+        #expect(show == .movie(1))
+    }
+
+    @Test("between two respelled searches the higher score wins")
+    func respelledSearchesCompareOnScore() async throws {
+        let show = try await resolve("Halloween Three", from: [
+            "Halloween 3": [NLSFixture.movie(id: 9479, title: "The Nightmare Before Christmas", votes: 11082)],
+            "Halloween III": [NLSFixture.movie(id: 10676, title: "Halloween III: Season of the Witch", votes: 1652)]
+        ])
+
+        #expect(show == .movie(10676))
+    }
+
+    @Test("neither respelled search replaces a well-known first pick with an obscure one")
+    func obscureNumeralMatchForNumberWordLoses() async throws {
+        let show = try await resolve("Matrix Two", from: [
+            "Matrix Two": [NLSFixture.movie(id: 604, title: "The Matrix Reloaded", votes: 12717)],
+            "Matrix 2": [NLSFixture.movie(id: 604, title: "The Matrix Reloaded", votes: 12717)],
+            "Matrix II": [NLSFixture.movie(id: 1_456_523, title: "Matrix II", votes: 0)]
+        ])
+
+        #expect(show == .movie(604))
+    }
+
+    @Test("a year after a number word still picks the release from that year")
+    func yearAfterNumberWordPicksRelease() async throws {
+        let show = try await resolve("Halloween Two 2009", from: [
+            "Halloween II": [
+                NLSFixture.movie(id: 11281, title: "Halloween II", year: 1981, votes: 2410),
+                NLSFixture.movie(id: 24150, title: "Halloween II", year: 2009, votes: 1627)
+            ]
+        ])
+
+        #expect(show == .movie(24150))
     }
 
     @Test("an obscure exact match in the other spelling loses to a well-known first pick")

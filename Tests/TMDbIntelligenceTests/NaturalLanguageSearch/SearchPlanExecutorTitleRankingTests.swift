@@ -129,6 +129,18 @@ struct SearchPlanExecutorTitleRankingTests {
         #expect(evilDead == .movie(765))
     }
 
+    @Test("a film whose title spells out the typed number beats an obscure one with the digit")
+    func spelledNumberBeatsObscureDigitNamesake() async throws {
+        let show = try await resolve("Ocean's 11", movies: [
+            NLSFixture.movie(id: 1_092_996, title: "Ocean's 11", votes: 0),
+            NLSFixture.movie(id: 162_365, title: "The Ocean's 11 Story", votes: 5),
+            NLSFixture.movie(id: 161, title: "Ocean's Eleven", votes: 13284),
+            NLSFixture.movie(id: 299, title: "Ocean's Eleven", votes: 440)
+        ])
+
+        #expect(show == .movie(161))
+    }
+
     @Test("a film typed by its original title beats an obscure one with that title")
     func originalTitleBeatsObscureNamesake() async throws {
         let show = try await resolve("La vita è bella", movies: [
