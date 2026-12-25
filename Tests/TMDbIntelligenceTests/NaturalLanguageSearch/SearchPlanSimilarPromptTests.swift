@@ -107,7 +107,11 @@ struct SearchPlanSimilarPromptTests {
         ("I really enjoyed the show Dark, any movies like it?", "Dark", .movie),
         ("I loved Dr. Strangelove, any movies like it?", "Dr. Strangelove", .movie),
         ("I loved Monsters, Inc. Any movies like it?", "Monsters, Inc", .movie),
-        ("I loved Crouching Tiger, Hidden Dragon and want more movies like it", "Crouching Tiger, Hidden Dragon", .movie),
+        (
+            "I loved Crouching Tiger, Hidden Dragon and want more movies like it",
+            "Crouching Tiger, Hidden Dragon",
+            .movie
+        ),
         ("I just finished watching Breaking Bad, any shows like it?", "Breaking Bad", .tv),
         ("I watched Arrival last night, any movies like it?", "Arrival", .movie),
         ("I loved Arrival so much. Any movies like it?", "Arrival", .movie),
