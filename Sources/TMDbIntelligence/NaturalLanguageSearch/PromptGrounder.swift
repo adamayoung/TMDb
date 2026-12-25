@@ -15,8 +15,13 @@ import TMDb
 /// Runs ONLY on fallback (model) output, never on the deterministic planner's
 /// output. String operands the user could only have named literally (title,
 /// people, companies, exclusions) are dropped unless they appear in the prompt.
-/// Gazetteer-derived fields (genres, crew role) and numeric slots are left as-is
-/// — a canonical "Science Fiction" need not be a substring of "sci-fi".
+/// Gazetteer-derived fields (genres, crew role) are left as-is — a canonical
+/// "Science Fiction" need not be a substring of "sci-fi".
+///
+/// The date, runtime and rating are read from the prompt with the parsers the
+/// deterministic planner uses. The model fills in every optional field, so most
+/// of its plans carry a date nobody asked for. Only a rating the prompt gives as
+/// a number is taken from it.
 ///
 enum PromptGrounder {
 
@@ -28,6 +33,9 @@ enum PromptGrounder {
             // pass by appearing inside an unrelated word ("criterion", "music").
             return !trimmed.isEmpty && SearchPlanLexicon.contains(haystack, trimmed)
         }
+        let title = plan.title.flatMap { present($0) ? $0 : nil }
+        let excludeTitles = plan.excludeTitles.filter(present)
+        let filters = filterWords(in: haystack, titles: excludeTitles + [title].compactMap(\.self))
 
         return SearchPlan(
             intent: plan.intent,
@@ -36,18 +44,48 @@ enum PromptGrounder {
             // surfacing an error, so the model's scope verdict is not propagated.
             isInScope: true,
             mediaType: plan.mediaType,
-            title: plan.title.flatMap { present($0) ? $0 : nil },
+            title: title,
             people: plan.people.filter(present),
-            crewRole: plan.crewRole,
+            crewRole: plan.crewRole.flatMap(nonBlank),
             genres: plan.genres,
-            excludeTitles: plan.excludeTitles.filter(present),
+            excludeTitles: excludeTitles,
             companies: plan.companies.filter(present),
-            moodTerm: plan.moodTerm,
-            date: plan.date,
-            runtimeMaxMinutes: plan.runtimeMaxMinutes,
-            minRating: plan.minRating,
+            moodTerm: plan.moodTerm.flatMap(nonBlank),
+            date: RelativeDateParser.parse(filters),
+            runtimeMaxMinutes: RuntimeRatingParser.runtimeMaxMinutes(filters),
+            minRating: minRating(in: filters, generated: plan.minRating),
             list: plan.list
         )
+    }
+
+    /// The model writes "" for a field that does not apply instead of leaving it out.
+    private static func nonBlank(_ value: String) -> String? {
+        value.allSatisfy(\.isWhitespace) ? nil : value
+    }
+
+    /// The words of a normalized prompt that can hold a date, runtime or rating.
+    ///
+    /// Titles are left out, so "2049" in "who shot Blade Runner 2049" and "1917"
+    /// in "war movies except 1917" are not years. The model may repeat the whole
+    /// prompt as the title, so a filter at the end of a title is kept, and so is
+    /// a prompt that has nothing but the title in it.
+    private static func filterWords(in prompt: String, titles: [String]) -> String {
+        let remaining = titles.reduce(" \(prompt) ") { words, title in
+            let name = TitleExtractor.title(from: title, strippingLeads: [])
+            return words.replacingOccurrences(of: " \(SearchPlanLexicon.normalize(name)) ", with: " ")
+        }
+        .trimmingCharacters(in: .whitespaces)
+        return remaining.isEmpty ? prompt : remaining
+    }
+
+    /// A rating the parser reads, or the model's when the prompt gives that number
+    /// ("rated above 8"), which the parser cannot read.
+    ///
+    /// A runtime gets no such allowance: the model gives "over 90 minutes" as a
+    /// maximum of 90.
+    private static func minRating(in words: String, generated: Double?) -> Double? {
+        let numbers = words.split(separator: " ").compactMap { Double($0) }
+        return RuntimeRatingParser.minRating(words) ?? generated.flatMap { numbers.contains($0) ? $0 : nil }
     }
 
 }

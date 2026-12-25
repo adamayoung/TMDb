@@ -235,6 +235,30 @@ struct GatedSearchPlanGeneratorTests {
         #expect(plan.people.isEmpty) // grounded: "Invented Person" not in the prompt
     }
 
+    @Test("an invented date, runtime and rating do not reach the plan")
+    func fallbackSlotsAreGrounded() async throws {
+        let fallback = MockSearchPlanGenerator()
+        fallback.planResult = SearchPlan(
+            intent: .byPerson, people: ["tom hanks"], date: .thisYear, runtimeMaxMinutes: 120, minRating: 7
+        )
+        let gate = GatedSearchPlanGenerator(deterministic: MockDeterministicSearchPlanning(), fallback: fallback)
+
+        let plan = try await gate.plan(for: "tom hanks movies")
+
+        #expect(plan == SearchPlan(intent: .byPerson, people: ["tom hanks"]))
+    }
+
+    @Test("a confident plan keeps its own date")
+    func confidentDateIsKept() async throws {
+        let det = MockDeterministicSearchPlanning()
+        det.plan = SearchPlan(intent: .castOf, title: "Dune", date: .exactYear(1984))
+        let gate = GatedSearchPlanGenerator(deterministic: det, fallback: MockSearchPlanGenerator())
+
+        let plan = try await gate.plan(for: "cast of Dune")
+
+        #expect(plan.date == .exactYear(1984))
+    }
+
     @Test("abstain with no fallback runs a plain find on the prompt")
     func abstainNoFallback() async throws {
         let gate = GatedSearchPlanGenerator(deterministic: MockDeterministicSearchPlanning(), fallback: nil)

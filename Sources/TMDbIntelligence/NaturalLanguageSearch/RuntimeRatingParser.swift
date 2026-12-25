@@ -33,7 +33,7 @@ enum RuntimeRatingParser {
                 return minutes
             }
         }
-        return nil
+        return trailingCeiling(in: words)
     }
 
     static func minRating(_ normalized: String) -> Double? {
@@ -56,7 +56,11 @@ extension RuntimeRatingParser {
 
     private static let ceilingLeads = [
         ["under"], ["below"], ["less", "than"], ["shorter", "than"],
-        ["no", "longer", "than"], ["no", "more", "than"], ["at", "most"], ["up", "to"]
+        ["no", "longer", "than"], ["no", "more", "than"], ["at", "most"], ["up", "to"], ["max"], ["maximum"]
+    ]
+
+    private static let ceilingTails = [
+        ["or", "less"], ["or", "under"], ["or", "shorter"], ["max"], ["maximum"]
     ]
 
     private static let hourUnits: Set = ["hour", "hours", "hr", "hrs", "h"]
@@ -65,6 +69,17 @@ extension RuntimeRatingParser {
     /// The longest duration a prompt can sensibly mean, in hours. It also keeps
     /// "inf" and "1e99", which parse as numbers, out of the arithmetic.
     private static let longestHours = 100.0
+
+    /// The duration in front of a closing "or less": "90 minutes or less".
+    private static func trailingCeiling(in words: [String]) -> Int? {
+        for index in words.indices where ceilingTails.contains(where: { words[index...].starts(with: $0) }) {
+            let leading = words[..<index].suffix(6)
+            if let minutes = leading.indices.lazy.compactMap({ minutes(at: leading[$0...]) }).first {
+                return minutes
+            }
+        }
+        return nil
+    }
 
     ///
     /// Reads a duration in minutes from the start of `words`.

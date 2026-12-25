@@ -1725,6 +1725,27 @@ compiles on Linux and must **not** be wrapped in `#if canImport(...)` —
 over-gating would needlessly remove it off-Apple. Gate only the specific symbol
 that actually imports `NaturalLanguage`/`FoundationModels`.
 
+### The on-device model fills in every optional field of a `@Generable` type
+
+*2026-12-25, issue 615.* `GeneratedSearchPlan` has optional fields, and its
+guides say "if any". On macOS 27.3 the model almost never leaves one out. It
+writes `""` for a string, `0` for a number and a plausible value for an enum:
+for "horror movies from the 80s" it gave the phrase "last five years", the
+decade 1980, the years 1980 to 1989, runtime 0 and rating 0. A date came back
+for 222 of 232 prompts with no word about time.
+
+- **A value in an optional field is not evidence that the user asked for it.**
+  Check it against the prompt. `PromptGrounder` reads the date, runtime and
+  rating with the rule-based parsers, and takes only a rating the prompt gives
+  as a number from the model.
+- **A number that is in the prompt can still be in the wrong field.** "horror
+  movies over 90 minutes" came back with a *maximum* runtime of 90.
+- **`!= nil` is the wrong test for "the model set this".** An empty `crewRole`
+  counted as a request for crew work.
+- Unit tests with hand-written plans miss this, because people write `nil`.
+  `NaturalLanguageModelPlanIntegrationTests` holds plans in the shape the model
+  returns.
+
 ### A protocol-extension convenience that differs only by a default argument becomes the requirement's witness
 
 *2026-08-07.* Default argument *values* are not part of a function's signature
