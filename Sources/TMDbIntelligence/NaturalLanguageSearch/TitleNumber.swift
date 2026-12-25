@@ -42,7 +42,7 @@ enum TitleNumber {
         _ words: [String],
         _ transform: (String) -> String
     ) -> [String] {
-        guard let first = words.firstIndex(where: { !TitleMatch.articles.contains($0.lowercased()) }) else {
+        guard let first = words.firstIndex(where: { !SearchPlanLexicon.articles.contains($0.lowercased()) }) else {
             return words
         }
         return words[...first] + words[(first + 1)...].map(transform)

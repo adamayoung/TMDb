@@ -90,7 +90,13 @@ struct NaturalLanguagePlannerIntegrationTests {
         ("cast of I, Robot", "Will Smith"),
         ("cast of X-Men", "Patrick Stewart"),
         ("cast of V for Vendetta", "Natalie Portman"),
-        ("cast of Malcolm X", "Denzel Washington")
+        ("cast of Malcolm X", "Denzel Washington"),
+        ("cast of Bee Movie", "Jerry Seinfeld"),
+        ("who directed Bee Movie", "Simon J. Smith"),
+        ("cast of The LEGO Movie", "Chris Pratt"),
+        ("cast of Scary Movie", "Anna Faris"),
+        ("cast of the movie Jaws", "Roy Scheider"),
+        ("cast of the movie Fargo", "Frances McDormand")
     ])
     func titleQuestion(_ prompt: String, person: String) async throws {
         let result = try await search(prompt)

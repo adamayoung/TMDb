@@ -70,8 +70,6 @@ enum TitleMatch: Equatable {
         return .other
     }
 
-    static let articles: Set<String> = ["the", "a", "an"]
-
     /// Each space-separated word reduced to its letters and digits, lowercased
     /// and without accents. Punctuation inside a word does not split it, so "A.I."
     /// is "ai" and not the article "a" followed by "i".
@@ -85,7 +83,7 @@ enum TitleMatch: Equatable {
 
     /// A title made only of articles ("The The") keeps them.
     private static func droppingArticles(from words: [String]) -> [String] {
-        let significantWords = words.filter { !articles.contains($0) }
+        let significantWords = words.filter { !SearchPlanLexicon.articles.contains($0) }
         return significantWords.isEmpty ? words : significantWords
     }
 

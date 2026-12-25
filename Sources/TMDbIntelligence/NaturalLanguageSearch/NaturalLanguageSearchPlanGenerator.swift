@@ -210,7 +210,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         // by that path, so they are intentionally omitted rather than set dead.
         return SearchPlan(
             intent: intent,
-            mediaType: titleMediaType(context),
+            mediaType: extraction.isMarkedAsMovie ? .movie : titleMediaType(context),
             title: extraction.title,
             crewRole: crewRole,
             date: withDate ? RelativeDateParser.parse(context) : nil

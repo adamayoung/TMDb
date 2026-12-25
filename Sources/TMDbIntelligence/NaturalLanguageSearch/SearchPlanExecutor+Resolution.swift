@@ -75,7 +75,8 @@ extension SearchPlanExecutor {
     ///
     /// If there is still no exact match, a title with a number in it is searched
     /// again in the other spelling, because TMDb's search for "Die Hard II" does not
-    /// return "Die Hard 2".
+    /// return "Die Hard 2". A year at the end is left out of that search and picks
+    /// the release, as in "Halloween 2 2009".
     func resolveShow(title: String, mediaType: SearchPlan.MediaType?) async throws -> ResolvedShow? {
         var title = title
         var year: Int?

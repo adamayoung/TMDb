@@ -151,6 +151,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     finds *Rocky II* and "cast of Die Hard II" finds *Die Hard 2*. When a title
     with a number in it has no exact match, it is searched for once more with the
     number in the other spelling (#596).
+  - A question about a title ending in "Movie" now finds that title, such as "cast
+    of Bee Movie", "who directed The LEGO Movie" or "movies like Bee Movie". It
+    needs the capital, as "Bee Movie" on its own does (#597).
+  - "the movie" or "the film" in front of a title is no longer read as part of it,
+    and restricts the search to movies, so "cast of the movie Jaws" returns the
+    cast of *Jaws*. The plan's `mediaType` is `movie` for these prompts (#597).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.
