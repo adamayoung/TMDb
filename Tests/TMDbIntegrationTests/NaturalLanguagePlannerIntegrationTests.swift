@@ -79,7 +79,13 @@ struct NaturalLanguagePlannerIntegrationTests {
         ("who directed Wall-E", "Andrew Stanton"),
         ("cast of A.I.", "Haley Joel Osment"),
         ("cast of It", "Bill Skarsgård"),
-        ("cast of the show It", "Tim Curry")
+        ("cast of the show It", "Tim Curry"),
+        ("cast of Bee Movie", "Jerry Seinfeld"),
+        ("who directed Bee Movie", "Simon J. Smith"),
+        ("cast of The LEGO Movie", "Chris Pratt"),
+        ("cast of Scary Movie", "Anna Faris"),
+        ("cast of the movie Jaws", "Roy Scheider"),
+        ("cast of the movie Fargo", "Frances McDormand")
     ])
     func titleQuestion(_ prompt: String, person: String) async throws {
         let result = try await search(prompt)

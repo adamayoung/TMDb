@@ -146,6 +146,14 @@ enum SearchPlanLexicon {
         crewRoleLeads.first { contains(text, $0.lead) }
     }
 
+    /// The phrases in the prompt after which a title is expected, for the
+    /// cast, crew and similar intents. Empty when the prompt has none.
+    static func titleLeads(in text: String) -> [String] {
+        (isSimilar(text) ? similarLeads : [])
+            + (isCastOf(text) ? castLeads : [])
+            + (crewRoleJob(in: text).map { [$0.lead] } ?? [])
+    }
+
     // MARK: - By person
 
     static let byPersonPrefixes = [
@@ -171,12 +179,17 @@ enum SearchPlanLexicon {
     static let filmographyLeads = ["been in"]
 
     static func isByPerson(_ text: String) -> Bool {
-        if byPersonPrefixes.contains(where: { text.hasPrefix($0) }) {
-            return true
-        }
-        if filmographyLeads.contains(where: { contains(text, $0) }) {
-            return true
-        }
+        hasPersonLead(text) || endsLikePersonsWork(text)
+    }
+
+    /// Whether a phrase in the prompt says that a person's name follows or came
+    /// before it: "movies with X", "what has X been in".
+    static func hasPersonLead(_ text: String) -> Bool {
+        byPersonPrefixes.contains { text.hasPrefix($0) } || contains(text, anyOf: filmographyLeads)
+    }
+
+    /// Whether normalized text has the "X movies" shape, where X may be a person.
+    static func endsLikePersonsWork(_ text: String) -> Bool {
         // Trim a trailing date/runtime/rating clause so "Tom Hanks movies from the
         // 90s" still presents the "X movies" shape (genres are NOT trimmed, so
         // "horror movies" stays a browse query).
@@ -205,10 +218,28 @@ enum SearchPlanLexicon {
         guard words.count >= 2, let first = words.first, let last = words.last else {
             return false
         }
-        guard last.first?.isUppercase == true, ["movie", "film"].contains(last.lowercased()) else {
+        guard isCapitalizedMovieWord(last) else {
             return false
         }
         return words.count == 2 || articles.contains(first.lowercased())
+    }
+
+    /// Whether what follows a title lead ("cast of", "who directed") ends in
+    /// "Movie", such as "Not Another Teen Movie" or "Bee Movie 2007".
+    ///
+    /// The lead already says that a title follows, so unlike ``isMovieTitle(_:)``
+    /// this accepts any length. The capital still decides: "cast of the latest Tom
+    /// Hanks movie" does not name a title.
+    static func isMovieTitleAfterLead(_ title: String) -> Bool {
+        title.split(whereSeparator: \.isWhitespace)
+            .map { $0.trimmingCharacters(in: edgePunctuation) }
+            .prefix { !isSlotStart(normalize($0)) }
+            .last
+            .map(isCapitalizedMovieWord) ?? false
+    }
+
+    private static func isCapitalizedMovieWord(_ word: String) -> Bool {
+        word.first?.isUppercase == true && ["movie", "film"].contains(word.lowercased())
     }
 
     /// A crew role implied by a `byPerson` lead ("films directed by X" → Director),

@@ -171,6 +171,74 @@ struct NaturalLanguagePlannerParsingTests {
         #expect(plan(prompt)?.people == [name])
     }
 
+    // MARK: - Questions about a title ending in "Movie"
+
+    @Test("a question about a title ending in Movie keeps the whole title", arguments: [
+        ("cast of Bee Movie", SearchPlan.Intent.castOf, "Bee Movie"),
+        ("cast of The LEGO Movie", .castOf, "The LEGO Movie"),
+        ("cast of Scary Movie", .castOf, "Scary Movie"),
+        ("cast of Not Another Teen Movie", .castOf, "Not Another Teen Movie"),
+        ("cast of Bee Movie?", .castOf, "Bee Movie"),
+        ("cast of Bee Movie 2007", .castOf, "Bee Movie 2007"),
+        ("cast of Bee Movie from 2007", .castOf, "Bee Movie"),
+        ("who directed Bee Movie", .crewRole, "Bee Movie"),
+        ("movies like Bee Movie", .similar, "Bee Movie")
+    ])
+    func questionAboutMovieTitle(_ prompt: String, intent: SearchPlan.Intent, title: String) {
+        #expect(plan(prompt)?.intent == intent)
+        #expect(plan(prompt)?.title == title)
+    }
+
+    @Test("a title question that also names a person's movies is still mixed", arguments: [
+        "cast of Tom Hanks movies", "cast of Tom Hanks Movies", "cast of the latest Tom Hanks movie",
+        "cast of zendaya movie", "movies with the cast of Bee Movie", "movies by the director of The LEGO Movie",
+        "cast of the movie", "cast of the movie from 1995"
+    ])
+    func mixedTitleAndPersonAbstains(_ prompt: String) {
+        #expect(plan(prompt) == nil)
+    }
+
+    @Test("a lower-case movie title after who's in is still a title")
+    func lowerCaseMovieTitle() {
+        #expect(plan("who's in the lego movie")?.title == "the lego movie")
+    }
+
+    // MARK: - "the movie" in front of a title
+
+    @Test("the movie or the film in front of a title picks movies", arguments: [
+        ("cast of the movie Jaws", "Jaws"),
+        ("cast of the film Jaws", "Jaws"),
+        ("cast of The movie Jaws", "Jaws"),
+        ("who directed the movie Jaws", "Jaws"),
+        ("movies like the movie Heat", "Heat"),
+        ("cast of the movie Bee Movie", "Bee Movie"),
+        ("cast of the movie 1917", "1917"),
+        ("cast of the movie In Bruges", "In Bruges"),
+        ("cast of the movie Before Sunrise from 1995", "Before Sunrise")
+    ])
+    func movieFillerPicksMovies(_ prompt: String, title: String) {
+        #expect(plan(prompt)?.title == title)
+        #expect(plan(prompt)?.mediaType == .movie)
+    }
+
+    @Test("a title that starts with the words Movie or Film keeps them", arguments: [
+        ("cast of The Movie Emperor", "The Movie Emperor"),
+        ("cast of Movie 43", "Movie 43"),
+        ("cast of Film Stars Don't Die in Liverpool", "Film Stars Don't Die in Liverpool")
+    ])
+    func titleStartingWithMovie(_ prompt: String, title: String) {
+        #expect(plan(prompt)?.title == title)
+        #expect(plan(prompt)?.mediaType == nil)
+    }
+
+    @Test("a lead that says movies does not restrict the title to movies", arguments: [
+        "movies like Breaking Bad", "films like Breaking Bad", "cast of Breaking Bad"
+    ])
+    func movieLeadDoesNotPickMovies(_ prompt: String) {
+        #expect(plan(prompt)?.title == "Breaking Bad")
+        #expect(plan(prompt)?.mediaType == nil)
+    }
+
     // MARK: - Crew
 
     @Test("a by lead asks for titles the person made", arguments: [
