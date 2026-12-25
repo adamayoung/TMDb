@@ -1,0 +1,87 @@
+# ADR-0033: Rank a typed title's search results by title match and vote count
+
+- **Status:** Accepted (in 21.0.0, unreleased)
+- **Date:** 2026-12-25
+- **Deciders:** Adam Young
+
+## Context
+
+Natural-language search in `TMDbIntelligence` turns "cast of E.T.", "who
+directed Wall-E" and "movies like Jaws" into a title, searches TMDb for it, and
+has to pick one result. Until issue #577 was fixed the pick was "an exact name match first,
+then the highest `popularity`", over the top 8 movie and top 8 TV results.
+
+Issue #577 showed three faults in that rule, all reproduced against the live
+API on 2026-12-25:
+
+- **An exact name always won.** TMDb holds an obscure title named after almost
+  every short one, so "E.T." resolved to a 2015 film with one vote, not *E.T.
+  the Extra-Terrestrial*, which TMDb itself returns first.
+- **Everything else was ranked on `popularity`**, which follows current
+  interest and runs far higher for TV than for movies
+  ([`tmdb-api-notes.md`](../tmdb-api-notes.md#search)). "Alien 3" resolved to
+  an unrelated anime series.
+- **Titles were compared too literally**, so *Léon*, *WALL·E* and *Shōgun* never
+  matched "Leon", "Wall-E" and "Shogun".
+
+Of 147 titles probed, 43 resolved differently once these were fixed, and none
+of the 104 others moved.
+
+## Decision
+
+We will score each candidate as `weight × (vote count + 20)` and take the
+highest, where the weight comes from how its title matches the typed one after
+folding case, accents, punctuation and spacing (`TitleMatch`):
+
+| Match | Example, typed and found | Weight |
+| --- | --- | --- |
+| `exact` | "Leon the Professional", *Léon: The Professional* | 10,000 |
+| `exactIgnoringArticles` | "Godfather", *The Godfather* | 3,000 |
+| `startsWith` | "E.T.", *E.T. the Extra-Terrestrial* | 100 |
+| `other` | "X-Men 2", *X2* | 1 |
+
+Equal scores keep TMDb's order, and a movie wins a tie with a series.
+
+The numbers were chosen so that:
+
+- A longer title beats an exact one only when it has about 100 times the votes
+  plus 2,000. *E.T. the Extra-Terrestrial* (12,557) beats *E.T.* (1); *Mad Max:
+  Fury Road* (25,191) does not beat *Mad Max* (5,284).
+- The 20 baseline votes stop a longer title with a few hundred votes from
+  beating an exact one that nobody has voted on yet.
+- An exact title beats one that differs by an article unless that one has over
+  three times the votes: "Batman" stays the 1989 film, not *The Batman*, while
+  "Godfather" becomes *The Godfather*, not *GodFather* (22 votes).
+- An `other` result can still win when nothing related is well known, because
+  TMDb matches alternative titles the result does not carry: "X-Men 2" finds
+  *X2*.
+
+## Consequences
+
+- Between a movie and a series of the same name, the one with more votes wins.
+  Votes run lower for TV, so this leans towards the movie where popularity
+  leaned towards the series: "It" is now the 2017 film, "Fargo" the 1996 film
+  and "The Man from U.N.C.L.E." the 2015 film. A prompt that says "the show"
+  still picks the series.
+- "Lord of the Rings" resolves to the 1978 animated film, which has that exact
+  title and 1,116 votes, not *The Fellowship of the Ring*. A known exact title
+  is taken at its word.
+- Still not resolved, because the right title is absent from TMDb's top 8 or
+  only matches on a title the result does not carry: "Precious" (the 2009
+  film), "Seven" (*Se7en*), and numerals written differently, such as "Rocky 2"
+  and "Evil Dead 2" for *Rocky II* and *Evil Dead II*.
+- The weights are tuned on one day's data. `SearchPlanExecutorTitleRankingTests`
+  pins each boundary with the live vote counts that set it, so a change that
+  moves one fails a named test.
+
+## Alternatives considered
+
+- **Take TMDb's first result.** Right for "E.T." but wrong for "Alien 3",
+  "X-Men 2" and "Evil Dead 2", where the right film is third to seventh.
+- **Keep exact-match-first and only swap `popularity` for votes.** Leaves the
+  reported bug: the one-vote *E.T.* still wins.
+- **Strict tiers with a single "obscure" threshold.** Needs two thresholds, one
+  for the exact title and one for its challenger, and still needs an ordering
+  inside a tier. One weighted score says the same thing with fewer rules.
+- **Weight TV votes up** to offset their lower counts. Nothing measured says by
+  how much, so it would be a guess presented as a correction.

@@ -139,6 +139,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     The plan's `crewRole` is now `Director` for these prompts (#566).
   - "popular movies from the 90s" and "top rated movies from 2019" apply the date.
     They now produce a `browse` plan instead of a `list` plan (#567).
+  - A question about a title, such as "cast of E.T." or "who directed Wall-E",
+    now picks the best-known title that matches, judged by TMDb's vote count.
+    "E.T." finds *E.T. the Extra-Terrestrial* rather than an obscure film of that
+    exact name, "Godfather" finds *The Godfather*, and "Leon", "Wall-E" and
+    "Shogun" match *Léon: The Professional*, *WALL·E* and *Shōgun*. Unrelated
+    results no longer win for being popular. Where a film and a series share a
+    name, the one with more votes now wins, so "cast of It" is the 2017 film and
+    "cast of the show It" is the 1990 series (#577).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.

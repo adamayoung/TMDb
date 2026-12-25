@@ -8,20 +8,20 @@
 import Foundation
 import TMDb
 
-/// A search result that carries a popularity score, used to rank title matches.
-protocol PopularityRanked {
-    var popularity: Double? { get }
+/// A search result that carries a vote count, used to rank title matches.
+protocol VoteCounted {
+    var voteCount: Int? { get }
 }
 
-extension MovieListItem: PopularityRanked {}
-extension TVSeriesListItem: PopularityRanked {}
+extension MovieListItem: VoteCounted {}
+extension TVSeriesListItem: VoteCounted {}
 
 // MARK: - Title resolution
 
 extension SearchPlanExecutor {
 
     /// The resolved identity of a title-bearing query.
-    enum ResolvedShow {
+    enum ResolvedShow: Equatable {
         case movie(Movie.ID)
         case tvSeries(TVSeries.ID)
     }
@@ -94,19 +94,18 @@ extension SearchPlanExecutor {
 
     private struct Candidate {
         let show: ResolvedShow
+        let match: TitleMatch
         let score: Double
 
         var isExact: Bool {
-            score >= SearchPlanExecutor.exactMatchScore
+            match == .exact || match == .exactIgnoringArticles
         }
     }
 
     /// When the media type is known the matching endpoint is used; when it is
     /// ambiguous (e.g. "cast of Breaking Bad") the best movie and best TV candidate
-    /// are compared, preferring an exact title match and then popularity — so
-    /// "Breaking Bad" resolves to the series rather than the "El Camino" movie. The
-    /// top few results are scanned (not just the first) so an exact match that isn't
-    /// the top hit still wins (e.g. "Jaws", where "Cruel Jaws" ranks first).
+    /// are compared, so "Breaking Bad" resolves to the series rather than the "El
+    /// Camino" movie.
     ///
     /// Results from `year` are preferred, but a year that matches none is ignored.
     private func bestCandidate(
@@ -130,47 +129,33 @@ extension SearchPlanExecutor {
         }
 
         let movie = Self.best(movies, query: title, name: \.title)
-            .map { Candidate(show: .movie($0.id), score: $0.score) }
+            .map { Candidate(show: .movie($0.id), match: $0.match, score: $0.score) }
         let tv = Self.best(tvSeries, query: title, name: \.name)
-            .map { Candidate(show: .tvSeries($0.id), score: $0.score) }
+            .map { Candidate(show: .tvSeries($0.id), match: $0.match, score: $0.score) }
         guard let movie, let tv else {
             return movie ?? tv
         }
-        // Ties (equal title match and popularity) resolve in favour of the movie.
+        // A tie resolves in favour of the movie.
         return tv.score > movie.score ? tv : movie
     }
 
-    /// The best-scoring candidate among the top results: an exact (case-insensitive)
-    /// title match dominates, with popularity as the tie-breaker. Only the top 8
-    /// results are scanned — an exact match buried past position 8 by TMDb's own
-    /// ordering (possible for titles with many near-homonyms) would be missed.
-    private static func best<Item: Identifiable & PopularityRanked>(
+    /// The best-scoring candidate among the top results, by `TitleMatch.score(voteCount:)`.
+    /// Equal scores keep TMDb's order. Only the top 8 results are scanned, so a
+    /// title TMDb ranks lower than that is missed.
+    private static func best<Item: Identifiable & VoteCounted>(
         _ items: [Item],
         query: String,
         name: (Item) -> String
-    ) -> (id: Item.ID, score: Double)? {
-        items.prefix(8)
-            .map { (id: $0.id, score: matchScore(title: name($0), query: query, popularity: $0.popularity)) }
-            .max { $0.score < $1.score }
-    }
-
-    private static let exactMatchScore = 1_000_000.0
-
-    /// Scores a candidate: an exact title match dominates, with popularity as the
-    /// tie-breaker.
-    static func matchScore(title: String, query: String, popularity: Double?) -> Double {
-        (isExactMatch(title: title, query: query) ? exactMatchScore : 0) + (popularity ?? 0)
-    }
-
-    /// Compares titles without regard to case, or to punctuation around words:
-    /// people type "Once Upon a Time in Hollywood" for "Once Upon a Time in...
-    /// Hollywood", and an obscure title without the dots must not beat it.
-    private static func isExactMatch(title: String, query: String) -> Bool {
-        if title.caseInsensitiveCompare(query) == .orderedSame {
-            return true
+    ) -> (id: Item.ID, match: TitleMatch, score: Double)? {
+        var best: (id: Item.ID, match: TitleMatch, score: Double)?
+        for item in items.prefix(8) {
+            let match = TitleMatch(title: name(item), query: query)
+            let score = match.score(voteCount: item.voteCount)
+            if best.map({ score > $0.score }) ?? true {
+                best = (id: item.id, match: match, score: score)
+            }
         }
-        let normalized = SearchPlanLexicon.normalize(title)
-        return !normalized.isEmpty && normalized == SearchPlanLexicon.normalize(query)
+        return best
     }
 
 }

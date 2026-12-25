@@ -77,19 +77,6 @@ struct SearchPlanExecutorTitleYearTests {
         #expect(dataSource.movieCreditsIDs == [1])
     }
 
-    @Test("an exact match ignores punctuation around words", arguments: [
-        ("Once Upon a Time in... Hollywood", "Once Upon a Time in Hollywood", true),
-        ("Mamma Mia!", "mamma mia", true),
-        ("What's Up, Doc?", "What’s Up, Doc", true),
-        ("The Man from U.N.C.L.E.", "The Man from U.N.C.L.E", true),
-        ("Mamma Mia! Here We Go Again", "Mamma Mia!", false),
-        ("!!!", "?", false)
-    ])
-    func exactMatchPunctuation(_ title: String, query: String, isExact: Bool) {
-        let score = SearchPlanExecutor.matchScore(title: title, query: query, popularity: 5)
-        #expect((score > 5) == isExact)
-    }
-
     @Test("a year that matches no release falls back to the title alone")
     func unmatchedYearStillResolves() async throws {
         dataSource.searchMoviesHandler = { query in
