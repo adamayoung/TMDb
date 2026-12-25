@@ -241,6 +241,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     popular list, so "Mission Impossible movies" finds the films.
   - A closing "please" or "thanks" is no longer searched for as part of the
     title or name, so "cast of Breaking Bad please" finds the cast.
+  - The on-device model no longer adds a date, runtime or rating nobody asked
+    for. "tom hanks movies" returned only this year's films, and so did "horror
+    movies from the 80s". These filters now come from the words in the prompt,
+    so in a language other than English only a year such as "1994" is understood
+    (#615).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.

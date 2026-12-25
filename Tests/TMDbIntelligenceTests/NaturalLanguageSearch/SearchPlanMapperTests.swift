@@ -98,6 +98,27 @@
         }
 
         @available(iOS 26, macOS 26, visionOS 26, *)
+        @Test("a plan with every date field filled in gets the decade the prompt names")
+        func everyDateFieldFilled() {
+            let raw = SearchPlanMapper.map(generated(
+                title: "",
+                crewRole: "",
+                genres: ["horror"],
+                moodTerm: "",
+                datePhrase: .lastFiveYears,
+                decade: 1980,
+                yearFrom: 1980,
+                yearTo: 1989,
+                runtimeMaxMinutes: 0,
+                minRating: 0
+            ))
+
+            let plan = PromptGrounder.ground(raw, prompt: "horror movies from the 80s")
+
+            #expect(plan == SearchPlan(intent: .browse, genres: ["horror"], date: .decade(1980)))
+        }
+
+        @available(iOS 26, macOS 26, visionOS 26, *)
         @Test("maps a list kind")
         func mapsListKind() {
             let plan = SearchPlanMapper.map(generated(intent: .list, list: .topRated))
