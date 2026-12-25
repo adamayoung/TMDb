@@ -34,6 +34,9 @@ enum RelativeDateParser {
         if SearchPlanLexicon.contains(normalized, "this year") {
             return .thisYear
         }
+        if let date = lastYear(words) {
+            return date
+        }
         if SearchPlanLexicon.contains(normalized, anyOf: ["recent", "recently"]) {
             return .recent
         }
@@ -138,8 +141,60 @@ extension RelativeDateParser {
         return nil
     }
 
+}
+
+// MARK: - The years before this one
+
+extension RelativeDateParser {
+
+    private static let lastWords: Set = ["last", "past"]
+    private static let vagueCounts = ["couple": 2, "few": 3]
+
+    /// Words after which "last year" at the start of a prompt is a title:
+    /// "Last Year at Marienbad", "The Last Year of Darkness".
+    private static let titleJoins: Set = ["at", "in", "of"]
+
+    /// Whether a normalized prompt names last year or the last few years.
+    ///
+    /// True as well for a phrase that ``parse(_:)`` cannot express ("before last
+    /// year"), and false for one that opens a title.
+    static func hasLastYears(_ normalized: String) -> Bool {
+        let words = normalized.split(separator: " ").map(String.init)
+        if lastYearIndex(in: words) != nil {
+            return true
+        }
+        let opening = words.first { !SearchPlanLexicon.articles.contains($0) }
+        return opening.map(lastWords.contains) == false && lastNYears(words) != nil
+    }
+
+    private static func lastYear(_ words: [String]) -> SearchPlan.RelativeDate? {
+        guard let index = lastYearIndex(in: words) else {
+            return nil
+        }
+        let leading = phrases(words[..<index].suffix(2), fromEnd: true)
+        if !since.isDisjoint(with: leading) {
+            return .lastNYears(1)
+        }
+        // No date says "before last year", and last year itself would be wrong.
+        guard before.union(until).union(after).isDisjoint(with: leading) else {
+            return nil
+        }
+        return .lastYear
+    }
+
+    private static func lastYearIndex(in words: [String]) -> Int? {
+        words.indices.dropLast().first { index in
+            guard lastWords.contains(words[index]), ["year", "year's"].contains(words[index + 1]) else {
+                return false
+            }
+            let isOpening = words[..<index].allSatisfy(SearchPlanLexicon.articles.contains)
+            let next = words.dropFirst(index + 2).first
+            return !(isOpening && next.map(titleJoins.contains) == true)
+        }
+    }
+
     private static func lastNYears(_ words: [String]) -> Int? {
-        for index in words.indices where words[index] == "last" || words[index] == "past" {
+        for index in words.indices where lastWords.contains(words[index]) {
             let rest = words[(index + 1)...]
             guard let next = rest.first else {
                 continue
@@ -147,7 +202,8 @@ extension RelativeDateParser {
             if next == "decade" {
                 return 10
             }
-            guard let count = RuntimeRatingParser.number(next), let unit = rest.dropFirst().first else {
+            let unit = rest.dropFirst().first { next != "couple" || $0 != "of" }
+            guard let count = vagueCounts[next] ?? RuntimeRatingParser.number(next), let unit else {
                 continue
             }
             if unit.hasPrefix("year") {

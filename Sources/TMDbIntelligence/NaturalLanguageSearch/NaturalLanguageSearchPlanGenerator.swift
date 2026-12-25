@@ -98,7 +98,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     /// A curated list narrowed by a date or runtime, answered by a discover query.
     /// Discover sorts by popularity, and "top rated" becomes a minimum rating.
     ///
-    /// Abstains when the filter is one the parsers cannot express ("last year"),
+    /// Abstains when the filter is one the parsers cannot express ("classic"),
     /// or when the prompt asks for people, whom discover cannot filter by date.
     private func filteredListPlan(normalized: String) -> SearchPlan? {
         let mediaType = SearchPlanLexicon.mediaType(in: normalized)
