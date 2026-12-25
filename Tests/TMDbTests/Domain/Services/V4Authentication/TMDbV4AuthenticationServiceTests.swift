@@ -48,7 +48,7 @@ struct TMDbV4AuthenticationServiceTests {
     }
 
     @Test("requestToken when errors throws TMDbError")
-    func requestTokenWhenErrorsThrowsError() async throws {
+    func requestTokenWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -86,7 +86,7 @@ struct TMDbV4AuthenticationServiceTests {
     }
 
     @Test("createAccessToken with an empty request token throws bad request and performs no request")
-    func createAccessTokenWithEmptyTokenThrowsBadRequest() async throws {
+    func createAccessTokenWithEmptyTokenThrowsBadRequest() async {
         let requestToken = V4RequestToken(success: true, requestToken: "   ")
         let expectedError = TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Request token must not be empty")
@@ -100,7 +100,7 @@ struct TMDbV4AuthenticationServiceTests {
     }
 
     @Test("createAccessToken when errors throws TMDbError")
-    func createAccessTokenWhenErrorsThrowsError() async throws {
+    func createAccessTokenWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
         let requestToken = V4RequestToken(success: true, requestToken: "abc123")
 
@@ -121,7 +121,7 @@ struct TMDbV4AuthenticationServiceTests {
     }
 
     @Test("deleteAccessToken with an empty token throws bad request and performs no request")
-    func deleteAccessTokenWithEmptyTokenThrowsBadRequest() async throws {
+    func deleteAccessTokenWithEmptyTokenThrowsBadRequest() async {
         let expectedError = TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Access token must not be empty")
         )
@@ -134,7 +134,7 @@ struct TMDbV4AuthenticationServiceTests {
     }
 
     @Test("deleteAccessToken when errors throws TMDbError")
-    func deleteAccessTokenWhenErrorsThrowsError() async throws {
+    func deleteAccessTokenWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {

@@ -107,7 +107,7 @@ struct JSONDecoderV4Tests {
     }
 
     @Test("an unparseable date throws rather than silently defaulting")
-    func unparseableDateThrows() throws {
+    func unparseableDateThrows() {
         let data = Data(#"{"release_date": "not-a-date"}"#.utf8)
 
         #expect(throws: DecodingError.self) {

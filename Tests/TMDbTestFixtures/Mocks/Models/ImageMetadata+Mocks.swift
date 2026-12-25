@@ -10,7 +10,6 @@ import TMDb
 
 package extension ImageMetadata {
 
-    // swiftlint:disable force_unwrapping
     static func mock(
         filePath: URL = URL(string: "/t2yyOv40HZeVlLjYsCsPHnWLk4W.jpg")!,
         width: Int = 100,
@@ -32,7 +31,6 @@ package extension ImageMetadata {
             countryCode: countryCode
         )
     }
-    // swiftlint:enable force_unwrapping
 
 }
 

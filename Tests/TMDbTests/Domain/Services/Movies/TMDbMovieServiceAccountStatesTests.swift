@@ -35,7 +35,7 @@ struct TMDbMovieServiceAccountStatesTests {
     }
 
     @Test("accountStates when errors throws error")
-    func accountStatesWhenErrorsThrowsError() async throws {
+    func accountStatesWhenErrorsThrowsError() async {
         let movieID = 1
         let session = Session.mock()
         apiClient.addResponse(.failure(.unknown))
@@ -63,7 +63,7 @@ struct TMDbMovieServiceAccountStatesTests {
     }
 
     @Test("addRating when errors throws error")
-    func addRatingWhenErrorsThrowsError() async throws {
+    func addRatingWhenErrorsThrowsError() async {
         let rating = 8.5
         let movieID = 1
         let session = Session.mock()
@@ -90,7 +90,7 @@ struct TMDbMovieServiceAccountStatesTests {
     }
 
     @Test("deleteRating when errors throws error")
-    func deleteRatingWhenErrorsThrowsError() async throws {
+    func deleteRatingWhenErrorsThrowsError() async {
         let movieID = 1
         let session = Session.mock()
         apiClient.addResponse(.failure(.unknown))

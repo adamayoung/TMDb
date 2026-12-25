@@ -90,8 +90,10 @@ struct SearchPlanIntentCorpusTests {
         for testCase in corpus {
             let got = classifier.classify(testCase.prompt)
             if got != testCase.expected {
-                misses.append("\"\(testCase.prompt)\" want \(String(describing: testCase.expected)) "
-                    + "got \(String(describing: got))")
+                misses.append(
+                    "\"\(testCase.prompt)\" want \(String(describing: testCase.expected)) "
+                        + "got \(String(describing: got))"
+                )
             }
         }
         let accuracy = Int(Double(corpus.count - misses.count) / Double(corpus.count) * 100)

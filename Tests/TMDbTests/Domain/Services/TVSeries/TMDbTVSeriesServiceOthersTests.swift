@@ -37,7 +37,7 @@ struct TMDbTVSeriesServiceOthersTests {
     }
 
     @Test("watchProviders when errors throws error")
-    func watchProvidersWhenErrorsThrowsError() async throws {
+    func watchProvidersWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -60,7 +60,7 @@ struct TMDbTVSeriesServiceOthersTests {
     }
 
     @Test("externalLinks when errors throws error")
-    func externalLinksWhenErrorsThrowsError() async throws {
+    func externalLinksWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))
 

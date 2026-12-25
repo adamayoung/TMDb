@@ -38,7 +38,7 @@ struct TMDbMovieServiceRatingTests {
     }
 
     @Test("addRating with rating too low throws invalidRating and performs no request")
-    func addRatingTooLowThrowsInvalidRating() async throws {
+    func addRatingTooLowThrowsInvalidRating() async {
         let session = Session.mock()
 
         await #expect(throws: TMDbError.invalidRating) {
@@ -49,7 +49,7 @@ struct TMDbMovieServiceRatingTests {
     }
 
     @Test("addRating with rating too high throws invalidRating and performs no request")
-    func addRatingTooHighThrowsInvalidRating() async throws {
+    func addRatingTooHighThrowsInvalidRating() async {
         let session = Session.mock()
 
         await #expect(throws: TMDbError.invalidRating) {
@@ -60,7 +60,7 @@ struct TMDbMovieServiceRatingTests {
     }
 
     @Test("addRating with rating not a multiple of 0.5 throws invalidRating and performs no request")
-    func addRatingOffStepThrowsInvalidRating() async throws {
+    func addRatingOffStepThrowsInvalidRating() async {
         let session = Session.mock()
 
         await #expect(throws: TMDbError.invalidRating) {
@@ -71,7 +71,7 @@ struct TMDbMovieServiceRatingTests {
     }
 
     @Test("addRating when errors throws error")
-    func addRatingWhenErrorsThrowsError() async throws {
+    func addRatingWhenErrorsThrowsError() async {
         let session = Session.mock()
         apiClient.addResponse(.failure(.unknown))
 

@@ -91,7 +91,7 @@ struct CreditIntegrationTests {
     /// percent-decodes the path, resolves the dot-segments, and answers 200 with
     /// the *movie* resource — carrying the api_key of whoever ran it.
     @Test("details with a traversal ID is refused before any request is sent")
-    func detailsWithTraversalIDIsRefused() async throws {
+    func detailsWithTraversalIDIsRefused() async {
         await #expect(throws: TMDbError.self) {
             _ = try await creditService.details(forCredit: "x/../../movie/550")
         }

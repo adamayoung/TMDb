@@ -49,7 +49,7 @@ struct TMDbMovieServiceMediaTests {
     }
 
     @Test("images when errors throws error")
-    func imagesWhenErrorsThrowsError() async throws {
+    func imagesWhenErrorsThrowsError() async {
         let movieID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -87,7 +87,7 @@ struct TMDbMovieServiceMediaTests {
     }
 
     @Test("videos when errors throws error")
-    func videosWhenErrorsThrowsError() async throws {
+    func videosWhenErrorsThrowsError() async {
         let movieID = 1
         apiClient.addResponse(.failure(.unknown))
 

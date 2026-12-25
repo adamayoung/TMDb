@@ -87,7 +87,7 @@ struct AuthenticationIntegrationTests {
     }
 
     @Test("createSession with empty v4 access token throws bad request")
-    func createSessionWithEmptyV4AccessTokenThrowsBadRequest() async throws {
+    func createSessionWithEmptyV4AccessTokenThrowsBadRequest() async {
         await #expect(throws: TMDbError.self) {
             _ = try await authenticationService.createSession(withV4AccessToken: "   ")
         }

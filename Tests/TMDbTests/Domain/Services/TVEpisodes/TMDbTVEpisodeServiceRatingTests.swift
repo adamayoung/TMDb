@@ -54,7 +54,7 @@ struct TMDbTVEpisodeServiceRatingTests {
     }
 
     @Test("addRating with rating too low throws invalidRating error")
-    func addRatingTooLowThrowsError() async throws {
+    func addRatingTooLowThrowsError() async {
         let episodeNumber = 1
         let seasonNumber = 2
         let tvSeriesID = 1
@@ -73,7 +73,7 @@ struct TMDbTVEpisodeServiceRatingTests {
     }
 
     @Test("addRating with rating too high throws invalidRating error")
-    func addRatingTooHighThrowsError() async throws {
+    func addRatingTooHighThrowsError() async {
         let episodeNumber = 1
         let seasonNumber = 2
         let tvSeriesID = 1
@@ -92,7 +92,7 @@ struct TMDbTVEpisodeServiceRatingTests {
     }
 
     @Test("addRating with rating not multiple of 0.5 throws invalidRating error")
-    func addRatingNotMultipleOfHalfThrowsError() async throws {
+    func addRatingNotMultipleOfHalfThrowsError() async {
         let episodeNumber = 1
         let seasonNumber = 2
         let tvSeriesID = 1
@@ -111,7 +111,7 @@ struct TMDbTVEpisodeServiceRatingTests {
     }
 
     @Test("addRating when errors throws error")
-    func addRatingWhenErrorsThrowsError() async throws {
+    func addRatingWhenErrorsThrowsError() async {
         let episodeNumber = 1
         let seasonNumber = 2
         let tvSeriesID = 1
@@ -161,7 +161,7 @@ struct TMDbTVEpisodeServiceRatingTests {
     }
 
     @Test("deleteRating when errors throws error")
-    func deleteRatingWhenErrorsThrowsError() async throws {
+    func deleteRatingWhenErrorsThrowsError() async {
         let episodeNumber = 1
         let seasonNumber = 2
         let tvSeriesID = 1

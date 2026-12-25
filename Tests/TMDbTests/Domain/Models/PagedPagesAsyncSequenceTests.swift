@@ -312,7 +312,7 @@ struct PagedPagesAsyncSequenceTests {
     }
 
     @Test("prefetchingNextPage cancels the in-flight prefetch when the consumer is cancelled")
-    func prefetchCancellationPropagates() async throws {
+    func prefetchCancellationPropagates() async {
         let recorder = PageFetchRecorder()
         let (started, startedContinuation) = AsyncStream<Void>.makeStream()
         let pageFetcher: PagedPagesAsyncSequence<MockItem>.PageFetcher = { page in

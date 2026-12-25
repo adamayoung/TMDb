@@ -11,7 +11,7 @@ import Foundation
 /// A model representing a TV series in a credit response.
 ///
 public struct CreditTVSeries: Identifiable, Codable, Equatable,
-Hashable, Sendable {
+                              Hashable, Sendable {
 
     ///
     /// TV series identifier.

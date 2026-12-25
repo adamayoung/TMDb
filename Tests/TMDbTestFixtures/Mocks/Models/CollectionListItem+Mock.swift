@@ -38,8 +38,7 @@ package extension CollectionListItem {
             title: "Vinyl + The Velvet Underground & Nico",
             originalTitle: "Vinyl + The Velvet Underground & Nico",
             originalLanguage: "en",
-            overview:
-            "Vinyl (1965) 1h 10m\r The Velvet Underground and Nico: A Symphony of Sound (1966) 1h 10m",
+            overview: "Vinyl (1965) 1h 10m\r The Velvet Underground and Nico: A Symphony of Sound (1966) 1h 10m",
             posterPath: URL(string: "/8sYdZSdgquS1iO4XzsGy9dN3DJ3.jpg"),
             backdropPath: nil,
             isAdultOnly: false

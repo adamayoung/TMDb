@@ -37,11 +37,7 @@ enum EndpointPathRedactor {
     static func redact(_ path: String) -> String {
         let hasLeadingSlash = path.hasPrefix("/")
         var segments = path.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
-        guard segments.count >= 2 else {
-            return path
-        }
-
-        guard let placeholder = placeholder(forEndpoint: segments[0]) else {
+        guard segments.count >= 2, let placeholder = placeholder(forEndpoint: segments[0]) else {
             return path
         }
 

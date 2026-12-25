@@ -26,8 +26,10 @@
     @Suite(
         .serialized,
         .tags(.naturalLanguageSearch),
-        .enabled(if: ProcessInfo.processInfo.environment["NLS_EVAL"] != nil
-            && CredentialHelper.shared.hasAPIKey)
+        .enabled(
+            if: ProcessInfo.processInfo.environment["NLS_EVAL"] != nil
+                && CredentialHelper.shared.hasAPIKey
+        )
     )
     struct NaturalLanguageSearchPlannerEvalTests {
 
@@ -229,16 +231,20 @@
                     bucket.correct += 1
                 } else {
                     let want = testCase.outOfScope ? "outOfScope" : "\(testCase.accept[0])"
-                    misses.append("MISS \(testCase.prompt) | want \(want) got \(plan.intent) "
-                        + "title=\(plan.title ?? "-") people=\(plan.people) "
-                        + "list=\(String(describing: plan.list)) inScope=\(plan.isInScope)")
+                    misses.append(
+                        "MISS \(testCase.prompt) | want \(want) got \(plan.intent) "
+                            + "title=\(plan.title ?? "-") people=\(plan.people) "
+                            + "list=\(String(describing: plan.list)) inScope=\(plan.isInScope)"
+                    )
                 }
 
                 perCategory[category] = bucket
             }
 
-            print("\n===== Planner accuracy: \(correct)/\(cases.count) "
-                + "(\(Int(Double(correct) / Double(cases.count) * 100))%) =====")
+            print(
+                "\n===== Planner accuracy: \(correct)/\(cases.count) "
+                    + "(\(Int(Double(correct) / Double(cases.count) * 100))%) ====="
+            )
             for key in perCategory.keys.sorted() {
                 let bucket = try #require(perCategory[key])
                 print(String(format: "  %-12@  %2d/%2d", key as NSString, bucket.correct, bucket.total))

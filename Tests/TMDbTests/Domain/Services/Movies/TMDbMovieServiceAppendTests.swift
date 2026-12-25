@@ -73,7 +73,7 @@ struct TMDbMovieServiceAppendTests {
     }
 
     @Test("details with append when errors throws error")
-    func detailsWithAppendWhenErrorsThrowsError() async throws {
+    func detailsWithAppendWhenErrorsThrowsError() async {
         let movieID = 1
         apiClient.addResponse(.failure(.unknown))
 

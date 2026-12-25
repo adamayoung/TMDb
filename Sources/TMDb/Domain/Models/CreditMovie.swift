@@ -11,7 +11,7 @@ import Foundation
 /// A model representing a movie in a credit response.
 ///
 public struct CreditMovie: Identifiable, Codable, Equatable,
-Hashable, Sendable {
+                           Hashable, Sendable {
 
     ///
     /// Movie identifier.
