@@ -69,8 +69,11 @@ enum TrailingSlotClause {
         case "up":
             return rest.first == "to" && (beginsWithDate(rest.dropFirst()) || beginsWithDuration(rest.dropFirst()))
 
-        case "under", "over", "below":
+        case "under", "below":
             return beginsWithDuration(rest)
+
+        case "over":
+            return beginsWithDuration(rest) || beginsWithDate(rest)
 
         case "less", "shorter":
             return rest.first == "than" && beginsWithDuration(rest.dropFirst())
@@ -89,7 +92,7 @@ enum TrailingSlotClause {
         }
     }
 
-    /// "the early 90s", "1995", "the last 5 years", "this year", "the eighties".
+    /// "the early 90s", "1995", "the last couple of years", "this year", "the eighties".
     private static func beginsWithDate(_ words: ArraySlice<String>) -> Bool {
         let words = words
             .drop { $0 == "the" }
@@ -98,7 +101,7 @@ enum TrailingSlotClause {
             return false
         }
         if ["last", "past", "this", "recent"].contains(first) {
-            return words.dropFirst().prefix(2).contains { $0.hasPrefix("year") || $0.hasPrefix("decade") }
+            return words.dropFirst().prefix(3).contains { $0.hasPrefix("year") || $0.hasPrefix("decade") }
         }
         return SearchPlanLexicon.isYear(first) || SearchPlanLexicon.isDecade(first)
             || SearchPlanLexicon.spelledDecades[first] != nil
