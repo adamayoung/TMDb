@@ -59,6 +59,7 @@ struct TitleMatchTests {
 
     @Test("letters that are not a number match only as written", arguments: [
         ("X", "10"),
+        ("The X", "10"),
         ("V", "5"),
         ("V for Vendetta", "5 for Vendetta"),
         ("I, Robot", "1 Robot"),

@@ -45,7 +45,10 @@ Equal scores keep TMDb's order, and a movie wins a tie with a series.
 A number from 1 to 39 matches in digits or Roman numerals ("Rocky 2" is *Rocky
 II*), except as the first word, and a title also still matches as written. When a
 title with such a number has no exact match, it is searched for again in the other
-spelling, and an exact match there wins (issue #596).
+spelling (issue #596). The best result of that search wins only with over 100 times
+the score of the first, which takes a closer match that is not obscure: *Die Hard
+2* replaces *Die Hard: With a Vengeance* for "Die Hard II", but *Matrix II* (0
+votes) does not replace *The Matrix Reloaded* for "Matrix 2".
 
 The numbers were chosen so that:
 
@@ -97,4 +100,4 @@ The numbers were chosen so that:
   *V for Vendetta* and its letters, apart just as well.
 - **Always search both spellings and pool the results.** Doubles the requests
   for every numbered title, and lets an unrelated well-known film from the
-  second search win.
+  second search win: "Star Wars 5" becomes the 1977 film.

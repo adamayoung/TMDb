@@ -13,29 +13,39 @@ import Foundation
 /// The range stops at 39 so that only the letters I, V and X are involved. L, C, D
 /// and M would turn words such as "mix" and "CD" into numbers.
 ///
-/// The first word of a title is never read as a Roman numeral. That keeps "X", "I,
-/// Robot" and "V for Vendetta" apart from "10", "1 Robot" and "5 for Vendetta".
+/// The first word of a title, after any "the", "a" or "an", is never read as a
+/// Roman numeral. That keeps "X", "I, Robot" and "V for Vendetta" apart from "10",
+/// "1 Robot" and "5 for Vendetta".
 enum TitleNumber {
 
-    /// The words of a title, already lowercased, with each Roman numeral after the
-    /// first word written in digits.
+    /// The words of a title, already lowercased and without punctuation, with each
+    /// Roman numeral after the first word written in digits.
     static func writingNumeralsAsDigits(in words: [String]) -> [String] {
-        words.enumerated().map { index, word in
-            index == 0 ? word : digitsByNumeral[word] ?? word
-        }
+        mapWordsAfterFirst(words) { digitsByNumeral[$0] ?? $0 }
     }
 
     /// The title with each number after the first word in its other spelling, or
     /// `nil` when it has none.
     static func respelling(_ title: String) -> String? {
         let words = title.split(whereSeparator: \.isWhitespace).map(String.init)
-        let respelled = words.enumerated().map { index, word in
-            guard index > 0 else {
+        let respelled = mapWordsAfterFirst(words) { word in
+            let number = word.trimmingCharacters(in: .alphanumerics.inverted)
+            guard let otherSpelling = digitsByNumeral[number.lowercased()] ?? numeralsByDigits[number] else {
                 return word
             }
-            return digitsByNumeral[word.lowercased()] ?? numeralsByDigits[word] ?? word
+            return word.replacingOccurrences(of: number, with: otherSpelling)
         }
         return respelled == words ? nil : respelled.joined(separator: " ")
+    }
+
+    private static func mapWordsAfterFirst(
+        _ words: [String],
+        _ transform: (String) -> String
+    ) -> [String] {
+        guard let first = words.firstIndex(where: { !TitleMatch.articles.contains($0.lowercased()) }) else {
+            return words
+        }
+        return words[...first] + words[(first + 1)...].map(transform)
     }
 
     private static let numerals: [String] = {

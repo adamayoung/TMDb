@@ -30,7 +30,9 @@ struct SearchPlanExecutorTitleNumberTests {
     @Test("a title with no exact match is searched again with its number respelled", arguments: [
         ("Die Hard II", "Die Hard 2"),
         ("Halloween 2", "Halloween II"),
-        ("Friday the 13th part iii", "Friday the 13th part 3")
+        ("Friday the 13th part iii", "Friday the 13th part 3"),
+        ("Paddington II!", "Paddington 2!"),
+        ("Die Hard II: Die Harder", "Die Hard 2: Die Harder")
     ])
     func searchesOtherSpelling(_ title: String, respelled: String) async throws {
         let show = try await resolve(title, from: [
@@ -53,7 +55,7 @@ struct SearchPlanExecutorTitleNumberTests {
     }
 
     @Test("a title without a number after its first word is searched once", arguments: [
-        "Jaws", "X", "10", "V for Vendetta", "Catch-22", "Super 40", "Ocean's Twelve"
+        "Jaws", "X", "10", "The X Factor", "V for Vendetta", "Catch-22", "Super 40", "Ocean's Twelve"
     ])
     func titleWithoutNumberIsSearchedOnce(_ title: String) async throws {
         let show = try await resolve(title, from: [:])
@@ -62,8 +64,28 @@ struct SearchPlanExecutorTitleNumberTests {
         #expect(show == nil)
     }
 
-    @Test("the first search's pick stands when the other spelling has no exact match")
-    func firstPickStandsWithoutExactMatch() async throws {
+    @Test("an obscure exact match in the other spelling loses to a well-known first pick")
+    func obscureRespelledMatchLosesToWellKnownPick() async throws {
+        let show = try await resolve("Matrix 2", from: [
+            "Matrix 2": [NLSFixture.movie(id: 604, title: "The Matrix Reloaded", votes: 12714)],
+            "Matrix II": [NLSFixture.movie(id: 1_456_523, title: "Matrix II", votes: 0)]
+        ])
+
+        #expect(show == .movie(604))
+    }
+
+    @Test("a little-known exact match in the other spelling beats a little-known first pick")
+    func littleKnownRespelledMatchBeatsLittleKnownPick() async throws {
+        let show = try await resolve("Blackadder 2", from: [
+            "Blackadder 2": [NLSFixture.movie(id: 1, title: "Blackadder", votes: 601)],
+            "Blackadder II": [NLSFixture.movie(id: 2, title: "Blackadder II", votes: 3)]
+        ])
+
+        #expect(show == .movie(2))
+    }
+
+    @Test("the first search's pick stands when the other spelling matches no better")
+    func firstPickStandsWithoutBetterMatch() async throws {
         let show = try await resolve("Alien 2", from: [
             "Alien 2": [NLSFixture.movie(id: 1, title: "Alien 2: On Earth", votes: 83)],
             "Alien II": [NLSFixture.movie(id: 2, title: "Aliens", votes: 11544)]

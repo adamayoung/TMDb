@@ -66,41 +66,49 @@ extension SearchPlanExecutor {
         }
     }
 
-    /// Resolves a title to a movie or TV series, trying each way of searching for it
-    /// until one finds an exact match. If none does, the earliest to find anything
-    /// decides.
+    /// Resolves a title to a movie or TV series.
+    ///
+    /// A year at the end can be part of the title ("Blade Runner 2049") or the
+    /// release year ("Dune 1984"), so the title is searched as written first. Unless
+    /// that finds an exact match, it is searched again without the year, and an
+    /// exact match there wins over whatever the first search turned up.
+    ///
+    /// If there is still no exact match, a title with a number in it is searched
+    /// again in the other spelling, because TMDb's search for "Die Hard II" does not
+    /// return "Die Hard 2".
     func resolveShow(title: String, mediaType: SearchPlan.MediaType?) async throws -> ResolvedShow? {
-        var closest: ResolvedShow?
-        for (title, year) in Self.searches(forTitle: title) {
-            guard let candidate = try await bestCandidate(title: title, year: year, mediaType: mediaType) else {
-                continue
+        var title = title
+        var year: Int?
+        var closest = try await bestCandidate(title: title, year: nil, mediaType: mediaType)
+
+        let words = title.split(whereSeparator: \.isWhitespace).map(String.init)
+        if closest?.isExact != true, words.count > 1, let last = words.last, SearchPlanLexicon.isYear(last) {
+            title = words.dropLast().joined(separator: " ")
+            year = Int(last)
+            let withoutYear = try await bestCandidate(title: title, year: year, mediaType: mediaType)
+            if closest == nil || withoutYear?.isExact == true {
+                closest = withoutYear
             }
-            if candidate.isExact {
-                return candidate.show
-            }
-            closest = closest ?? candidate.show
         }
-        return closest
+
+        guard closest?.isExact != true,
+              let respelledTitle = TitleNumber.respelling(title),
+              let respelled = try await bestCandidate(title: respelledTitle, year: year, mediaType: mediaType)
+        else {
+            return closest?.show
+        }
+        guard let closest, respelled.score <= closest.score * Self.typedSpellingAdvantage else {
+            return respelled.show
+        }
+        return closest.show
     }
 
-    /// The searches that could find a title, most literal first:
-    ///
-    /// - The title as written.
-    /// - Without a year at the end, which can be part of the title ("Blade Runner
-    ///   2049") or the release year ("Dune 1984").
-    /// - With its number in the other spelling, because TMDb's search for "Die Hard
-    ///   II" does not return "Die Hard 2".
-    private static func searches(forTitle title: String) -> [(title: String, year: Int?)] {
-        var searches: [(title: String, year: Int?)] = [(title, nil)]
-        let words = title.split(whereSeparator: \.isWhitespace).map(String.init)
-        if words.count > 1, let last = words.last, SearchPlanLexicon.isYear(last) {
-            searches.append((words.dropLast().joined(separator: " "), Int(last)))
-        }
-        if let (title, year) = searches.last, let respelled = TitleNumber.respelling(title) {
-            searches.append((respelled, year))
-        }
-        return searches
-    }
+    /// How many times the score of the typed spelling's result the other spelling's
+    /// must have to replace it. TMDb can match a title the result does not carry, so
+    /// "Matrix 2" already finds "The Matrix Reloaded" (12,714 votes) and must not
+    /// become the obscure "Matrix II" (0). "Die Hard 2" (6,797) still replaces "Die
+    /// Hard: With a Vengeance" (7,050).
+    private static let typedSpellingAdvantage = 100.0
 
     private struct Candidate {
         let show: ResolvedShow

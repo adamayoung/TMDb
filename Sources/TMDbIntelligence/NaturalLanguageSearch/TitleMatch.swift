@@ -70,7 +70,7 @@ enum TitleMatch: Equatable {
         return .other
     }
 
-    private static let articles: Set<String> = ["the", "a", "an"]
+    static let articles: Set<String> = ["the", "a", "an"]
 
     /// Each space-separated word reduced to its letters and digits, lowercased
     /// and without accents. Punctuation inside a word does not split it, so "A.I."
