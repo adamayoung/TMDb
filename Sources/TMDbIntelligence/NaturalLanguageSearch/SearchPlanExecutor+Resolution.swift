@@ -57,6 +57,7 @@ extension SearchPlanExecutor {
     /// again with the number in digits and then in Roman numerals, because TMDb's
     /// search for "Die Hard II" does not return "Die Hard 2". A year at the end is
     /// left out of those searches and picks the release, as in "Halloween 2 2009".
+    /// Respelled results are compared with each other on score alone.
     ///
     /// - Parameters:
     ///   - title: The title as typed.
@@ -83,12 +84,13 @@ extension SearchPlanExecutor {
             }
         }
 
+        let scoreToBeat = (closest?.score ?? 0) * Self.typedSpellingAdvantage
         for respelledTitle in TitleNumber.respellings(of: title) {
             guard closest?.isExact != true else {
                 break
             }
             let respelled = try await bestCandidate(title: respelledTitle, released: released, mediaType: mediaType)
-            if let respelled, respelled.score > (closest?.score ?? 0) * Self.typedSpellingAdvantage {
+            if let respelled, respelled.score > max(scoreToBeat, closest?.score ?? 0) {
                 closest = respelled
             }
         }

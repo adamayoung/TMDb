@@ -74,7 +74,10 @@ struct TitleMatchTests {
         ("12 Angry Men", "Twelve Angry Men"),
         ("The Three Musketeers", "The 3 Musketeers"),
         ("21 Jump Street", "Twenty One Jump Street"),
-        ("50 First Dates", "Fifty First Dates")
+        ("50 First Dates", "Fifty First Dates"),
+        ("The 40 Year-Old Virgin", "The Forty-Year-Old Virgin"),
+        ("Slaughterhouse-Five", "Slaughterhouse 5"),
+        ("Brooklyn Nine-Nine", "Brooklyn Ninety-Nine")
     ])
     func exactLeadingNumberWord(_ title: String, query: String) {
         #expect(TitleMatch(title: title, query: query) == .exact)
@@ -87,6 +90,9 @@ struct TitleMatchTests {
         ("Ten", "10"),
         ("X", "Ten"),
         ("The One", "The 1"),
+        ("Seven Pounds", "7"),
+        ("9 Songs", "Nine"),
+        ("The Nine Lives of Chloe King", "The 9"),
         ("21", "Twenty One"),
         ("21", "Twenty-One")
     ])

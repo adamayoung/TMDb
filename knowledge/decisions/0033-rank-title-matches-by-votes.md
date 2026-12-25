@@ -108,12 +108,17 @@ from "one" to "ninety-nine". Words have no reason to stop at 39 as numerals do.
 
 - **The first word counts, unless the number is the whole title.** *Seven
   Samurai* is "7 Samurai", but *Nine* and *9* (both 2009) are different films, as
-  are *Ten* and *10*, so those match only as written.
+  are *Ten* and *10*, so those match only as written. That holds for longer titles
+  too: "7" does not begin *Seven Pounds*.
 - **A title with no exact match is searched for again in digits, then in Roman
   numerals.** "Halloween Two" needs the second of those. Digits are not respelled
   as words, because TMDb's search already returns the word from the digit
-  ([`tmdb-api-notes.md`](../tmdb-api-notes.md#search)). The 100-times rule applies
-  to each search.
+  ([`tmdb-api-notes.md`](../tmdb-api-notes.md#search)).
+- **The 100-times rule guards only the typed spelling's result.** The respelled
+  results are compared with each other on score alone. With the rule between them
+  too, "Halloween Three" kept *The Nightmare Before Christmas* from the "Halloween
+  3" search over *Halloween III*. Of 595 sequel titles tried both ways, that and
+  "Highlander Six", which does not exist, were the only two that differed.
 - Spelling no longer separates namesakes, so votes do: "12 Monkeys" is now the
   1995 film *Twelve Monkeys* (9,692), not the series *12 Monkeys* (1,265), "9 to 5"
   is *Nine to Five*, and "The Fantastic 4" is the 2005 *Fantastic Four*. "The show

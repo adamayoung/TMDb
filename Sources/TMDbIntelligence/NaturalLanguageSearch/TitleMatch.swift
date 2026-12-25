@@ -32,11 +32,16 @@ enum TitleMatch: Equatable {
 
     /// Compares the titles as written and again with their numbers written in digits,
     /// and keeps the closer match, so reading "I" or "X" as a number never loses a
-    /// match the letters make.
+    /// match the letters make. When either title is only a number they are compared
+    /// just as written, so "7" does not begin "Seven Pounds".
     init(title: String, query: String) {
         let titleWords = Self.words(in: title)
         let typedWords = Self.words(in: query)
         let asWritten = Self.match(titleWords, typedWords)
+        guard !TitleNumber.isOnlyNumber(titleWords), !TitleNumber.isOnlyNumber(typedWords) else {
+            self = asWritten
+            return
+        }
         let withDigits = Self.match(
             TitleNumber.writingNumbersAsDigits(in: titleWords),
             TitleNumber.writingNumbersAsDigits(in: typedWords)
@@ -44,7 +49,9 @@ enum TitleMatch: Equatable {
         self = withDigits.weight > asWritten.weight ? withDigits : asWritten
     }
 
-    private static func match(_ titleWords: [String], _ typedWords: [String]) -> TitleMatch {
+    private static func match(_ hyphenatedTitle: [String], _ hyphenatedTyped: [String]) -> TitleMatch {
+        let titleWords = hyphenatedTitle.map { $0.filter { $0 != "-" } }
+        let typedWords = hyphenatedTyped.map { $0.filter { $0 != "-" } }
         guard !titleWords.isEmpty, !typedWords.isEmpty else {
             return .other
         }
@@ -71,16 +78,17 @@ enum TitleMatch: Equatable {
         return .other
     }
 
-    /// Each space-separated word reduced to its letters and digits, lowercased
-    /// and without accents. Punctuation inside a word does not split it, so "A.I."
-    /// is "ai" and not the article "a" followed by "i". An ampersand on its own is
-    /// the word "and" ("Law & Order").
+    /// Each space-separated word reduced to its letters, digits and hyphens,
+    /// lowercased and without accents. Punctuation inside a word does not split it,
+    /// so "A.I." is "ai" and not the article "a" followed by "i". An ampersand on its
+    /// own is the word "and" ("Law & Order"). The hyphens are for `TitleNumber`, and
+    /// the comparison ignores them.
     private static func words(in text: String) -> [String] {
         text.decomposedStringWithCompatibilityMapping
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
             .split(whereSeparator: \.isWhitespace)
-            .map { $0 == "&" ? "and" : $0.filter { $0.isLetter || $0.isNumber } }
-            .filter { !$0.isEmpty }
+            .map { $0 == "&" ? "and" : $0.filter { $0.isLetter || $0.isNumber || $0 == "-" } }
+            .filter { $0.contains { $0 != "-" } }
     }
 
     /// A title made only of articles ("The The") keeps them.

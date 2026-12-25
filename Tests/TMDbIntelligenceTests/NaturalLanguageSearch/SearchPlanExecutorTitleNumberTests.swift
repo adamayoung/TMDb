@@ -35,6 +35,7 @@ struct SearchPlanExecutorTitleNumberTests {
         ("Die Hard II: Die Harder", "Die Hard 2: Die Harder"),
         ("Fifty First Dates", "50 First Dates"),
         ("The Forty Year Old Virgin", "The 40 Year Old Virgin"),
+        ("The Forty-Year-Old Virgin", "The 40 Year Old Virgin"),
         ("Twenty Eight Days Later", "28 Days Later"),
         ("Twenty-Eight Days Later", "28 Days Later"),
         ("Friday the Thirteenth Part Two", "Friday the Thirteenth Part 2")
@@ -91,6 +92,37 @@ struct SearchPlanExecutorTitleNumberTests {
 
         #expect(dataSource.searchMoviesQueries == ["Apollo Thirteen", "Apollo 13"])
         #expect(show == .movie(568))
+    }
+
+    @Test("a number word is searched in digits beside a letter that is not a number")
+    func letterBesideNumberWordIsKept() async throws {
+        let show = try await resolve("Before I Turn Thirty", from: [
+            "Before I Turn 30": [NLSFixture.movie(id: 1, title: "Before I Turn 30")]
+        ])
+
+        #expect(dataSource.searchMoviesQueries == ["Before I Turn Thirty", "Before I Turn 30"])
+        #expect(show == .movie(1))
+    }
+
+    @Test("between two respelled searches the higher score wins")
+    func respelledSearchesCompareOnScore() async throws {
+        let show = try await resolve("Halloween Three", from: [
+            "Halloween 3": [NLSFixture.movie(id: 9479, title: "The Nightmare Before Christmas", votes: 11082)],
+            "Halloween III": [NLSFixture.movie(id: 10676, title: "Halloween III: Season of the Witch", votes: 1652)]
+        ])
+
+        #expect(show == .movie(10676))
+    }
+
+    @Test("neither respelled search replaces a well-known first pick with an obscure one")
+    func obscureNumeralMatchForNumberWordLoses() async throws {
+        let show = try await resolve("Matrix Two", from: [
+            "Matrix Two": [NLSFixture.movie(id: 604, title: "The Matrix Reloaded", votes: 12717)],
+            "Matrix 2": [NLSFixture.movie(id: 604, title: "The Matrix Reloaded", votes: 12717)],
+            "Matrix II": [NLSFixture.movie(id: 1_456_523, title: "Matrix II", votes: 0)]
+        ])
+
+        #expect(show == .movie(604))
     }
 
     @Test("a year after a number word still picks the release from that year")
