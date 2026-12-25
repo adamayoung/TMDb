@@ -34,8 +34,7 @@ enum PromptGrounder {
             return !trimmed.isEmpty && SearchPlanLexicon.contains(haystack, trimmed)
         }
         let title = plan.title.flatMap { title in
-            // "more movies like that one" names no title.
-            present(title) && !(plan.intent == .similar && SimilarPrompt.isPronoun(title)) ? title : nil
+            present(title) && !(plan.intent == .similar && isPointer(title, in: prompt)) ? title : nil
         }
         let excludeTitles = plan.excludeTitles.filter(present)
         let filters = filterWords(in: haystack, titles: excludeTitles + [title].compactMap(\.self))
@@ -59,6 +58,13 @@ enum PromptGrounder {
             minRating: minRating(in: filters, generated: plan.minRating),
             list: plan.list
         )
+    }
+
+    /// Whether the title is only the "it" of "more movies like it". The model may
+    /// capitalise it, so what the prompt has decides.
+    private static func isPointer(_ title: String, in prompt: String) -> Bool {
+        SimilarPrompt.isPronoun(title)
+            || (SimilarPrompt.isPronoun(title.lowercased()) && SimilarPrompt(prompt) == nil)
     }
 
     /// The model writes "" for a field that does not apply instead of leaving it out.

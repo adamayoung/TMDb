@@ -63,7 +63,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             return crewRolePlan(prompt: prompt, normalized: normalized)
 
         case .similar:
-            return similarPlan(prompt: prompt)
+            return SimilarPrompt(prompt)?.plan
 
         case .byPerson:
             return byPersonPlan(prompt: prompt, normalized: normalized)
@@ -126,17 +126,6 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             leads: [role.lead],
             crewRole: role.job
         )
-    }
-
-    private func similarPlan(prompt: String) -> SearchPlan? {
-        SimilarPrompt(prompt).map {
-            SearchPlan(
-                intent: .similar,
-                mediaType: $0.mediaType,
-                title: $0.title,
-                date: RelativeDateParser.parse($0.context)
-            )
-        }
     }
 
     private func byPersonPlan(prompt: String, normalized: String) -> SearchPlan? {

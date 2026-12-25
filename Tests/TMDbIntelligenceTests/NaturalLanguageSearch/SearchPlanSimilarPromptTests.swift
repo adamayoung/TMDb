@@ -104,7 +104,16 @@ struct SearchPlanSimilarPromptTests {
         ("I loved Arrival and want more movies like it", "Arrival", .movie),
         ("I loved Pride and Prejudice and want more movies like it", "Pride and Prejudice", .movie),
         ("I loved Crouching Tiger, Hidden Dragon. Any movies like it?", "Crouching Tiger, Hidden Dragon", .movie),
-        ("I really enjoyed the show Dark, any movies like it?", "Dark", .movie)
+        ("I really enjoyed the show Dark, any movies like it?", "Dark", .movie),
+        ("I loved Dr. Strangelove, any movies like it?", "Dr. Strangelove", .movie),
+        ("I loved Monsters, Inc. Any movies like it?", "Monsters, Inc", .movie),
+        ("I loved Crouching Tiger, Hidden Dragon and want more movies like it", "Crouching Tiger, Hidden Dragon", .movie),
+        ("I just finished watching Breaking Bad, any shows like it?", "Breaking Bad", .tv),
+        ("I watched Arrival last night, any movies like it?", "Arrival", .movie),
+        ("I loved Arrival so much. Any movies like it?", "Arrival", .movie),
+        ("I loved Arrival but it was slow, any movies like it?", "Arrival", .movie),
+        ("I loved Arrival, any movies like it out there?", "Arrival", .movie),
+        ("I loved Arrival, any movies like it on Netflix?", "Arrival", .movie)
     ] as [(String, String, SearchPlan.MediaType?)])
     func titleNamedEarlier(_ prompt: String, title: String, mediaType: SearchPlan.MediaType?) {
         let plan = planner.confidentPlan(for: prompt)
@@ -133,9 +142,17 @@ struct SearchPlanSimilarPromptTests {
         #expect(planner.confidentPlan(for: prompt) == nil)
     }
 
-    @Test("It with a capital is the film")
-    func capitalIt() {
-        #expect(planner.confidentPlan(for: "movies like It")?.title == "It")
+    @Test("a title that starts with it is not a pointer", arguments: [
+        ("movies like It", "It"), ("movies like it follows", "it follows"),
+        ("movies like it ends with us", "it ends with us"), ("movies like that thing you do", "that thing you do")
+    ])
+    func titleStartingWithIt(_ prompt: String, title: String) {
+        #expect(planner.confidentPlan(for: prompt)?.title == title)
+    }
+
+    @Test("extra spaces do not hide the lead")
+    func extraSpaces() {
+        #expect(planner.confidentPlan(for: "movies  like\tInception")?.title == "Inception")
     }
 
     @Test("a prompt written as a title that starts Something Like is looked up as one", arguments: [
@@ -163,6 +180,14 @@ struct SearchPlanSimilarPromptTests {
         let plan = SearchPlan(intent: .similar, mediaType: .movie, title: "that one")
 
         #expect(PromptGrounder.ground(plan, prompt: "more movies like that one").title == nil)
+    }
+
+    @Test("a model plan that capitalises it still names no title")
+    func groundingUsesTheTypedCapital() {
+        let plan = SearchPlan(intent: .similar, mediaType: .movie, title: "It")
+
+        #expect(PromptGrounder.ground(plan, prompt: "more movies like it").title == nil)
+        #expect(PromptGrounder.ground(plan, prompt: "more movies like It").title == "It")
     }
 
 }

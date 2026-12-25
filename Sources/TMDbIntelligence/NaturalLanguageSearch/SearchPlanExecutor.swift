@@ -141,15 +141,12 @@ extension SearchPlanExecutor {
         let found = try await dataSource.searchAll(query: query)
 
         // "Something Like Summer" is a film, and "Something Like The Matrix" is not.
-        if let named = SimilarPrompt.titleAfterSomethingLike(query),
+        if let similar = SimilarPrompt.fromSomethingLike(query),
            !Self.names(of: found.movies, found.tvSeries).contains(where: {
                TitleMatch(title: $0, query: query) != .other
            }) {
             var degradations: [SearchDegradation] = []
-            return try await executeSimilar(
-                SearchPlan(intent: .similar, mediaType: plan.mediaType, title: named),
-                degradations: &degradations
-            )
+            return try await executeSimilar(similar.plan, degradations: &degradations)
         }
 
         // Narrow to a single bucket when the model inferred a media type,

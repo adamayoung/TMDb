@@ -89,6 +89,20 @@ struct SearchPlanExecutorSimilarTests {
         #expect(either.movies.map(\.id) == [2])
     }
 
+    @Test("the show in front of a title says which one is meant", arguments: [
+        "movies like the show Fargo", "I loved the show Fargo, any movies like it?"
+    ])
+    func titleOfStatedKind(_ prompt: String) async throws {
+        dataSource.searchMoviesResult = [NLSFixture.movie(id: 275, title: "Fargo", votes: 9749)]
+        dataSource.searchTVSeriesResult = [NLSFixture.tvSeries(id: 60622, name: "Fargo", votes: 3596)]
+        let plan = try #require(SimilarPrompt(prompt)?.plan)
+
+        let result = try await executor.execute(plan)
+
+        #expect(dataSource.tvSeriesTraitsIDs == [60622])
+        #expect(result.degradations == [.similarityApproximated])
+    }
+
     @Test("an obscure title of the kind asked for gives way to a far better-known one")
     func obscurePreferredKind() async throws {
         dataSource.searchMoviesResult = [NLSFixture.movie(id: 61, title: "Stranger Things", votes: 86)]
@@ -228,6 +242,17 @@ struct SearchPlanExecutorSimilarTests {
         #expect(result.movies.map(\.id) == [604])
         #expect(result.interpretation == "The Matrix")
         #expect(dataSource.recommendedMoviesIDs == [603])
+    }
+
+    @Test("Something Like the show Dark is read as any other similar prompt")
+    func somethingLikeTheShow() async throws {
+        dataSource.searchTVSeriesResult = [NLSFixture.tvSeries(id: 70523, name: "Dark", votes: 8108)]
+        dataSource.recommendedTVSeriesResult = [NLSFixture.tvSeries(id: 1)]
+
+        let result = try await executor.execute(SearchPlan(intent: .find, title: "Something Like the show Dark"))
+
+        #expect(result.tvSeries.map(\.id) == [1])
+        #expect(result.interpretation == "Dark")
     }
 
 }

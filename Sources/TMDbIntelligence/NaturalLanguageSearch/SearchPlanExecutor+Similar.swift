@@ -42,7 +42,11 @@ extension SearchPlanExecutor {
         let bounds = plan.date.map(yearBounds(for:))
 
         guard let title = plan.title,
-              let show = try await resolveShow(title: title, mediaType: nil, preferring: plan.mediaType)
+              let show = try await resolveShow(
+                  title: title,
+                  mediaType: plan.titleMediaType,
+                  preferring: plan.mediaType
+              )
         else {
             return NaturalLanguageSearchResult(interpretation: plan.title)
         }

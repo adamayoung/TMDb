@@ -221,6 +221,10 @@ public struct SearchPlan: Sendable, Equatable {
     ///
     public let title: String?
 
+    /// The kind `title` is, when a similar prompt says so and may ask for the other
+    /// kind: "movies like the show Fargo".
+    var titleMediaType: MediaType?
+
     ///
     /// People named in the prompt, resolved to identifiers during execution.
     ///
