@@ -84,6 +84,15 @@ struct SearchPlanExecutorListTests {
         #expect(dataSource.lastCuratedTVKind == nil)
     }
 
+    @Test("upcoming TV series this year end with the year")
+    func upcomingTVSeriesThisYear() async throws {
+        _ = try await executor.execute(
+            SearchPlan(intent: .list, mediaType: .tv, date: .thisYear, list: .upcoming)
+        )
+
+        #expect(dataSource.lastTVFilter?.firstAirDateMax == executor.endOfYear(2026))
+    }
+
     @Test("upcoming movies are still TMDb's list")
     func upcomingMovies() async throws {
         _ = try await executor.execute(SearchPlan(intent: .list, mediaType: .movie, list: .upcoming))
@@ -104,14 +113,8 @@ struct SearchPlanExecutorListTests {
 
     // MARK: - A person's films
 
-    private func byPerson(
-        _ list: SearchPlan.ListKind?,
-        mediaType: SearchPlan.MediaType? = nil,
-        minRating: Double? = nil
-    ) -> SearchPlan {
-        SearchPlan(
-            intent: .byPerson, mediaType: mediaType, people: ["Tom Hanks"], minRating: minRating, list: list
-        )
+    private func byPerson(_ list: SearchPlan.ListKind, minRating: Double? = nil) -> SearchPlan {
+        SearchPlan(intent: .byPerson, people: ["Tom Hanks"], minRating: minRating, list: list)
     }
 
     @Test("popular and trending add no filter to a person's films", arguments: [
@@ -184,6 +187,43 @@ struct SearchPlanExecutorListTests {
         #expect(result.movies.map(\.id) == [2])
     }
 
+    @Test("an open-ended date does not stop at this year for upcoming films")
+    func upcomingSinceYear() async throws {
+        dataSource.searchPeopleResult = [NLSFixture.person(id: 31, name: "Tom Hanks")]
+        dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1, year: 2027), NLSFixture.movie(id: 2, year: 2029)]
+
+        let result = try await executor.execute(
+            SearchPlan(intent: .byPerson, people: ["Tom Hanks"], date: .since(2028), list: .upcoming)
+        )
+
+        #expect(dataSource.lastMovieFilter?.primaryReleaseYear == .from(2028))
+        #expect(result.movies.map(\.id) == [2])
+    }
+
+    @Test("a rating word beside a name nobody has still falls back to its list")
+    func unknownPersonHighlyRated() async throws {
+        dataSource.curatedMoviesResult = [NLSFixture.movie(id: 9)]
+
+        let result = try await executor.execute(byPerson(.topRated, minRating: 7))
+
+        #expect(dataSource.lastCuratedMovieKind == .topRated)
+        #expect(dataSource.lastMovieFilter == nil)
+        #expect(result.degradations == [.unresolvedPerson("Tom Hanks"), .underspecified])
+    }
+
+    @Test("an obscure person named in full is found behind a request word")
+    func obscurePersonBehindRequestWord() async throws {
+        dataSource.searchPeopleHandler = { $0 == "Jane Doe" ? [NLSFixture.person(id: 7, name: "Jane Doe")] : [] }
+        dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1)]
+
+        let result = try await executor.execute(
+            SearchPlan(intent: .byPerson, people: ["new Jane Doe"], list: .popular)
+        )
+
+        #expect(dataSource.lastMovieFilter?.withCast == [7])
+        #expect(result.degradations.isEmpty)
+    }
+
     @Test("a name nobody has falls back to the list asked for")
     func unknownPerson() async throws {
         dataSource.curatedMoviesResult = [NLSFixture.movie(id: 9)]
@@ -224,7 +264,50 @@ struct SearchPlanExecutorListTests {
         #expect(result.degradations == [.unresolvedPerson("Batman")])
     }
 
-    // MARK: - A person's TV series
+    @Test("a word that only appears inside titles gives the list")
+    func obscurePersonWithinTitles() async throws {
+        dataSource.searchMoviesResult = [NLSFixture.movie(id: 1, title: "The Netflix Afterparty")]
+        dataSource.curatedMoviesResult = [NLSFixture.movie(id: 9)]
+
+        let result = try await executor.execute(SearchPlan(intent: .byPerson, people: ["Netflix"], list: .popular))
+
+        #expect(result.movies.map(\.id) == [9])
+        #expect(result.degradations == [.unresolvedPerson("Netflix"), .underspecified])
+    }
+
+    @Test("titles found for a name are narrowed as the list word asks")
+    func upcomingTitles() async throws {
+        dataSource.searchMoviesResult = [
+            NLSFixture.movie(id: 268, title: "Batman", year: 1989), NLSFixture.movie(
+                id: 2,
+                title: "Batman 2",
+                year: 2027
+            )
+        ]
+
+        let result = try await executor.execute(SearchPlan(intent: .byPerson, people: ["Batman"], list: .upcoming))
+
+        #expect(result.movies.map(\.id) == [2])
+    }
+
+}
+
+@Suite("SearchPlanExecutor list words with a person's TV series")
+struct SearchPlanExecutorListTVSeriesTests {
+
+    private let dataSource = MockNaturalLanguageSearchDataSource()
+
+    /// 11:00 GMT on 1 June 2026, which is 1 June in every time zone CI runs in.
+    private var executor: SearchPlanExecutor {
+        SearchPlanExecutor(
+            dataSource: dataSource,
+            now: { NLSFixture.date(year: 2026).addingTimeInterval(11 * 60 * 60) }
+        )
+    }
+
+    private func byPerson(_ list: SearchPlan.ListKind, minRating: Double? = nil) -> SearchPlan {
+        SearchPlan(intent: .byPerson, mediaType: .tv, people: ["Tom Hanks"], minRating: minRating, list: list)
+    }
 
     private func rated(_ id: Int, _ voteAverage: Double?, year: Int = 2020) -> TVSeriesListItem {
         TVSeriesListItem(
@@ -238,7 +321,7 @@ struct SearchPlanExecutorListTests {
         dataSource.searchPeopleResult = [NLSFixture.person(id: 31, name: "Tom Hanks")]
         dataSource.personTVCreditsResult = [rated(1, 6.9), rated(2, 7), rated(3, nil)]
 
-        let result = try await executor.execute(byPerson(.topRated, mediaType: .tv, minRating: 7))
+        let result = try await executor.execute(byPerson(.topRated, minRating: 7))
 
         #expect(result.tvSeries.map(\.id) == [2])
         #expect(result.degradations.isEmpty)
@@ -249,7 +332,33 @@ struct SearchPlanExecutorListTests {
         dataSource.searchPeopleResult = [NLSFixture.person(id: 31, name: "Tom Hanks")]
         dataSource.personTVCreditsResult = [rated(1, 6)]
 
-        let result = try await executor.execute(byPerson(.topRated, mediaType: .tv, minRating: 7))
+        let result = try await executor.execute(byPerson(.topRated, minRating: 7))
+
+        #expect(result.tvSeries.map(\.id) == [1])
+        #expect(result.degradations == [.relaxedConstraints])
+    }
+
+    @Test("a person's TV series on now are those in TMDb's list, whenever they began", arguments: [
+        SearchPlan.ListKind.nowPlaying, .airingToday
+    ])
+    func onNowTVSeriesWithPerson(_ kind: SearchPlan.ListKind) async throws {
+        dataSource.searchPeopleResult = [NLSFixture.person(id: 31, name: "Tom Hanks")]
+        dataSource.personTVCreditsResult = [rated(1, 8, year: 2023), rated(2, 8, year: 2026)]
+        dataSource.curatedTVSeriesResult = [rated(1, 8, year: 2023), rated(3, 8)]
+
+        let result = try await executor.execute(byPerson(kind))
+
+        #expect(dataSource.lastCuratedTVKind == kind)
+        #expect(result.tvSeries.map(\.id) == [1])
+        #expect(result.degradations.isEmpty)
+    }
+
+    @Test("a person with nothing on now gets their series, and the caller is told")
+    func nothingOnNow() async throws {
+        dataSource.searchPeopleResult = [NLSFixture.person(id: 31, name: "Tom Hanks")]
+        dataSource.personTVCreditsResult = [rated(1, 8)]
+
+        let result = try await executor.execute(byPerson(.airingToday))
 
         #expect(result.tvSeries.map(\.id) == [1])
         #expect(result.degradations == [.relaxedConstraints])
@@ -260,7 +369,7 @@ struct SearchPlanExecutorListTests {
         dataSource.searchPeopleResult = [NLSFixture.person(id: 31, name: "Tom Hanks")]
         dataSource.personTVCreditsResult = [rated(1, 8, year: 2020), rated(2, nil, year: 2027)]
 
-        let result = try await executor.execute(byPerson(.upcoming, mediaType: .tv))
+        let result = try await executor.execute(byPerson(.upcoming))
 
         #expect(result.tvSeries.map(\.id) == [2])
     }

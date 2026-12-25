@@ -50,11 +50,10 @@ struct RuleBasedIntentClassifier: IntentClassifying {
         // query, not a curated list — defer it. Pure list cues fire `.list`, and
         // one narrowed by a date or runtime ("popular movies from the 90s") fires
         // `.browse`, because the curated lists cannot be filtered. Beside a person
-        // ("popular movies with Tom Hanks") the cue only describes their films, and
-        // TMDb cannot say which of those air today.
-        if let kind = SearchPlanLexicon.listKind(in: text), !SearchPlanLexicon.hasGenre(text) {
+        // ("popular movies with Tom Hanks") the cue only describes their films.
+        if SearchPlanLexicon.listKind(in: text) != nil, !SearchPlanLexicon.hasGenre(text) {
             guard ListRequest.personPrompt(in: prompt) == nil else {
-                return kind == .airingToday ? nil : .byPerson
+                return .byPerson
             }
             families.append(SearchPlanLexicon.isFilteredList(text) ? .browse : .list)
         }

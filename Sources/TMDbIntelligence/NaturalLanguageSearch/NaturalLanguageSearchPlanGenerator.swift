@@ -88,10 +88,14 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         guard let kind = SearchPlanLexicon.listKind(in: normalized) else {
             return nil
         }
+        let mediaType = SearchPlanLexicon.mediaType(in: normalized)
         return SearchPlan(
             intent: .list,
-            mediaType: SearchPlanLexicon.mediaType(in: normalized),
+            mediaType: mediaType,
             title: ListRequest.mayBeTitle(prompt) ? prompt.trimmingCharacters(in: .whitespacesAndNewlines) : nil,
+            // Upcoming series come from discover, which takes a date. The curated
+            // lists do not.
+            date: kind == .upcoming && mediaType == .tv ? RelativeDateParser.parse(normalized) : nil,
             list: kind
         )
     }

@@ -44,7 +44,9 @@ enum PromptGrounder {
             // surfacing an error, so the model's scope verdict is not propagated.
             isInScope: true,
             mediaType: plan.mediaType,
-            title: title,
+            // The executor looks a list plan's title up before it gives the list, so
+            // one that only repeats "best movies" must not get that far.
+            title: plan.intent == .list && !ListRequest.mayBeTitle(prompt) ? nil : title,
             people: plan.people.filter(present),
             crewRole: plan.crewRole.flatMap(nonBlank),
             genres: plan.genres,

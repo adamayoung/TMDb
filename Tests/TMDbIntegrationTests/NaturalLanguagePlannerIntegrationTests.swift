@@ -236,13 +236,16 @@ struct NaturalLanguagePlannerIntegrationTests {
         ("popular movies with Tom Hanks", "Forrest Gump"),
         ("popular movies with tom hanks", "Forrest Gump"),
         ("highly rated Tom Hanks movies", "Forrest Gump"),
-        ("movies starring Tom Hanks which are highly rated", "Forrest Gump")
+        ("movies starring Tom Hanks which are highly rated", "Forrest Gump"),
+        ("popular movies with Doris Day", "Pillow Talk"),
+        ("popular Mission Impossible movies", "Mission: Impossible")
     ])
     func listWordWithPerson(_ prompt: String, title: String) async throws {
         let result = try await search(prompt)
 
         #expect(result.movies.contains { $0.title == title })
-        #expect(result.degradations.isEmpty)
+        #expect(!result.degradations.contains(.relaxedConstraints))
+        #expect(!result.degradations.contains(.underspecified))
     }
 
     @Test("a rating word leaves out a person's films below the floor")

@@ -19,7 +19,9 @@ enum ListRequest {
     /// it does not, and when the prompt has no list word.
     static func personPrompt(in prompt: String) -> String? {
         let text = SearchPlanLexicon.normalize(prompt)
-        guard SearchPlanLexicon.listKind(in: text) != nil, SearchPlanLexicon.titleLeads(in: text).isEmpty else {
+        guard SearchPlanLexicon.listKind(in: text) != nil, SearchPlanLexicon.titleLeads(in: text).isEmpty,
+              !SearchPlanLexicon.contains(text, anyOf: audiencePhrases)
+        else {
             return nil
         }
 
@@ -53,8 +55,20 @@ enum ListRequest {
         "tv", "television", "cinema", "cinemas", "theater", "theaters", "theatre", "theatres"
     ]
 
-    /// Words that join a list word to the rest of a prompt or say when: "movies
-    /// that are", "right now", "of all time". A name does not end in them.
+    /// What can be left at the end once a list word is taken out: "movies that are",
+    /// "right now". Whole phrases, because a name can end in one of their words, as
+    /// in "Doris Day".
+    private static let closingPhrases = [
+        "right now", "now", "currently", "today", "tonight", "at the moment", "of all time", "ever",
+        "this week", "this month", "this year", "of the week",
+        "that", "which", "is", "are", "the", "and"
+    ].map { $0.split(separator: " ").map(String.init) }
+
+    /// Phrases in which "with" says who likes something, not who is in it: "movies
+    /// popular with teenagers".
+    private static let audiencePhrases = ["popular with", "popular among", "trending with", "trending among"]
+
+    /// Words that join a list word to the rest of a prompt or say when.
     private static let connectives: Set = [
         "a", "an", "the", "that", "which", "and", "is", "are", "was", "were", "at", "in", "on", "of", "for",
         "right", "now", "currently", "today", "tonight", "ever", "all", "time", "moment",
@@ -62,7 +76,8 @@ enum ListRequest {
     ]
 
     private static let questionWords: Set = [
-        "what", "what's", "whats", "who", "who's", "whos", "i", "want", "to", "us", "can", "you", "there"
+        "what", "what's", "whats", "who", "who's", "whos", "i", "want", "to", "us", "can", "you", "there",
+        "really", "very", "super", "so", "quite", "pretty"
     ]
 
     private static func isRequestWord(_ word: String) -> Bool {
@@ -96,8 +111,18 @@ enum ListRequest {
                 .joined(separator: " ")))
         let onlyServesListWord = leading.allSatisfy { isRequestWord($0) && !mediaWords.contains($0) }
         let kept = onlyServesListWord ? Array(words[first...]) : words
-        let end = kept.lastIndex { !connectives.contains(SearchPlanLexicon.normalize($0)) }
-        return Array(kept[..<(end.map { $0 + 1 } ?? 0)])
+        return droppingClosingPhrases(kept)
+    }
+
+    private static func droppingClosingPhrases(_ words: [String]) -> [String] {
+        var words = words
+        while let phrase = closingPhrases.first(where: { phrase in
+            words.count >= phrase.count
+                && words.suffix(phrase.count).map(SearchPlanLexicon.normalize).elementsEqual(phrase)
+        }) {
+            words.removeLast(phrase.count)
+        }
+        return words
     }
 
     /// The words of a prompt with its list phrases taken out, and how many of them

@@ -73,9 +73,38 @@ struct SearchPlanListWordTests {
         #expect(plan("movies with Tom Hanks")?.list == nil)
     }
 
-    @Test("what TMDb airs today cannot be narrowed to a person")
+    @Test("a name that ends in a word such as day or time is kept whole", arguments: [
+        ("popular movies with Doris Day", "Doris Day"), ("popular movies with doris day", "doris day"),
+        ("Charlie Day movies that are the most popular", "Charlie Day")
+    ])
+    func surnameLikeConnective(_ prompt: String, name: String) {
+        #expect(plan(prompt)?.people == [name])
+    }
+
+    @Test("a list word does not hide a question about a filmography")
+    func filmography() {
+        let people = MockPersonNameExtractor()
+        people.result = ["Tom Hanks"]
+        let plan = NaturalLanguageSearchPlanGenerator(
+            classifier: RuleBasedIntentClassifier(),
+            personExtractor: people,
+            languageDetector: MockPromptLanguageDetector()
+        ).confidentPlan(for: "popular movies Tom Hanks has been in")
+
+        #expect(plan?.intent == .byPerson)
+        #expect(plan?.people == ["Tom Hanks"])
+        #expect(plan?.list == .popular)
+    }
+
+    @Test("a person's series can be asked for by what airs today")
     func airingTodayWithPerson() {
-        #expect(plan("Pedro Pascal shows airing today") == nil)
+        #expect(plan("Pedro Pascal shows airing today")?.people == ["Pedro Pascal"])
+        #expect(plan("Pedro Pascal shows airing today")?.list == .airingToday)
+    }
+
+    @Test("upcoming wins over in theaters")
+    func upcomingInTheaters() {
+        #expect(plan("upcoming Tom Hanks movies in theaters")?.list == .upcoming)
     }
 
     @Test("a question about a title is not a person's films because of a list word", arguments: [
@@ -103,6 +132,10 @@ struct SearchPlanListWordTests {
         ("show me the most popular movies of all time", .popular, .movie),
         ("popular kids movies", .popular, .movie),
         ("popular movies with a twist", .popular, .movie),
+        ("Really popular movies", .popular, .movie),
+        ("movies popular with teenagers", .popular, .movie),
+        ("movies popular with Marvel fans", .popular, .movie),
+        ("upcoming movies this year", .upcoming, .movie),
         ("coming soon", .upcoming, nil),
         ("new releases", .nowPlaying, nil),
         ("popular actors", .popular, .person),
@@ -124,6 +157,12 @@ struct SearchPlanListWordTests {
         #expect(plan(prompt)?.intent == .list)
         #expect(plan(prompt)?.mediaType == mediaType)
         #expect(plan(prompt)?.title == nil)
+    }
+
+    @Test("upcoming TV series keep this year, which TMDb can filter by")
+    func upcomingTVSeriesThisYear() {
+        #expect(plan("upcoming tv shows this year")
+            == SearchPlan(intent: .list, mediaType: .tv, date: .thisYear, list: .upcoming))
     }
 
     @Test("this week picks the weekly trending list", arguments: [

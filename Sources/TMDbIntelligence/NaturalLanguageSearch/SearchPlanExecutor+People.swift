@@ -246,33 +246,21 @@ extension SearchPlanExecutor {
             series += wanted.isEmpty ? other : wanted
         }
 
-        let bounds = plan.date.map(yearBounds(for:))
+        let bounds = bounds(for: plan)
         series = filterByYear(series, bounds: bounds, date: { $0.firstAirDate })
-        series = narrowed(series, for: plan, into: &degradations)
+        series = try await narrowed(
+            series,
+            minRating: plan.minRating,
+            rating: \.voteAverage,
+            into: &degradations,
+            isAsked: isTVSeriesAsked(for: plan)
+        )
         series = applyExclusions(series, plan: plan, name: { $0.name }, into: &degradations)
         return NaturalLanguageSearchResult(
             interpretation: plan.interpretationText,
             tvSeries: cap(dedupe(series)),
             degradations: degradations
         )
-    }
-
-    /// Applies the rating floor and list word of a plan, each unless it would leave
-    /// nothing.
-    private func narrowed(
-        _ series: [TVSeriesListItem],
-        for plan: SearchPlan,
-        into degradations: inout [SearchDegradation]
-    ) -> [TVSeriesListItem] {
-        let window = releaseWindow(for: plan.list)
-        let floor = Self.sanitizedRating(plan.minRating)
-        let released = series.filter { window?.contains($0.firstAirDate) ?? true }
-        let candidates = released.isEmpty ? series : released
-        let rated = candidates.filter { ($0.voteAverage ?? 0) >= floor ?? 0 }
-        if !series.isEmpty, released.isEmpty || rated.isEmpty {
-            degradations.append(.relaxedConstraints)
-        }
-        return rated.isEmpty ? candidates : rated
     }
 
     ///
@@ -289,10 +277,11 @@ extension SearchPlanExecutor {
         degradations: inout [SearchDegradation]
     ) async throws -> NaturalLanguageSearchResult {
         let query = plan.people.joined(separator: " ")
-        // "popular movies with subtitles" is after popular movies, not that title.
-        let mayBeTitle = plan.list == nil || query.contains(where: \.isUppercase)
-        guard plan.intent == .byPerson, !query.isEmpty, mayBeTitle else {
+        guard plan.intent == .byPerson, !query.isEmpty else {
             return try await executeUnderspecified(plan, degradations: &degradations)
+        }
+        guard plan.list == nil else {
+            return try await executeListWord(plan, besideTitle: query, degradations: &degradations)
         }
 
         if plan.mediaType == .tv {

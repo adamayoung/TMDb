@@ -81,8 +81,8 @@ extension SearchPlanExecutor {
             companyIDs: companyIDs,
             castIDs: cast.map(\.id),
             crewIDs: crew.map(\.id),
-            bounds: plan.date.map(yearBounds(for:)),
-            releaseWindow: people.isEmpty ? nil : releaseWindow(for: plan.list),
+            bounds: bounds(for: plan),
+            releaseWindow: people.isEmpty ? nil : releaseWindow(for: plan),
             runtimeMax: Self.sanitizedRuntime(plan.runtimeMaxMinutes),
             minRating: Self.sanitizedRating(minRating)
         )

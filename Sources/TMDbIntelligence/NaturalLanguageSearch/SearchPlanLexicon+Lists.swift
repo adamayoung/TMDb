@@ -15,8 +15,9 @@ extension SearchPlanLexicon {
 
     private static let listKinds: [(phrases: [String], kind: SearchPlan.ListKind)] = [
         (["trending"], .trending),
-        (["now playing", "in cinemas", "in theaters", "in theatres", "new releases", "out now"], .nowPlaying),
+        // Before the cinema phrases, which only say where: "upcoming movies in cinemas".
         (["upcoming", "coming soon"], .upcoming),
+        (["now playing", "in cinemas", "in theaters", "in theatres", "new releases", "out now"], .nowPlaying),
         (["airing today", "on tv today", "on air today"], .airingToday),
         (["top rated", "highly rated", "best rated"], .topRated),
         (["most popular", "popular"], .popular)
