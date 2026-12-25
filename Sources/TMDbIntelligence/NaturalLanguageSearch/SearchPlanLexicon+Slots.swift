@@ -54,10 +54,9 @@ extension SearchPlanLexicon {
     // MARK: - Cues
 
     static func hasDateCue(_ text: String) -> Bool {
-        if contains(text, anyOf: ["decade", "recent", "this year", "last year", "classic"]) {
-            return true
-        }
-        return text.split(separator: " ").map(String.init).contains { isDecade($0) || isYear($0) }
+        contains(text, anyOf: ["decade", "recent", "this year", "classic"])
+            || RelativeDateParser.hasLastYears(text)
+            || text.split(separator: " ").map(String.init).contains { isDecade($0) || isYear($0) }
     }
 
     static func hasRuntimeCue(_ text: String) -> Bool {
@@ -138,7 +137,7 @@ extension SearchPlanLexicon {
     /// Markers that are two words, so that "Markie Post" and "Up" stay names.
     private static let pairedSlotStarts: Set = [
         "up to", "prior to", "newer than", "older than", "later than", "earlier than", "shorter than",
-        "less than"
+        "less than", "last year", "past year"
     ]
 
     private static func isSlotStart(_ words: [String], at index: Int) -> Bool {

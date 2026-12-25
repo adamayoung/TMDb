@@ -53,6 +53,7 @@ struct SearchPlanExecutorDateTests {
     @Test("the current year follows the local calendar")
     func currentYearFollowsLocalCalendar() {
         #expect(executor.yearBounds(for: .thisYear) == (from: 2026, to: 2026))
+        #expect(executor.yearBounds(for: .lastYear) == (from: 2025, to: 2025))
         #expect(executor.yearBounds(for: .recent) == (from: 2025, to: 2026))
     }
 
@@ -132,6 +133,7 @@ struct SearchPlanExecutorDateTests {
         let expectedYear = local.component(.year, from: boundary)
 
         #expect(executor.yearBounds(for: .thisYear) == (from: expectedYear, to: expectedYear))
+        #expect(executor.yearBounds(for: .lastYear) == (from: expectedYear - 1, to: expectedYear - 1))
     }
 
 }

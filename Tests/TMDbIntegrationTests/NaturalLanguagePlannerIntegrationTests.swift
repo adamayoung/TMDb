@@ -191,6 +191,25 @@ struct NaturalLanguagePlannerIntegrationTests {
         #expect(Set(released).count > 1)
     }
 
+    @Test("last year is the previous calendar year only", arguments: [
+        "popular movies from last year", "last year's top rated movies"
+    ])
+    func lastYear(_ prompt: String) async throws {
+        let result = try await search(prompt)
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let released = try result.movies.map { try calendar.component(.year, from: #require($0.releaseDate)) }
+        #expect(Set(released) == [Calendar(identifier: .gregorian).component(.year, from: .now) - 1])
+    }
+
+    @Test("a title that opens with last year finds that film")
+    func lastYearInTitle() async throws {
+        let result = try await search("Last Year at Marienbad")
+
+        #expect(result.movies.first?.title == "Last Year at Marienbad")
+    }
+
     @Test("a person's films since a year include later years")
     func sinceYear() async throws {
         let result = try await search("Tom Hanks movies since 2015")

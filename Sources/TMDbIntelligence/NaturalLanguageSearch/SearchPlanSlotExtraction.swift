@@ -171,7 +171,7 @@ enum TitleExtractor {
         let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
         for index in words.indices.dropFirst() {
             let clause = words[index...].joined(separator: " ")
-            guard TrailingSlotClause.begins(SearchPlanLexicon.normalize(clause)) else {
+            guard TrailingSlotClause.begins(SearchPlanLexicon.normalize(clause)) || isLastYear(clause) else {
                 continue
             }
             let title = words[..<index].joined(separator: " ")
@@ -180,6 +180,12 @@ enum TitleExtractor {
             }
         }
         return (text, "")
+    }
+
+    /// Whether a prompt closes with "last year" and no marker word before it. The
+    /// small letters tell "movies like Heat last year" from the title "My Last Year".
+    private static func isLastYear(_ clause: String) -> Bool {
+        ["last year", "past year"].contains(clause.trimmingCharacters(in: SearchPlanLexicon.edgePunctuation))
     }
 
 }
