@@ -98,7 +98,8 @@ struct RelativeDateParsingTests {
     @Test("the year before this one", arguments: [
         "horror movies from last year", "popular movies last year", "popular movies from the past year",
         "popular movies over the last year", "last year's horror movies", "last year’s best films",
-        "movies last year with Tom Hanks", "popular movies last year in English", "recent movies from last year"
+        "movies last year with Tom Hanks", "popular movies last year in English", "recent movies from last year",
+        "the last year of Tom Hanks movies", "the past year in horror"
     ])
     func lastYear(_ prompt: String) {
         #expect(parse(prompt) == .lastYear)
@@ -115,15 +116,26 @@ struct RelativeDateParsingTests {
         #expect(parse(prompt) == .lastNYears(years))
     }
 
-    @Test("since last year is last year and this one")
-    func sinceLastYear() {
-        #expect(parse("popular movies since last year") == .lastNYears(1))
+    @Test("since last year is last year and this one", arguments: [
+        "popular movies since last year", "popular movies since the past year"
+    ])
+    func sinceLastYear(_ prompt: String) {
+        #expect(parse(prompt) == .lastNYears(1))
+    }
+
+    @Test("the years before a recent period are not that period", arguments: [
+        "popular movies before last year", "popular movies before the last year",
+        "popular movies before the last few years", "horror movies older than the last couple of years",
+        "popular movies before the last 5 years"
+    ])
+    func beforeLastYears(_ prompt: String) {
+        #expect(parse(prompt) == nil)
     }
 
     @Test("words that only look like a date are not one", arguments: [
         "After Hours", "Before Sunrise", "Since You Went Away", "The Roaring Twenties",
         "Up to No Good", "Last Christmas", "The Past", "Last Year at Marienbad", "The Last Year of Darkness",
-        "popular movies before last year", "popular movies last month"
+        "popular movies last month"
     ])
     func notADate(_ prompt: String) {
         #expect(parse(prompt) == nil)
@@ -221,7 +233,11 @@ struct FilteredListTests {
     @Test("a similar prompt keeps last year and the last few years out of the title", arguments: [
         ("movies like Heat from last year", SearchPlan.RelativeDate.lastYear),
         ("movies like Heat from the last few years", .lastNYears(3)),
-        ("movies like Heat from the last couple of years", .lastNYears(2))
+        ("movies like Heat from the last couple of years", .lastNYears(2)),
+        ("movies like Heat last year", .lastYear),
+        ("movies like Heat last year?", .lastYear),
+        ("movies like Heat over the past year", .lastYear),
+        ("movies like Heat over the last few years", .lastNYears(3))
     ])
     func similarLastYears(_ prompt: String, date: SearchPlan.RelativeDate) {
         let plan = planner.confidentPlan(for: prompt)
@@ -239,6 +255,14 @@ struct FilteredListTests {
         #expect(planner.confidentPlan(for: "movies like \(title)") == SearchPlan(intent: .similar, title: title))
     }
 
+    @Test("a title that ends in a capitalised last year keeps it")
+    func lastYearEndsTitle() {
+        #expect(planner.confidentPlan(for: "cast of My Last Year") == SearchPlan(
+            intent: .castOf,
+            title: "My Last Year"
+        ))
+    }
+
     @Test("a title that opens with a count of years is still searched for")
     func countOfYearsInTitle() {
         #expect(planner.confidentPlan(for: "The Last 10 Years") == SearchPlan(
@@ -249,7 +273,8 @@ struct FilteredListTests {
 
     @Test("last year's films with no other word to go on are left to the fallback", arguments: [
         "Last year's movies", "movies from last year", "movies from the past year", "movies from the last few years",
-        "popular movies before last year"
+        "popular movies before last year", "popular movies before the last few years",
+        "the last year of Tom Hanks movies", "last year in film"
     ])
     func onlyLastYear(_ prompt: String) {
         #expect(planner.confidentPlan(for: prompt) == nil)

@@ -25,8 +25,8 @@ enum RelativeDateParser {
         if let range = range(terms, in: words) {
             return range
         }
-        if let years = lastNYears(words) {
-            return .lastNYears(years)
+        if let date = lastNYears(words) {
+            return date
         }
         if let date = bounded(terms, in: words) {
             return date
@@ -163,54 +163,75 @@ extension RelativeDateParser {
         if lastYearIndex(in: words) != nil {
             return true
         }
-        let opening = words.first { !SearchPlanLexicon.articles.contains($0) }
-        return opening.map(lastWords.contains) == false && lastNYears(words) != nil
+        guard let index = yearCount(in: words)?.index else {
+            return false
+        }
+        return !isOpening(index, in: words)
     }
 
     private static func lastYear(_ words: [String]) -> SearchPlan.RelativeDate? {
-        guard let index = lastYearIndex(in: words) else {
+        guard let index = lastYearIndex(in: words), !isOutside(index, in: words) else {
             return nil
         }
-        let leading = phrases(words[..<index].suffix(2), fromEnd: true)
-        if !since.isDisjoint(with: leading) {
-            return .lastNYears(1)
-        }
-        // No date says "before last year", and last year itself would be wrong.
-        guard before.union(until).union(after).isDisjoint(with: leading) else {
+        return since.isDisjoint(with: leadingPhrases(index, in: words)) ? .lastYear : .lastNYears(1)
+    }
+
+    private static func lastNYears(_ words: [String]) -> SearchPlan.RelativeDate? {
+        guard let count = yearCount(in: words), !isOutside(count.index, in: words) else {
             return nil
         }
-        return .lastYear
+        return .lastNYears(count.years)
+    }
+
+    /// Whether the prompt asks for the years around the phrase at `index` and not
+    /// for the phrase itself ("before last year"), which no date expresses.
+    private static func isOutside(_ index: Int, in words: [String]) -> Bool {
+        !before.union(until).union(after).isDisjoint(with: leadingPhrases(index, in: words))
+    }
+
+    private static func leadingPhrases(_ index: Int, in words: [String]) -> [String] {
+        let leading = words[..<index]
+        return phrases((leading.last == "the" ? leading.dropLast() : leading).suffix(2), fromEnd: true)
+    }
+
+    private static func isOpening(_ index: Int, in words: [String]) -> Bool {
+        words[..<index].allSatisfy(SearchPlanLexicon.articles.contains)
     }
 
     private static func lastYearIndex(in words: [String]) -> Int? {
         words.indices.dropLast().first { index in
-            guard lastWords.contains(words[index]), ["year", "year's"].contains(words[index + 1]) else {
-                return false
-            }
-            let isOpening = words[..<index].allSatisfy(SearchPlanLexicon.articles.contains)
-            let next = words.dropFirst(index + 2).first
-            return !(isOpening && next.map(titleJoins.contains) == true)
+            lastWords.contains(words[index]) && ["year", "year's"].contains(words[index + 1])
+                && !(isOpening(index, in: words) && isTitle(followedBy: words.dropFirst(index + 2)))
         }
     }
 
-    private static func lastNYears(_ words: [String]) -> Int? {
+    /// Whether "last year" is the start of a title, given the words after it. "The
+    /// last year of Tom Hanks movies" is not one.
+    private static func isTitle(followedBy words: ArraySlice<String>) -> Bool {
+        let rest = words.joined(separator: " ")
+        return words.first.map(titleJoins.contains) == true
+            && SearchPlanLexicon.mediaType(in: rest) == nil && !SearchPlanLexicon.hasGenre(rest)
+    }
+
+    /// The number of years in "the last five years", and where "last" stands.
+    private static func yearCount(in words: [String]) -> (index: Int, years: Int)? {
         for index in words.indices where lastWords.contains(words[index]) {
             let rest = words[(index + 1)...]
             guard let next = rest.first else {
                 continue
             }
             if next == "decade" {
-                return 10
+                return (index, 10)
             }
             let unit = rest.dropFirst().first { next != "couple" || $0 != "of" }
             guard let count = vagueCounts[next] ?? RuntimeRatingParser.number(next), let unit else {
                 continue
             }
             if unit.hasPrefix("year") {
-                return count
+                return (index, count)
             }
             if unit.hasPrefix("decade") {
-                return count * 10
+                return (index, count * 10)
             }
         }
         return nil

@@ -69,8 +69,11 @@ enum TrailingSlotClause {
         case "up":
             return rest.first == "to" && (beginsWithDate(rest.dropFirst()) || beginsWithDuration(rest.dropFirst()))
 
-        case "under", "over", "below":
+        case "under", "below":
             return beginsWithDuration(rest)
+
+        case "over":
+            return beginsWithDuration(rest) || beginsWithDate(rest)
 
         case "less", "shorter":
             return rest.first == "than" && beginsWithDuration(rest.dropFirst())
