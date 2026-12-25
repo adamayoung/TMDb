@@ -192,7 +192,8 @@ struct NaturalLanguagePlannerParsingTests {
     @Test("a title question that also names a person's movies is still mixed", arguments: [
         "cast of Tom Hanks movies", "cast of Tom Hanks Movies", "cast of the latest Tom Hanks movie",
         "cast of zendaya movie", "movies with the cast of Bee Movie", "movies by the director of The LEGO Movie",
-        "cast of the movie", "cast of the movie from 1995"
+        "cast of the movie", "cast of the movie from 1995", "cast of the Movie", "cast of The Film from 1995",
+        "cast of movies", "who directed movies from the 90s", "stars of films"
     ])
     func mixedTitleAndPersonAbstains(_ prompt: String) {
         #expect(plan(prompt) == nil)

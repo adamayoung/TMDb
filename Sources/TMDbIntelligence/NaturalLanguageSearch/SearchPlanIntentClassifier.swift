@@ -89,8 +89,10 @@ struct RuleBasedIntentClassifier: IntentClassifying {
         // Only the words after the lead can name a person ("cast of Tom Hanks
         // movies"), and "the movie" in front of a title is already set aside.
         let title = TitleExtractor.title(from: prompt, strippingLeads: titleLeads)
-        return SearchPlanLexicon.endsLikePersonsWork(SearchPlanLexicon.normalize(title))
-            && !SearchPlanLexicon.isMovieTitleAfterLead(title)
+        let normalizedTitle = SearchPlanLexicon.normalize(title)
+        return !SearchPlanLexicon.isMovieTitleAfterLead(title)
+            && (SearchPlanLexicon.endsLikePersonsWork(normalizedTitle)
+                || SearchPlanLexicon.isOnlyMediaWord(normalizedTitle))
     }
 
 }

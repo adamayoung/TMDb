@@ -205,6 +205,12 @@ enum SearchPlanLexicon {
         return false
     }
 
+    /// Whether normalized text is "movies" or "shows" and nothing else, as after
+    /// the lead in "who directed movies from the 90s".
+    static func isOnlyMediaWord(_ text: String) -> Bool {
+        byPersonSuffixes.contains(" " + trimmingTrailingSlots(text))
+    }
+
     static let articles: Set = ["a", "an", "the"]
 
     /// Whether a prompt is written like a title that ends in "Movie", such as
@@ -229,13 +235,15 @@ enum SearchPlanLexicon {
     ///
     /// The lead already says that a title follows, so unlike ``isMovieTitle(_:)``
     /// this accepts any length. The capital still decides: "cast of the latest Tom
-    /// Hanks movie" does not name a title.
+    /// Hanks movie" does not name a title. Nor does "the Movie" by itself.
     static func isMovieTitleAfterLead(_ title: String) -> Bool {
-        title.split(whereSeparator: \.isWhitespace)
+        let words = title.split(whereSeparator: \.isWhitespace)
             .map { $0.trimmingCharacters(in: edgePunctuation) }
             .prefix { !isSlotStart(normalize($0)) }
-            .last
-            .map(isCapitalizedMovieWord) ?? false
+        guard let last = words.last, isCapitalizedMovieWord(last) else {
+            return false
+        }
+        return words.dropLast().contains { !articles.contains($0.lowercased()) }
     }
 
     private static func isCapitalizedMovieWord(_ word: String) -> Bool {
