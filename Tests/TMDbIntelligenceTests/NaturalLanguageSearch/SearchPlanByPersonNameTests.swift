@@ -47,6 +47,23 @@ struct SearchPlanByPersonNameTests {
         #expect(plan?.people == [name])
     }
 
+    @Test("another person named after the first is kept", arguments: [
+        ("movies starring Tom Hanks with Meg Ryan", ["Tom Hanks", "Meg Ryan"]),
+        ("Tom Hanks movies from Steven Spielberg", ["Tom Hanks", "Steven Spielberg"])
+    ])
+    func secondPersonIsKept(_ prompt: String, names: [String]) {
+        let extractor = MockPersonNameExtractor()
+        extractor.result = names
+
+        let plan = NaturalLanguageSearchPlanGenerator(
+            classifier: RuleBasedIntentClassifier(),
+            personExtractor: extractor,
+            languageDetector: MockPromptLanguageDetector()
+        ).confidentPlan(for: prompt)
+
+        #expect(plan?.people == names)
+    }
+
     @Test("a recognised name is used when the prompt's shape gives none", arguments: [
         ("films Bruce Willis has been in", "Bruce Willis"),
         ("what movies has Zendaya been in", "Zendaya"),

@@ -90,30 +90,48 @@ extension SearchPlanExecutor {
         // "Tom Hanks and Meg Ryan" is two names, but only once nobody turns out
         // to have the whole of it as theirs.
         let parts = Self.splittingNames(names)
-        let found = parts.count > 1
-            ? try await people(namedInTurn: parts, crewRole: crewRole)
-            : (people: [], missing: [name])
-        guard !found.missing.isEmpty else {
-            return found
+        guard parts.count > 1 else {
+            return try await recognisedPeople(in: names, crewRole: crewRole, mediaType: mediaType) ?? ([], [name])
         }
-        return try await recognisedPeople(
-            in: names,
-            moreThan: found.people.count,
-            crewRole: crewRole,
-            mediaType: mediaType
-        ) ?? found
+        var people: [PersonListItem] = []
+        var missing: [String] = []
+        for part in parts {
+            if let person = try await person(named: part, amongNames: parts, crewRole: crewRole) {
+                people.append(person)
+            } else if let found = try await recognisedPeople(in: part, crewRole: crewRole, mediaType: mediaType) {
+                people += found.people
+                missing += found.missing
+            } else {
+                missing.append(part)
+            }
+        }
+        return (people, missing)
+    }
+
+    /// The person one of several names stands for. In "Tom Hanks and dogs" the
+    /// capitals say that "dogs" is not a name, so a word without one counts only
+    /// when it is the whole of somebody's name: "Tom Hanks and meg ryan".
+    private func person(
+        named name: String,
+        amongNames names: [String],
+        crewRole: String?
+    ) async throws -> PersonListItem? {
+        let person = try await person(named: name, crewRole: crewRole)
+        let isCapitalised = name.contains(where: \.isUppercase)
+        guard !isCapitalised, names.contains(where: { $0.contains(where: \.isUppercase) }) else {
+            return person
+        }
+        return person.flatMap { TitleMatch(title: $0.name, query: name) == .exact ? $0 : nil }
     }
 
     /// The people name recognition finds in a name nobody has, such as Sean
-    /// Connery in "Sean Connery Bond". Nil when they are no more than the people
-    /// already found.
+    /// Connery in "Sean Connery Bond". Nil when it finds none.
     ///
     /// Recognition is the last resort because it also cuts names that are right:
     /// it reads "Michael" in "Michael B. Jordan", and "John" in the title "John
     /// Wick".
     private func recognisedPeople(
         in name: String,
-        moreThan count: Int,
         crewRole: String?,
         mediaType: SearchPlan.MediaType?
     ) async throws -> (people: [PersonListItem], missing: [String])? {
@@ -121,26 +139,19 @@ extension SearchPlanExecutor {
         guard !recognised.isEmpty, recognised != [name], try await !isTitle(name, mediaType: mediaType) else {
             return nil
         }
-        let found = try await people(namedInTurn: recognised, crewRole: crewRole)
-        return found.people.count > count ? found : nil
-    }
-
-    private func people(
-        namedInTurn names: [String],
-        crewRole: String?
-    ) async throws -> (people: [PersonListItem], missing: [String]) {
         var people: [PersonListItem] = []
         var missing: [String] = []
-        for name in names {
-            guard let person = try await person(named: name, crewRole: crewRole) else {
-                missing.append(name)
+        for recognisedName in recognised {
+            guard let person = try await person(named: recognisedName, crewRole: crewRole) else {
+                missing.append(recognisedName)
                 continue
             }
+            // Both halves of a name cut in two find the same person.
             if !people.contains(where: { $0.id == person.id }) {
                 people.append(person)
             }
         }
-        return (people, missing)
+        return people.isEmpty ? nil : (people, missing)
     }
 
     /// Whether TMDb has a film, or a series when the plan asks for TV, that is

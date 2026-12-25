@@ -19,14 +19,18 @@ Willis has been in") or too much ("Sean Connery Bond movies").
 
 ## Decision
 
-- The planner reads the shape first and uses the tagger only when the shape gives
-  no name.
-- The executor runs the tagger on a name that TMDb has nobody for, when no title
-  begins with that name. It uses the result only if that finds more people.
+- The planner reads the shape first. It uses the tagger's names when the shape
+  gives none, or when they are the shape's name and more ("movies starring Tom
+  Hanks with Meg Ryan").
+- The executor runs the tagger on each name that TMDb has nobody for, when no
+  title begins with that name. Names already found are left alone.
 - The tagger is an optional dependency of the executor, `nil` on Linux.
 
 ## Consequences
 
+- In "Tom Hanks and dogs" the shape gives two names, where the tagger gave one.
+  So beside a capitalised name, a word without a capital counts only when it is
+  the whole of a person's name. This applies on Linux too.
 - "X movies" and "movies with X" find the same person on every platform whenever
   TMDb knows X.
 - `plan(for:)` on Apple platforms returns the name as typed ("Best Tom Hanks"),

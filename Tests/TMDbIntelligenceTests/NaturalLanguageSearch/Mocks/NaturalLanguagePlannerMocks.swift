@@ -33,6 +33,7 @@ private final class Locked<Value>: @unchecked Sendable {
 final class MockPersonNameExtractor: PersonNameExtracting, Sendable {
     private struct Storage {
         var result: [String] = []
+        var resultsByPrompt: [String: [String]] = [:]
         var calls: [String] = []
     }
 
@@ -42,6 +43,12 @@ final class MockPersonNameExtractor: PersonNameExtracting, Sendable {
         set { state.withLock { $0.result = newValue } }
     }
 
+    /// Names for particular prompts. Any other prompt gets ``result``.
+    var resultsByPrompt: [String: [String]] {
+        get { state.withLock { $0.resultsByPrompt } }
+        set { state.withLock { $0.resultsByPrompt = newValue } }
+    }
+
     var calls: [String] {
         state.withLock { $0.calls }
     }
@@ -49,7 +56,7 @@ final class MockPersonNameExtractor: PersonNameExtracting, Sendable {
     func people(in prompt: String) -> [String] {
         state.withLock { storage in
             storage.calls.append(prompt)
-            return storage.result
+            return storage.resultsByPrompt[prompt] ?? storage.result
         }
     }
 }

@@ -57,14 +57,37 @@ struct SearchPlanExecutorRecognisedNamesTests {
         #expect(result.degradations.isEmpty)
     }
 
-    @Test("two recognised names replace a pair of which only one was found")
-    func recognisedPairIsUsed() async throws {
-        extractor.result = ["Brad Pitt", "Edward Norton"]
+    @Test("only the one of two names that nobody has is looked at again")
+    func recognisedPartOfPair() async throws {
+        extractor.resultsByPrompt = ["both Brad Pitt": ["Brad Pitt"]]
 
         let result = try await execute("both Brad Pitt and Edward Norton")
 
+        #expect(extractor.calls == ["both Brad Pitt"])
         #expect(dataSource.lastMovieFilter?.withCast == [287, 819])
         #expect(result.degradations.isEmpty)
+    }
+
+    @Test("a name already found is not cut when the other is looked at again")
+    func foundNameIsKept() async throws {
+        extractor.resultsByPrompt = [
+            "both Brad Pitt and Michael B. Jordan": ["Brad Pitt", "Michael"],
+            "both Brad Pitt": ["Brad Pitt"]
+        ]
+
+        _ = try await execute("both Brad Pitt and Michael B. Jordan")
+
+        #expect(dataSource.lastMovieFilter?.withCast == [287, 135_651])
+    }
+
+    @Test("a name nobody has is still reported when another is recognised")
+    func otherMissingNameIsReported() async throws {
+        extractor.resultsByPrompt = ["Sean Connery Bond": ["Sean Connery"]]
+
+        let result = try await execute("Sean Connery Bond and Nobody Atall")
+
+        #expect(dataSource.lastMovieFilter?.withCast == [738])
+        #expect(result.degradations == [.unresolvedPerson("Nobody Atall")])
     }
 
     @Test("words that ask for the films are dropped before a name is recognised")
@@ -119,10 +142,8 @@ struct SearchPlanExecutorRecognisedNamesTests {
         #expect(result.degradations == [.unresolvedPerson("Zzyzx Qqq"), .underspecified])
     }
 
-    @Test("a recognised name that leaves out the person already found changes nothing")
-    func noMorePeopleThanBefore() async throws {
-        extractor.result = ["Brad Pitt"]
-
+    @Test("a name nobody has, with none recognised in it, is reported")
+    func nothingRecognised() async throws {
         let result = try await execute("Brad Pitt and Nobody Atall")
 
         #expect(dataSource.lastMovieFilter?.withCast == [287])

@@ -131,10 +131,13 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     private func byPersonPlan(prompt: String, normalized: String) -> SearchPlan? {
         // The prompt's shape comes first because name recognition cuts, pads and
         // splits names ("Michael" for "Michael B. Jordan"). Recognition finds the
-        // names the shape cannot, as in "films Bruce Willis has been in".
+        // names the shape cannot, as in "films Bruce Willis has been in", and the
+        // second one in "movies starring Tom Hanks with Meg Ryan". There it gives
+        // the first name whole, so it has not cut that one.
         var people = structuralPeople(prompt: prompt, normalized: normalized)
-        if people.isEmpty {
-            people = personExtractor.people(in: prompt)
+        let recognised = personExtractor.people(in: prompt)
+        if people.allSatisfy(recognised.contains), recognised.count > people.count {
+            people = recognised
         }
         guard !people.isEmpty else {
             return nil

@@ -93,7 +93,8 @@
 
         @Test("two names find only the films with both people", arguments: [
             ("films with Al Pacino & Robert De Niro", "Heat", "The Godfather"),
-            ("movies with both Brad Pitt and Edward Norton", "Fight Club", "The Grand Budapest Hotel")
+            ("movies with both Brad Pitt and Edward Norton", "Fight Club", "The Grand Budapest Hotel"),
+            ("movies starring Tom Hanks with Meg Ryan", "Sleepless in Seattle", "Forrest Gump")
         ])
         func twoNames(_ prompt: String, shared: String, withOneOfThem: String) async throws {
             let result = try await search.search(matching: prompt)
