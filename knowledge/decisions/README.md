@@ -57,6 +57,7 @@ paragraph is what sanctions them.
 | [0031](0031-one-type-per-server-vocabulary.md) | One public type per TMDb vocabulary, with a decode-only `unknown` | 2026-12-03 | Accepted (shipped in 20.0.0) |
 | [0032](0032-issue-flow-replaces-deliver.md) | An issue flow replaces the `/deliver` pipeline | 2026-12-24 | Accepted (unreleased — tooling only) |
 | [0033](0033-rank-title-matches-by-votes.md) | Rank a typed title's search results by title match and vote count | 2026-12-25 | Accepted (in 21.0.0, unreleased) |
+| [0034](0034-prompt-shape-before-name-recognition.md) | Read a name from the prompt's shape before using name recognition | 2026-12-25 | Accepted (in 21.0.0, unreleased) |
 
 > **Keep the Status column true.** "In X, unreleased" becomes "shipped in X" when
 > X is **tagged** — a `CHANGELOG.md` section is not a release. For breaking changes

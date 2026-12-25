@@ -50,7 +50,9 @@ extensions, both **Apple-platforms only**:
 
 - `naturalLanguageSearch` — gated by `#if canImport(NaturalLanguage)`. It
   interprets free-text queries on-device with a deterministic planner (a
-  rule-based intent classifier plus `NLTagger` person-name extraction) and, on
+  rule-based intent classifier, with `NLTagger` for the names the prompt's shape
+  does not give; see
+  [ADR-0034](../../knowledge/decisions/0034-prompt-shape-before-name-recognition.md)) and, on
   capable devices, an optional `FoundationModelsSearchPlanGenerator` fallback
   for fuzzier prompts — degrading to a plain multi-search where neither is
   available. That fallback is additionally gated

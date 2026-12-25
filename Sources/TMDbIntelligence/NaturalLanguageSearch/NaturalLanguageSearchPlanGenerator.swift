@@ -10,9 +10,9 @@ import TMDb
 
 ///
 /// The deterministic planner: rule-based intent classification + span-bounded
-/// entity extraction (people via NER, titles via lead-phrase stripping) + slot
-/// parsing. Pure and synchronous; dependencies are injected so it is testable on
-/// every platform with mocks.
+/// entity extraction (people from the prompt's shape, then name recognition;
+/// titles via lead-phrase stripping) + slot parsing. Pure and synchronous;
+/// dependencies are injected so it is testable on every platform with mocks.
 ///
 /// Honours the executor's contracts: `find`/`similar` emit empty `people`; every
 /// plan is in scope; `find` carries the prompt as `title`; an intent whose
@@ -129,11 +129,15 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     }
 
     private func byPersonPlan(prompt: String, normalized: String) -> SearchPlan? {
-        // Prefer NER (handles names mid-sentence); fall back to a structural
-        // extraction from the lead/suffix when NER misses the name.
-        var people = personExtractor.people(in: prompt)
-        if people.isEmpty {
-            people = structuralPeople(prompt: prompt, normalized: normalized)
+        // The prompt's shape comes first because name recognition cuts, pads and
+        // splits names ("Michael" for "Michael B. Jordan"). Recognition finds the
+        // names the shape cannot, as in "films Bruce Willis has been in", and the
+        // second one in "movies starring Tom Hanks with Meg Ryan". There it gives
+        // the first name whole, so it has not cut that one.
+        var people = structuralPeople(prompt: prompt, normalized: normalized)
+        let recognised = personExtractor.people(in: prompt)
+        if people.allSatisfy(recognised.contains), recognised.count > people.count {
+            people = recognised
         }
         guard !people.isEmpty else {
             return nil
@@ -156,9 +160,8 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         )
     }
 
-    /// Recovers a person name from the prompt structure when NER returns nothing:
-    /// the text following a lead ("directed by X") or preceding a suffix
-    /// ("Scarlett Johansson films").
+    /// Reads a person's name from the prompt's structure: the text following a
+    /// lead ("directed by X") or preceding a suffix ("Scarlett Johansson films").
     private func structuralPeople(prompt: String, normalized: String) -> [String] {
         if SearchPlanLexicon.byPersonPrefixes.contains(where: { normalized.hasPrefix($0) }) {
             let name = TitleExtractor.personName(from: prompt, strippingLeads: SearchPlanLexicon.byPersonPrefixes)

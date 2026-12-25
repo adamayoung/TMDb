@@ -1031,6 +1031,24 @@ property of the rule set, not a guarantee.
 - There is **no `GetBuildLog` tool** — for build-error detail inside Xcode use
   `mcp__xcode-tools__XcodeRefreshCodeIssuesInFile` on the flagged file(s).
 
+### `NLTagger` cuts, pads and splits people's names
+
+*2026-12-25, macOS 27.3, from issue 616.* With `.nameType` and `.joinNames`,
+`NLTagger` marks part of a name, or more than the name, as a `.personalName`.
+A name it returns is a guess to check, not a span to trust. What it gave:
+
+| Prompt | Names |
+| --- | --- |
+| movies with Michael B. Jordan | "Michael" |
+| Tom hanks movies | "Tom" |
+| J.J. Abrams movies | "J.J", "Abrams" |
+| Tarantino movies | "Tarantino movies" |
+| films starring Leonardo DiCaprio | "starring Leonardo DiCaprio" |
+
+The wording around the name changes the answer: "what has Michael B. Jordan been
+in" gives the whole name. See
+[ADR-0034](decisions/0034-prompt-shape-before-name-recognition.md).
+
 ### `canImport` is not an availability test — and FoundationModels is unavailable per *symbol*
 
 *2026-08-13 (#449), from issue #416.* A framework can ship on a
