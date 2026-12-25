@@ -33,7 +33,10 @@ enum PromptGrounder {
             // pass by appearing inside an unrelated word ("criterion", "music").
             return !trimmed.isEmpty && SearchPlanLexicon.contains(haystack, trimmed)
         }
-        let title = plan.title.flatMap { present($0) ? $0 : nil }
+        let title = plan.title.flatMap { title in
+            // "more movies like that one" names no title.
+            present(title) && !(plan.intent == .similar && SimilarPrompt.isPronoun(title)) ? title : nil
+        }
         let excludeTitles = plan.excludeTitles.filter(present)
         let filters = filterWords(in: haystack, titles: excludeTitles + [title].compactMap(\.self))
 

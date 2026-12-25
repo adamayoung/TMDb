@@ -140,6 +140,18 @@ extension SearchPlanExecutor {
 
         let found = try await dataSource.searchAll(query: query)
 
+        // "Something Like Summer" is a film, and "Something Like The Matrix" is not.
+        if let named = SimilarPrompt.titleAfterSomethingLike(query),
+           !Self.names(of: found.movies, found.tvSeries).contains(where: {
+               TitleMatch(title: $0, query: query) != .other
+           }) {
+            var degradations: [SearchDegradation] = []
+            return try await executeSimilar(
+                SearchPlan(intent: .similar, mediaType: plan.mediaType, title: named),
+                degradations: &degradations
+            )
+        }
+
         // Narrow to a single bucket when the model inferred a media type,
         // otherwise return movies, TV series, and people (like a multi-search).
         let movies = plan.mediaType == nil || plan.mediaType == .movie ? found.movies : []
@@ -152,6 +164,10 @@ extension SearchPlanExecutor {
             tvSeries: cap(tvSeries),
             people: cap(people)
         )
+    }
+
+    private static func names(of movies: [MovieListItem], _ tvSeries: [TVSeriesListItem]) -> [String] {
+        movies.flatMap { [$0.title, $0.originalTitle] } + tvSeries.flatMap { [$0.name, $0.originalName] }
     }
 
 }
@@ -182,47 +198,6 @@ extension SearchPlanExecutor {
             interpretation: plan.title,
             people: cap(dedupe(matching.map(person(from:))))
         )
-    }
-
-}
-
-// MARK: - Similar
-
-extension SearchPlanExecutor {
-
-    private func executeSimilar(
-        _ plan: SearchPlan,
-        degradations: inout [SearchDegradation]
-    ) async throws -> NaturalLanguageSearchResult {
-        let bounds = plan.date.map(yearBounds(for:))
-
-        guard let title = plan.title,
-              let show = try await resolveShow(title: title, mediaType: plan.mediaType)
-        else {
-            return NaturalLanguageSearchResult(interpretation: plan.title)
-        }
-
-        switch show {
-        case .tvSeries(let id):
-            var series = try await dataSource.recommendedTVSeries(forTVSeries: id)
-            series = filterByYear(series, bounds: bounds, date: { $0.firstAirDate })
-            series = applyExclusions(series, plan: plan, name: { $0.name }, into: &degradations)
-            return NaturalLanguageSearchResult(
-                interpretation: plan.title,
-                tvSeries: cap(dedupe(series)),
-                degradations: degradations
-            )
-
-        case .movie(let id):
-            var movies = try await dataSource.recommendedMovies(forMovie: id)
-            movies = filterByYear(movies, bounds: bounds, date: { $0.releaseDate })
-            movies = applyExclusions(movies, plan: plan, name: { $0.title }, into: &degradations)
-            return NaturalLanguageSearchResult(
-                interpretation: plan.title,
-                movies: cap(dedupe(movies)),
-                degradations: degradations
-            )
-        }
     }
 
 }

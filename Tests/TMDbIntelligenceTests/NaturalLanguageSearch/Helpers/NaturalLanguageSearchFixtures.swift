@@ -21,12 +21,13 @@ enum NLSFixture {
         id: Int,
         title: String = "Movie",
         originalTitle: String? = nil,
+        genreIDs: [Genre.ID] = [],
         year: Int? = nil,
         votes: Int? = nil
     ) -> MovieListItem {
         MovieListItem(
             id: id, title: title, originalTitle: originalTitle ?? title, originalLanguage: "en",
-            overview: "", genreIDs: [], releaseDate: year.map { date(year: $0) },
+            overview: "", genreIDs: genreIDs, releaseDate: year.map { date(year: $0) },
             voteCount: votes
         )
     }
@@ -35,12 +36,13 @@ enum NLSFixture {
         id: Int,
         name: String = "Series",
         originalName: String? = nil,
+        genreIDs: [Genre.ID] = [],
         year: Int? = nil,
         votes: Int? = nil
     ) -> TVSeriesListItem {
         TVSeriesListItem(
             id: id, name: name, originalName: originalName ?? name, originalLanguage: "en",
-            overview: "", genreIDs: [], firstAirDate: year.map { date(year: $0) },
+            overview: "", genreIDs: genreIDs, firstAirDate: year.map { date(year: $0) },
             originCountries: [], voteCount: votes
         )
     }

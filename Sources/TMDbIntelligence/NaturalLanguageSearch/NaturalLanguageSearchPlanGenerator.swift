@@ -63,7 +63,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             return crewRolePlan(prompt: prompt, normalized: normalized)
 
         case .similar:
-            return titlePlan(.similar, prompt: prompt, leads: SearchPlanLexicon.similarLeads)
+            return similarPlan(prompt: prompt)
 
         case .byPerson:
             return byPersonPlan(prompt: prompt, normalized: normalized)
@@ -126,6 +126,17 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             leads: [role.lead],
             crewRole: role.job
         )
+    }
+
+    private func similarPlan(prompt: String) -> SearchPlan? {
+        SimilarPrompt(prompt).map {
+            SearchPlan(
+                intent: .similar,
+                mediaType: $0.mediaType,
+                title: $0.title,
+                date: RelativeDateParser.parse($0.context)
+            )
+        }
     }
 
     private func byPersonPlan(prompt: String, normalized: String) -> SearchPlan? {
@@ -208,10 +219,9 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         // The other slots are read from the words around the title, never from the
         // title itself ("Blade Runner 2049", "The Truman Show").
         let context = SearchPlanLexicon.normalize(extraction.context)
-        // Only `date` is wired here. For `similar` it filters the recommendations;
-        // for a cast or crew question it picks between releases of the same name
-        // ("who directed Dune in 1984"). Genre, runtime and rating are used by
-        // neither, so they are left out rather than set dead.
+        // Only `date` is wired here: it picks between releases of the same name
+        // ("who directed Dune in 1984"). Genre, runtime and rating are not used by
+        // cast and crew questions, so they are left out rather than set dead.
         return SearchPlan(
             intent: intent,
             mediaType: extraction.isMarkedAsMovie ? .movie : titleMediaType(context),

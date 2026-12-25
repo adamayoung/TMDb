@@ -232,4 +232,73 @@ struct NaturalLanguagePlannerIntegrationTests {
         #expect(result.tvSeries.contains { $0.name == "Breaking Bad" })
     }
 
+    @Test("shows like a movie are TV series, and movies like a series are movies")
+    func similarAcrossKinds() async throws {
+        let shows = try await search("shows like Inception")
+        #expect(!shows.tvSeries.isEmpty)
+        #expect(shows.movies.isEmpty)
+        #expect(shows.degradations == [.similarityApproximated])
+
+        let movies = try await search("movies like Breaking Bad")
+        #expect(!movies.movies.isEmpty)
+        #expect(movies.tvSeries.isEmpty)
+        #expect(movies.degradations == [.similarityApproximated])
+    }
+
+    @Test("movies like a title both kinds have are movies")
+    func similarToSharedTitle() async throws {
+        let result = try await search("movies like Westworld")
+
+        #expect(!result.movies.isEmpty)
+        #expect(result.tvSeries.isEmpty)
+    }
+
+    @Test("a similar prompt finds the title in the words around it", arguments: [
+        ("movies like Inception but scarier", "Inception"),
+        ("Die Hard but funnier", "Die Hard"),
+        ("I loved Arrival, any movies like it?", "Arrival"),
+        ("movies like Inception", "Inception"),
+        ("something like The Matrix", "The Matrix"),
+        ("Something Like The Matrix", "The Matrix")
+    ])
+    func similarTitle(_ prompt: String, title: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(result.interpretation == title)
+        #expect(!result.movies.isEmpty)
+        #expect(result.degradations.isEmpty)
+    }
+
+    @Test("shows like a series are TMDb's recommendations for it", arguments: [
+        "shows like The Office", "shows like Fargo"
+    ])
+    func similarSeries(_ prompt: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(!result.tvSeries.isEmpty)
+        #expect(result.degradations.isEmpty)
+    }
+
+    @Test("a title that starts with Something Like is found", arguments: [
+        "Something Like Summer", "Something Like Happiness"
+    ])
+    func somethingLikeTitle(_ prompt: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(result.movies.contains { $0.title == prompt })
+    }
+
+    @Test("a decade on a similar prompt finds more than the first page holds")
+    func similarFromDecade() async throws {
+        let result = try await search("movies like Heat from the 80s")
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        #expect(result.movies.count > 2)
+        for movie in result.movies {
+            let releaseDate = try #require(movie.releaseDate)
+            #expect((1980 ... 1989).contains(calendar.component(.year, from: releaseDate)))
+        }
+    }
+
 }

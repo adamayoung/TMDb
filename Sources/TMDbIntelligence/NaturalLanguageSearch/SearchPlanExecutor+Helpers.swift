@@ -215,7 +215,7 @@ extension SearchPlanExecutor {
         return value
     }
 
-    private func primaryReleaseYear(
+    func primaryReleaseYear(
         for bounds: (from: Int, to: Int)
     ) -> DiscoverMovieFilter.PrimaryReleaseYearFilter {
         bounds.from == bounds.to
