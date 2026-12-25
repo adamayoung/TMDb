@@ -41,6 +41,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         guard !languageDetector.isConfidentlyNonEnglish(prompt) else {
             return nil
         }
+        let prompt = SearchPlanLexicon.droppingCourtesy(prompt)
 
         // The classifier gets the prompt as typed, because it reads capitals.
         guard let intent = classifier.classify(prompt) else {
@@ -168,7 +169,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             guard let range = prompt.range(of: suffix, options: [.caseInsensitive, .backwards]) else {
                 continue
             }
-            let name = String(prompt[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
+            let name = TitleExtractor.droppingRequestWords(String(prompt[..<range.lowerBound]))
             // In the bare suffix form ("Scarlett Johansson films") there is no lead
             // vouching for a person, so require a proper-noun initial to avoid
             // inventing a person from a common noun ("superhero movies"), and

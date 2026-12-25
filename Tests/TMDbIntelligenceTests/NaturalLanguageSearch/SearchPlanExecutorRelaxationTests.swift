@@ -89,7 +89,8 @@ struct SearchPlanExecutorRelaxationTests {
         let inputs = SearchPlanExecutor.ResolvedInputs(
             genreIDs: [1],
             companyIDs: [2],
-            personIDs: [],
+            castIDs: [],
+            crewIDs: [],
             bounds: (from: 1990, to: 1999),
             runtimeMax: 120,
             minRating: 7
@@ -116,7 +117,8 @@ struct SearchPlanExecutorRelaxationTests {
         let inputs = SearchPlanExecutor.ResolvedInputs(
             genreIDs: [],
             companyIDs: [],
-            personIDs: [1],
+            castIDs: [1],
+            crewIDs: [],
             bounds: nil,
             runtimeMax: nil,
             minRating: nil

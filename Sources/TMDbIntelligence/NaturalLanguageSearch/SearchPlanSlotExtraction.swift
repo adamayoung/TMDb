@@ -76,6 +76,10 @@ enum TitleExtractor {
         )
     }
 
+    /// Words that begin a description of the films rather than continue a name:
+    /// "movies with Tom Hanks that are critically acclaimed".
+    private static let nameEnds: Set = ["that", "which", "who", "with"]
+
     /// Extracts a person's name. Names do not contain words such as "in" or
     /// "from", so the name ends at the first of them whatever comes next.
     static func personName(from prompt: String, strippingLeads leads: [String]) -> String {
@@ -86,8 +90,27 @@ enum TitleExtractor {
             let parts = SearchPlanLexicon.normalize(word).split(separator: " ").map(String.init)
             return parts.first.flatMap { SearchPlanLexicon.isYear($0) ? $0 : nil } ?? parts.joined(separator: " ")
         }
-        let name = words.prefix(SearchPlanLexicon.wordsBeforeSlots(normalized)).joined(separator: " ")
-        return name.trimmingCharacters(in: SearchPlanLexicon.edgePunctuation.union(.whitespaces))
+        let end = min(
+            SearchPlanLexicon.wordsBeforeSlots(normalized),
+            normalized.firstIndex(where: nameEnds.contains) ?? normalized.count
+        )
+        return words.prefix(end).joined(separator: " ")
+            .trimmingCharacters(in: SearchPlanLexicon.edgePunctuation.union(.whitespaces))
+    }
+
+    /// Words in front of "Tom Hanks movies" that ask for the films or describe
+    /// them, and so are not the start of the name: "Show me", "Best".
+    private static let requestWords: Set = [
+        "show", "me", "find", "get", "give", "list", "see", "watch", "search", "for", "recommend", "suggest",
+        "any", "all", "some", "more", "most", "best", "top", "good", "great", "new", "newest", "latest", "watched"
+    ]
+
+    /// Removes the words that ask for a person's films from in front of their
+    /// name. Empty when nothing else is there, as in "Best movies".
+    static func droppingRequestWords(_ name: String) -> String {
+        name.split(whereSeparator: \.isWhitespace)
+            .drop { requestWords.contains(SearchPlanLexicon.normalize(String($0))) }
+            .joined(separator: " ")
     }
 
     private static func splitting(_ prompt: String, afterLeads leads: [String]) -> (lead: String, rest: String) {

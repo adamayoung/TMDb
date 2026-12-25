@@ -15,7 +15,10 @@ extension SearchPlanExecutor {
     struct ResolvedInputs {
         let genreIDs: [Genre.ID]
         let companyIDs: [Company.ID]
-        let personIDs: [Person.ID]
+        /// The people whose films are those they are in.
+        let castIDs: [Person.ID]
+        /// The people whose films are those they worked on.
+        let crewIDs: [Person.ID]
         let bounds: (from: Int, to: Int)?
         let runtimeMax: Int?
         let minRating: Double?
@@ -31,7 +34,8 @@ extension SearchPlanExecutor {
             ResolvedInputs(
                 genreIDs: genres ? [] : genreIDs,
                 companyIDs: companies ? [] : companyIDs,
-                personIDs: personIDs,
+                castIDs: castIDs,
+                crewIDs: crewIDs,
                 bounds: dropBounds ? nil : bounds,
                 runtimeMax: runtime ? nil : runtimeMax,
                 minRating: rating ? nil : minRating
@@ -57,12 +61,17 @@ extension SearchPlanExecutor {
             into: &degradations
         )
         let companyIDs = try await resolveCompanies(plan.companies, into: &degradations)
-        let personIDs = try await resolvePeople(plan.people, into: &degradations)
+        let people = try await resolvePeople(plan.people, crewRole: plan.crewRole, into: &degradations)
+        // A crew role asks for what they made. Without one, a person's films are
+        // those they are known for: an actor's roles, anyone else's work.
+        let cast = plan.crewRole == nil ? people.filter(\.isActor) : []
+        let crew = plan.crewRole == nil ? people.filter { !$0.isActor } : people
 
         return ResolvedInputs(
             genreIDs: genreIDs,
             companyIDs: companyIDs,
-            personIDs: personIDs,
+            castIDs: cast.map(\.id),
+            crewIDs: crew.map(\.id),
             bounds: plan.date.map(yearBounds(for:)),
             runtimeMax: Self.sanitizedRuntime(plan.runtimeMaxMinutes),
             minRating: Self.sanitizedRating(minRating)
@@ -116,22 +125,6 @@ extension SearchPlanExecutor {
         return ids.filter { seen.insert($0).inserted }
     }
 
-    func resolvePeople(
-        _ names: [String],
-        into degradations: inout [SearchDegradation]
-    ) async throws -> [Person.ID] {
-        var ids: [Person.ID] = []
-        for name in names {
-            if let match = try await dataSource.searchPeople(query: name).first {
-                ids.append(match.id)
-            } else {
-                degradations.append(.unresolvedPerson(name))
-            }
-        }
-
-        return ids
-    }
-
     func resolveCompanies(
         _ names: [String],
         into degradations: inout [SearchDegradation]
@@ -155,8 +148,7 @@ extension SearchPlanExecutor {
 extension SearchPlanExecutor {
 
     func movieFilter(plan: SearchPlan, inputs: ResolvedInputs) -> DiscoverMovieFilter {
-        let usesCrew = plan.crewRole != nil
-        return DiscoverMovieFilter(
+        DiscoverMovieFilter(
             genres: inputs.genreIDs.isEmpty ? nil : inputs.genreIDs,
             primaryReleaseYear: inputs.bounds.map(primaryReleaseYear(for:)),
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
@@ -164,8 +156,8 @@ extension SearchPlanExecutor {
             runtimeMin: Self.runtimeFloor(below: inputs.runtimeMax),
             runtimeMax: inputs.runtimeMax.map { RuntimeMinutes.duration(fromMinutes: $0) },
             includeAdult: false,
-            withCast: (!usesCrew && !inputs.personIDs.isEmpty) ? inputs.personIDs : nil,
-            withCrew: (usesCrew && !inputs.personIDs.isEmpty) ? inputs.personIDs : nil
+            withCast: inputs.castIDs.isEmpty ? nil : inputs.castIDs,
+            withCrew: inputs.crewIDs.isEmpty ? nil : inputs.crewIDs
         )
     }
 
@@ -192,7 +184,7 @@ extension SearchPlanExecutor {
             runtimeMin: Self.runtimeFloor(below: inputs.runtimeMax),
             runtimeMax: inputs.runtimeMax.map { RuntimeMinutes.duration(fromMinutes: $0) },
             includeAdult: false,
-            withPeople: inputs.personIDs.isEmpty ? nil : inputs.personIDs
+            withPeople: inputs.castIDs.isEmpty && inputs.crewIDs.isEmpty ? nil : inputs.castIDs + inputs.crewIDs
         )
     }
 

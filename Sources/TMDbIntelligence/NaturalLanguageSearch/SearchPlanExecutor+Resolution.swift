@@ -26,33 +26,6 @@ extension SearchPlanExecutor {
         case tvSeries(TVSeries.ID)
     }
 
-    /// Answers a "by person" TV query from the person's TV credits, since TMDb's
-    /// discover/tv cannot filter by person. Credits arrive ranked by relevance
-    /// (episode count) from the data source, so that order is preserved.
-    func executeByPersonTVSeries(
-        _ plan: SearchPlan,
-        degradations: inout [SearchDegradation]
-    ) async throws -> NaturalLanguageSearchResult {
-        let personIDs = try await resolvePeople(plan.people, into: &degradations)
-        guard !personIDs.isEmpty else {
-            return try await executeUnderspecified(plan, degradations: &degradations)
-        }
-
-        var series: [TVSeriesListItem] = []
-        for id in personIDs {
-            series += try await dataSource.tvSeriesCredits(forPerson: id)
-        }
-
-        let bounds = plan.date.map(yearBounds(for:))
-        series = filterByYear(series, bounds: bounds, date: { $0.firstAirDate })
-        series = applyExclusions(series, plan: plan, name: { $0.name }, into: &degradations)
-        return NaturalLanguageSearchResult(
-            interpretation: plan.interpretationText,
-            tvSeries: cap(dedupe(series)),
-            degradations: degradations
-        )
-    }
-
     func credits(forTitle plan: SearchPlan) async throws -> ShowCredits? {
         // A date on a cast or crew question says which release is meant ("who
         // directed Dune in 1984").

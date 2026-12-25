@@ -1,0 +1,90 @@
+//
+//  SearchPlanByPersonNameTests.swift
+//  TMDb
+//
+//  Copyright © 2026 Adam Young.
+//
+
+import Foundation
+import Testing
+@testable import TMDb
+@testable import TMDbIntelligence
+
+///
+/// Where a person's name starts and ends in a prompt, when the planner has only
+/// the prompt's shape to go on.
+///
+@Suite("By-person names")
+struct SearchPlanByPersonNameTests {
+
+    private let planner = NaturalLanguageSearchPlanGenerator(
+        classifier: RuleBasedIntentClassifier(),
+        personExtractor: MockPersonNameExtractor(),
+        languageDetector: MockPromptLanguageDetector()
+    )
+
+    @Test("words that ask for the films are not part of the name", arguments: [
+        ("Show me Tom Hanks movies", "Tom Hanks"),
+        ("Find Tom Hanks movies", "Tom Hanks"),
+        ("Any Brad Pitt movies?", "Brad Pitt"),
+        ("All Tom Hanks movies", "Tom Hanks"),
+        ("Best Tom Hanks movies", "Tom Hanks"),
+        ("List all Tom Hanks films", "Tom Hanks"),
+        ("Eve Best movies", "Eve Best"),
+        ("Tom Hanks movies", "Tom Hanks")
+    ])
+    func leadingWords(_ prompt: String, name: String) {
+        let plan = planner.confidentPlan(for: prompt)
+
+        #expect(plan?.intent == .byPerson)
+        #expect(plan?.people == [name])
+    }
+
+    @Test("a common word before \"movies\" is not a person", arguments: [
+        "Best movies", "New movies", "Latest movies", "Good movies", "Top 10 movies",
+        "Most watched movies", "More movies", "Best new films", "Great TV shows"
+    ])
+    func commonWords(_ prompt: String) {
+        #expect(planner.confidentPlan(for: prompt)?.intent != .byPerson)
+    }
+
+    @Test("a name after a lead ends where a description of the films starts", arguments: [
+        ("movies with Tom Hanks that are critically acclaimed", "Tom Hanks"),
+        ("movies with Tom Hanks with good ratings", "Tom Hanks"),
+        ("movies starring Tom Hanks which are well reviewed", "Tom Hanks")
+    ])
+    func trailingDescription(_ prompt: String, name: String) {
+        let plan = planner.confidentPlan(for: prompt)
+
+        #expect(plan?.people == [name])
+        #expect(plan?.minRating != nil)
+    }
+
+    @Test("a closing please or thanks is not part of what is asked for", arguments: [
+        ("cast of Breaking Bad please", SearchPlan.Intent.castOf, "Breaking Bad"),
+        ("cast of Gladiator, please", .castOf, "Gladiator"),
+        ("the cast of Gladiator thanks", .castOf, "Gladiator"),
+        ("who directed Jaws, please?", .crewRole, "Jaws"),
+        ("tell me the cast of \"Breaking Bad\" please", .castOf, "Breaking Bad"),
+        ("who directed Jaws thank you", .crewRole, "Jaws"),
+        ("who directed Dune in 1984 please", .crewRole, "Dune"),
+        ("movies like Heat, thanks!", .similar, "Heat"),
+        ("Inception please", .find, "Inception"),
+        ("cast of Say Please", .castOf, "Say Please"),
+        ("Please", .find, "Please"),
+        ("thanks", .find, "thanks")
+    ])
+    func courtesy(_ prompt: String, intent: SearchPlan.Intent, title: String) {
+        let plan = planner.confidentPlan(for: prompt)
+
+        #expect(plan?.intent == intent)
+        #expect(plan?.title == title)
+    }
+
+    @Test("a closing please after a name is not part of the name")
+    func courtesyAfterName() {
+        #expect(planner.confidentPlan(for: "Tom Hanks movies please")?.people == ["Tom Hanks"])
+        #expect(planner.confidentPlan(for: "movies with Tom Hanks, thanks")?.people == ["Tom Hanks"])
+    }
+
+}

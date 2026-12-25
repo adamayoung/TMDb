@@ -102,38 +102,67 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
         try await tvSeries.recommendations(forTVSeries: id).results
     }
 
-    func tvSeriesCredits(forPerson id: Person.ID) async throws -> [TVSeriesListItem] {
+    func tvSeriesCredits(forPerson id: Person.ID) async throws -> PersonTVSeries {
         let credits = try await people.tvSeriesCredits(forPerson: id)
-        // Rank by episode count first: a regular role (Breaking Bad, 62 eps) is far
-        // more relevant to "shows X is in" than a one-off guest spot on a hugely
-        // popular show (The Simpsons). Popularity breaks ties.
-        return credits.cast
+        return PersonTVSeries(
+            cast: Self.rankedByEpisodes(credits.cast.map { ($0.episodeCount, Self.listItem($0)) }),
+            crew: Self.rankedByEpisodes(credits.crew.map { ($0.episodeCount, Self.listItem($0)) })
+        )
+    }
+
+    /// Ranks by episode count first: a regular role (Breaking Bad, 62 eps) is far
+    /// more relevant to "shows X is in" than a one-off guest spot on a hugely
+    /// popular show (The Simpsons). Popularity breaks ties.
+    private static func rankedByEpisodes(_ credits: [(episodes: Int?, series: TVSeriesListItem)])
+    -> [TVSeriesListItem] {
+        credits
             .sorted { lhs, rhs in
-                let lhsEpisodes = lhs.episodeCount ?? 0
-                let rhsEpisodes = rhs.episodeCount ?? 0
+                let lhsEpisodes = lhs.episodes ?? 0
+                let rhsEpisodes = rhs.episodes ?? 0
                 if lhsEpisodes != rhsEpisodes {
                     return lhsEpisodes > rhsEpisodes
                 }
-                return (lhs.popularity ?? 0) > (rhs.popularity ?? 0)
+                return (lhs.series.popularity ?? 0) > (rhs.series.popularity ?? 0)
             }
-            .map { credit in
-                TVSeriesListItem(
-                    id: credit.id,
-                    name: credit.name,
-                    originalName: credit.originalName,
-                    originalLanguage: credit.originalLanguage,
-                    overview: credit.overview,
-                    genreIDs: credit.genreIDs,
-                    firstAirDate: credit.firstAirDate,
-                    originCountries: credit.originCountries,
-                    posterPath: credit.posterPath,
-                    backdropPath: credit.backdropPath,
-                    popularity: credit.popularity,
-                    voteAverage: credit.voteAverage,
-                    voteCount: credit.voteCount,
-                    isAdultOnly: credit.isAdultOnly
-                )
-            }
+            .map(\.series)
+    }
+
+    private static func listItem(_ credit: TVSeriesCastCredit) -> TVSeriesListItem {
+        TVSeriesListItem(
+            id: credit.id,
+            name: credit.name,
+            originalName: credit.originalName,
+            originalLanguage: credit.originalLanguage,
+            overview: credit.overview,
+            genreIDs: credit.genreIDs,
+            firstAirDate: credit.firstAirDate,
+            originCountries: credit.originCountries,
+            posterPath: credit.posterPath,
+            backdropPath: credit.backdropPath,
+            popularity: credit.popularity,
+            voteAverage: credit.voteAverage,
+            voteCount: credit.voteCount,
+            isAdultOnly: credit.isAdultOnly
+        )
+    }
+
+    private static func listItem(_ credit: TVSeriesCrewCredit) -> TVSeriesListItem {
+        TVSeriesListItem(
+            id: credit.id,
+            name: credit.name,
+            originalName: credit.originalName,
+            originalLanguage: credit.originalLanguage,
+            overview: credit.overview,
+            genreIDs: credit.genreIDs,
+            firstAirDate: credit.firstAirDate,
+            originCountries: credit.originCountries,
+            posterPath: credit.posterPath,
+            backdropPath: credit.backdropPath,
+            popularity: credit.popularity,
+            voteAverage: credit.voteAverage,
+            voteCount: credit.voteCount,
+            isAdultOnly: credit.isAdultOnly
+        )
     }
 
     func movieCredits(forMovie id: Movie.ID) async throws -> ShowCredits {
