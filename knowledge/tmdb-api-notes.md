@@ -376,7 +376,7 @@ and sorted by popularity those are the most anticipated unreleased films
 `with_runtime.gte=1` with it. The filter is also loose at the top: *Avengers:
 Doomsday* (152 minutes on its details page) matched `with_runtime.lte=150`, so
 do not assert an exact ceiling in a live test. Natural-language search adds the
-floor in `SearchPlanExecutor+Helpers.swift`.
+floor in `SearchPlanExecutor+Helpers.swift` (PR #602).
 
 ### `region` on `discover/movie` swaps the release date, and narrows only with a date window
 
