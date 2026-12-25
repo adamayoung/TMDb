@@ -44,9 +44,10 @@ import TMDb
                 trending: trending
             )
 
+            let personExtractor = NLTaggerPersonNameExtractor()
             let deterministic = NaturalLanguageSearchPlanGenerator(
                 classifier: RuleBasedIntentClassifier(),
-                personExtractor: NLTaggerPersonNameExtractor(),
+                personExtractor: personExtractor,
                 languageDetector: NLLanguageRecognizerPromptDetector()
             )
 
@@ -63,7 +64,7 @@ import TMDb
 
             return TMDbNaturalLanguageSearchService(
                 planner: planner,
-                executor: SearchPlanExecutor(dataSource: dataSource),
+                executor: SearchPlanExecutor(dataSource: dataSource, personExtractor: personExtractor),
                 dataSource: dataSource
             )
         }

@@ -31,14 +31,33 @@ private final class Locked<Value>: @unchecked Sendable {
 }
 
 final class MockPersonNameExtractor: PersonNameExtracting, Sendable {
-    private let state = Locked<[String]>([])
+    private struct Storage {
+        var result: [String] = []
+        var resultsByPrompt: [String: [String]] = [:]
+        var calls: [String] = []
+    }
+
+    private let state = Locked(Storage())
     var result: [String] {
-        get { state.withLock { $0 } }
-        set { state.withLock { $0 = newValue } }
+        get { state.withLock { $0.result } }
+        set { state.withLock { $0.result = newValue } }
+    }
+
+    /// Names for particular prompts. Any other prompt gets ``result``.
+    var resultsByPrompt: [String: [String]] {
+        get { state.withLock { $0.resultsByPrompt } }
+        set { state.withLock { $0.resultsByPrompt = newValue } }
+    }
+
+    var calls: [String] {
+        state.withLock { $0.calls }
     }
 
     func people(in prompt: String) -> [String] {
-        result
+        state.withLock { storage in
+            storage.calls.append(prompt)
+            return storage.resultsByPrompt[prompt] ?? storage.result
+        }
     }
 }
 

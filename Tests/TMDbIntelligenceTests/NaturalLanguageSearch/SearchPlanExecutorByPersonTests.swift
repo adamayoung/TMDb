@@ -39,6 +39,8 @@ struct SearchPlanExecutorByPersonTests {
             NLSFixture.person(id: 2_710_789, name: "Steven R. McQueen", knownFor: "Directing"),
             NLSFixture.person(id: 72757, name: "Steve McQueen", knownFor: "Directing")
         ],
+        "meg ryan": [NLSFixture.person(id: 5344, name: "Meg Ryan", knownFor: "Acting")],
+        "dogs": [NLSFixture.person(id: 8, name: "Janina Dogs", knownFor: "Acting")],
         "Key and Peele": [NLSFixture.person(id: 7, name: "Key and Peele", knownFor: "Acting")]
     ]
 
@@ -148,6 +150,26 @@ struct SearchPlanExecutorByPersonTests {
 
         #expect(dataSource.lastMovieFilter?.withCast == [31, 5344])
         #expect(result.degradations.isEmpty)
+    }
+
+    /// TMDb's person search finds Janina Dogs for "dogs".
+    @Test("a lowercase word beside a name is not a person who shares it")
+    func subjectBesideName() async throws {
+        stubPeople()
+
+        let result = try await executor.execute(SearchPlan(intent: .byPerson, people: ["Tom Hanks and dogs"]))
+
+        #expect(dataSource.lastMovieFilter?.withCast == [31])
+        #expect(result.degradations == [.unresolvedPerson("dogs")])
+    }
+
+    @Test("a whole name typed in lowercase beside another is a person")
+    func lowercaseNameBesideName() async throws {
+        stubPeople()
+
+        _ = try await executor.execute(SearchPlan(intent: .byPerson, people: ["Tom Hanks and meg ryan"]))
+
+        #expect(dataSource.lastMovieFilter?.withCast == [31, 5344])
     }
 
     @Test("a name that contains \"and\" is one person when TMDb knows it")

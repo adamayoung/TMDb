@@ -18,15 +18,22 @@ import TMDb
 struct SearchPlanExecutor {
 
     let dataSource: any NaturalLanguageSearchDataSource
+
+    /// Finds a name inside one that nobody has. Nil where the platform has no name
+    /// recognition.
+    let personExtractor: (any PersonNameExtracting)?
+
     let now: @Sendable () -> Date
     let resultLimit: Int
 
     init(
         dataSource: some NaturalLanguageSearchDataSource,
+        personExtractor: (any PersonNameExtracting)? = nil,
         resultLimit: Int = 20,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.dataSource = dataSource
+        self.personExtractor = personExtractor
         self.now = now
         self.resultLimit = resultLimit
     }

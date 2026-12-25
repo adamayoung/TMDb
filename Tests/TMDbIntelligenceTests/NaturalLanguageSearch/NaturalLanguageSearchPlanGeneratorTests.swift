@@ -87,7 +87,7 @@ struct NaturalLanguageSearchPlanGeneratorTests {
         #expect(plan?.people.isEmpty == true)
     }
 
-    @Test("byPerson uses the extracted people, with empty title")
+    @Test("byPerson names the person, with empty title")
     func byPerson() {
         people.result = ["Tom Hanks"]
         let plan = make().confidentPlan(for: "movies with Tom Hanks")

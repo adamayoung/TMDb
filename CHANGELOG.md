@@ -239,6 +239,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     title: "Get Out movies", "Good Will Hunting movies".
   - When nobody has the name, titles of that name are returned instead of the
     popular list, so "Mission Impossible movies" finds the films.
+  - On Apple platforms, a person's name is read from the shape of the prompt
+    before Apple's name recognition is used, which cut, padded or split some
+    names. "films starring Leonardo DiCaprio" and "Tarantino movies" returned
+    the popular list, and "Michael B. Jordan movies" returned Michael Caine's.
+    The plan's `people` is now the name as typed, such as "Best Tom Hanks"
+    (#616).
+  - "movies with Tom Hanks and dogs" finds his films and reports "dogs" as
+    unresolved, instead of looking for films he shares with a person called
+    Dogs (#616).
   - A closing "please" or "thanks" is no longer searched for as part of the
     title or name, so "cast of Breaking Bad please" finds the cast.
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
