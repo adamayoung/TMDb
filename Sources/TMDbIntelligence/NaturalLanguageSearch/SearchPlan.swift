@@ -251,6 +251,21 @@ public struct SearchPlan: Sendable, Equatable {
     public let companies: [String]
 
     ///
+    /// The language the titles were made in, as an ISO 639-1 code.
+    ///
+    /// Set for a prompt that names a language, so `"French films"` gives `"fr"`.
+    ///
+    public let originalLanguage: String?
+
+    ///
+    /// The country the titles come from, as an ISO 3166-1 code.
+    ///
+    /// Set for a prompt that names a nationality which is not also a language, so
+    /// `"British tv shows"` gives `"GB"`.
+    ///
+    public let originCountry: String?
+
+    ///
     /// A subjective mood term mapped to genres during execution.
     ///
     public let moodTerm: String?
@@ -288,6 +303,8 @@ public struct SearchPlan: Sendable, Equatable {
     ///   - genres: Genre names mentioned in the prompt.
     ///   - excludeTitles: Titles or franchises to exclude.
     ///   - companies: Production company names mentioned in the prompt.
+    ///   - originalLanguage: The language the titles were made in, as an ISO 639-1 code.
+    ///   - originCountry: The country the titles come from, as an ISO 3166-1 code.
     ///   - moodTerm: A subjective mood term.
     ///   - date: A symbolic date constraint.
     ///   - runtimeMaxMinutes: A maximum runtime in minutes.
@@ -304,6 +321,8 @@ public struct SearchPlan: Sendable, Equatable {
         genres: [String] = [],
         excludeTitles: [String] = [],
         companies: [String] = [],
+        originalLanguage: String? = nil,
+        originCountry: String? = nil,
         moodTerm: String? = nil,
         date: RelativeDate? = nil,
         runtimeMaxMinutes: Int? = nil,
@@ -319,6 +338,8 @@ public struct SearchPlan: Sendable, Equatable {
         self.genres = genres
         self.excludeTitles = excludeTitles
         self.companies = companies
+        self.originalLanguage = originalLanguage
+        self.originCountry = originCountry
         self.moodTerm = moodTerm
         self.date = date
         self.runtimeMaxMinutes = runtimeMaxMinutes

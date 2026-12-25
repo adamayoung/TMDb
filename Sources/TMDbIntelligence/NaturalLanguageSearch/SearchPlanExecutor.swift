@@ -74,9 +74,12 @@ struct SearchPlanExecutor {
         case .list:
             return try await executeList(plan)
 
+        case .byPerson:
+            return try await executeByPerson(plan, degradations: &degradations)
+
         // `.crewRole` / `.similar` without a title can't look up credits or
         // recommendations, so they deliberately fall through to the discover path.
-        case .browse, .byPerson, .mood, .crewRole, .similar:
+        case .browse, .mood, .crewRole, .similar:
             return try await executeDiscover(plan, degradations: &degradations)
         }
     }
@@ -118,6 +121,8 @@ struct SearchPlanExecutor {
             genres: plan.genres,
             excludeTitles: plan.excludeTitles,
             companies: plan.companies,
+            originalLanguage: plan.originalLanguage,
+            originCountry: plan.originCountry,
             moodTerm: plan.moodTerm,
             date: plan.date,
             runtimeMaxMinutes: plan.runtimeMaxMinutes,
@@ -286,26 +291,32 @@ extension SearchPlanExecutor {
 
 extension SearchPlanExecutor {
 
-    private func executeDiscover(
+    /// Answers a plan from TMDb's discover queries.
+    ///
+    /// - Parameters:
+    ///   - plan: The plan to answer.
+    ///   - reading: What the plan's name was found to stand for, when that has been
+    ///     decided already.
+    ///   - degradations: Receives a note for each part of the plan that was not met.
+    ///
+    func executeDiscover(
         _ plan: SearchPlan,
+        reading: NameReading? = nil,
         degradations: inout [SearchDegradation]
     ) async throws -> NaturalLanguageSearchResult {
         // TMDb's discover/tv cannot filter by person, so a "by person" TV query
         // (e.g. "shows with Pedro Pascal") is answered from the person's TV
         // credits instead of discover.
-        if plan.intent == .byPerson, plan.mediaType == .tv {
-            return try await executeByPersonTVSeries(plan, degradations: &degradations)
+        if plan.intent == .byPerson, plan.mediaType == .tv, reading?.studioIDs.isEmpty ?? true {
+            return try await executeByPersonTVSeries(plan, person: reading?.person, degradations: &degradations)
         }
 
-        let inputs = try await resolveInputs(for: plan, into: &degradations)
+        let inputs = try await resolveInputs(for: plan, reading: reading, into: &degradations)
 
-        let nothingResolved = inputs.genreIDs.isEmpty && inputs.companyIDs.isEmpty
-            && inputs.castIDs.isEmpty && inputs.crewIDs.isEmpty && inputs.bounds == nil && inputs.minRating == nil
-            && inputs.runtimeMax == nil
         // When nothing resolved (including a `.byPerson` plan whose people all
         // failed to resolve), degrade rather than issuing an unconstrained
         // discover that would return a broad popularity dump.
-        if nothingResolved {
+        if inputs.isEmpty {
             return try await executeUnresolvedPerson(plan, degradations: &degradations)
         }
 
@@ -353,41 +364,6 @@ extension SearchPlanExecutor {
             movies: cap(dedupe(movies)),
             degradations: degradations
         )
-    }
-
-    ///
-    /// Builds progressively relaxed inputs: full, then dropping companies, the
-    /// date window, genres, the rating floor, and finally the runtime ceiling.
-    /// Only adds a step when it actually drops something, so legitimate
-    /// single-constraint queries aren't re-run. Genre, rating, and runtime — the
-    /// constraints closest to user intent — are relaxed last.
-    ///
-    static func relaxationLadder(_ inputs: ResolvedInputs) -> [ResolvedInputs] {
-        var ladder = [inputs]
-        var current = inputs
-
-        if !current.companyIDs.isEmpty {
-            current = current.dropping(companies: true)
-            ladder.append(current)
-        }
-        if current.bounds != nil {
-            current = current.dropping(bounds: true)
-            ladder.append(current)
-        }
-        if !current.genreIDs.isEmpty {
-            current = current.dropping(genres: true)
-            ladder.append(current)
-        }
-        if current.minRating != nil {
-            current = current.dropping(rating: true)
-            ladder.append(current)
-        }
-        if current.runtimeMax != nil {
-            current = current.dropping(runtime: true)
-            ladder.append(current)
-        }
-
-        return ladder
     }
 
 }

@@ -8,83 +8,6 @@
 import Foundation
 import TMDb
 
-// MARK: - Resolved inputs
-
-extension SearchPlanExecutor {
-
-    struct ResolvedInputs {
-        let genreIDs: [Genre.ID]
-        let companyIDs: [Company.ID]
-        /// The people whose films are those they are in.
-        let castIDs: [Person.ID]
-        /// The people whose films are those they worked on.
-        let crewIDs: [Person.ID]
-        let bounds: (from: Int, to: Int)?
-        let runtimeMax: Int?
-        let minRating: Double?
-
-        /// Returns a copy with the named constraints removed (for relaxation).
-        func dropping(
-            companies: Bool = false,
-            bounds dropBounds: Bool = false,
-            genres: Bool = false,
-            runtime: Bool = false,
-            rating: Bool = false
-        ) -> ResolvedInputs {
-            ResolvedInputs(
-                genreIDs: genres ? [] : genreIDs,
-                companyIDs: companies ? [] : companyIDs,
-                castIDs: castIDs,
-                crewIDs: crewIDs,
-                bounds: dropBounds ? nil : bounds,
-                runtimeMax: runtime ? nil : runtimeMax,
-                minRating: rating ? nil : minRating
-            )
-        }
-    }
-
-    func resolveInputs(
-        for plan: SearchPlan,
-        into degradations: inout [SearchDegradation]
-    ) async throws -> ResolvedInputs {
-        var genreNames = plan.genres
-        var minRating = plan.minRating
-        if let term = plan.moodTerm, let mapping = MoodLexicon.mapping(for: term) {
-            genreNames += mapping.genres
-            minRating = minRating ?? mapping.minRating
-            degradations.append(.moodApproximated(term))
-        }
-
-        let genreIDs = try await resolveGenres(
-            genreNames,
-            mediaType: plan.mediaType,
-            into: &degradations
-        )
-        let companyIDs = try await resolveCompanies(plan.companies, into: &degradations)
-        let people = try await resolvePeople(
-            plan.people,
-            crewRole: plan.crewRole,
-            mediaType: plan.mediaType,
-            into: &degradations
-        )
-        // A crew role asks for what they made. Without one, a person's films are
-        // those they are known for: an actor's roles, anyone else's work.
-        let cast = plan.crewRole == nil ? people.filter(\.isActor) : []
-        let crew = plan.crewRole == nil ? people.filter { !$0.isActor } : people
-
-        return ResolvedInputs(
-            genreIDs: genreIDs,
-            companyIDs: companyIDs,
-            castIDs: cast.map(\.id),
-            crewIDs: crew.map(\.id),
-            bounds: plan.date.map(yearBounds(for:)),
-            runtimeMax: Self.sanitizedRuntime(plan.runtimeMaxMinutes),
-            minRating: Self.sanitizedRating(minRating)
-        )
-    }
-
-}
-
 // MARK: - Resolution
 
 extension SearchPlanExecutor {
@@ -153,16 +76,20 @@ extension SearchPlanExecutor {
 extension SearchPlanExecutor {
 
     func movieFilter(plan: SearchPlan, inputs: ResolvedInputs) -> DiscoverMovieFilter {
-        DiscoverMovieFilter(
+        let companies = inputs.studioIDs.isEmpty ? inputs.companyIDs : inputs.studioIDs
+        return DiscoverMovieFilter(
+            originalLanguage: inputs.originalLanguage,
             genres: inputs.genreIDs.isEmpty ? nil : inputs.genreIDs,
             primaryReleaseYear: inputs.bounds.map(primaryReleaseYear(for:)),
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
-            companies: inputs.companyIDs.isEmpty ? nil : inputs.companyIDs,
+            companies: companies.isEmpty ? nil : companies,
             runtimeMin: Self.runtimeFloor(below: inputs.runtimeMax),
             runtimeMax: inputs.runtimeMax.map { RuntimeMinutes.duration(fromMinutes: $0) },
             includeAdult: false,
             withCast: inputs.castIDs.isEmpty ? nil : inputs.castIDs,
-            withCrew: inputs.crewIDs.isEmpty ? nil : inputs.crewIDs
+            withCrew: inputs.crewIDs.isEmpty ? nil : inputs.crewIDs,
+            withOriginCountry: inputs.originCountry,
+            companiesJoin: inputs.studioIDs.isEmpty ? nil : .or
         )
     }
 
@@ -179,17 +106,21 @@ extension SearchPlanExecutor {
             }
         }
 
+        let companies = inputs.studioIDs.isEmpty ? inputs.companyIDs : inputs.studioIDs
         return DiscoverTVSeriesFilter(
+            originalLanguage: inputs.originalLanguage,
             genres: inputs.genreIDs.isEmpty ? nil : inputs.genreIDs,
             firstAirDateYear: firstAirDateYear,
             firstAirDateMin: firstAirDateMin,
             firstAirDateMax: firstAirDateMax,
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
-            companies: inputs.companyIDs.isEmpty ? nil : inputs.companyIDs,
+            companies: companies.isEmpty ? nil : companies,
             runtimeMin: Self.runtimeFloor(below: inputs.runtimeMax),
             runtimeMax: inputs.runtimeMax.map { RuntimeMinutes.duration(fromMinutes: $0) },
             includeAdult: false,
-            withPeople: inputs.castIDs.isEmpty && inputs.crewIDs.isEmpty ? nil : inputs.castIDs + inputs.crewIDs
+            withOriginCountry: inputs.originCountry,
+            withPeople: inputs.castIDs.isEmpty && inputs.crewIDs.isEmpty ? nil : inputs.castIDs + inputs.crewIDs,
+            companiesJoin: inputs.studioIDs.isEmpty ? nil : .or
         )
     }
 
@@ -202,6 +133,14 @@ extension SearchPlanExecutor {
     /// Drops a nonsensical runtime the model sometimes invents (e.g. 0).
     static func sanitizedRuntime(_ value: Int?) -> Int? {
         guard let value, value > 0 else {
+            return nil
+        }
+        return value
+    }
+
+    /// Drops a blank value, which is not a filter.
+    static func nonBlank(_ value: String?) -> String? {
+        guard let value, !value.allSatisfy(\.isWhitespace) else {
             return nil
         }
         return value

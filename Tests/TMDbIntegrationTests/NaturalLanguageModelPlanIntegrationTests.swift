@@ -29,6 +29,10 @@ struct NaturalLanguageModelPlanIntegrationTests {
         func confidentPlan(for _: String) -> SearchPlan? {
             nil
         }
+
+        func tentativePlan(for _: String) -> SearchPlan? {
+            nil
+        }
     }
 
     private struct FixedPlan: SearchPlanGenerating {

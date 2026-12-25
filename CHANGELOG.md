@@ -44,6 +44,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an episode is credited in `"Directing"` and known for `"Acting"`. The
   natural-language search now reports this department for a series' crew.
 
+- `DiscoverMovieFilter.companiesJoin` and `DiscoverTVSeriesFilter.companiesJoin`
+  — match titles by any of the `companies` (`.or`) instead of all of them, as
+  `genresJoin` and `keywordsJoin` already do. Also available as
+  `withCompanies(_:joinedBy:)` (#606).
+
+- `SearchPlan.originalLanguage` and `SearchPlan.originCountry` (in
+  `TMDbIntelligence`) — where a prompt such as "French films" or "British tv
+  shows" asks for titles to come from (#606).
+
 ### Changed
 
 - **Breaking:** `HTTPRequest.Method` is now a struct with static members
@@ -237,6 +246,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Two names are two people: "movies with Tom Hanks and Meg Ryan", "Brad Pitt &
     George Clooney movies". They were searched for as one name, found nobody,
     and returned the popular list.
+  - "Marvel movies", "Star Wars films" and "Harry Potter movies" no longer return
+    the films of an unknown person of that name. The name is looked up as a
+    person, a title and a studio, and the best known of them wins, so "Tom Hanks
+    movies" and "Cher movies" are still theirs (#606).
+  - "French films", "Korean movies" and "British tv shows" return titles in that
+    language or from that country. They were read as a person's name (#606).
+  - "tom hanks movies" returns the same films as "Tom Hanks movies" on a device
+    without the on-device model. It was searched for as a title (#606).
   - Words around a name are no longer part of it: "Show me Tom Hanks movies",
     "Best Tom Hanks movies", "movies with Tom Hanks that are critically
     acclaimed". "Best movies" and "New movies" no longer search for a person

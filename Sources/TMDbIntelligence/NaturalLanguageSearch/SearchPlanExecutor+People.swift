@@ -60,6 +60,24 @@ extension SearchPlanExecutor {
         return people
     }
 
+    /// The people a plan names, which is the one person already found for it if
+    /// there is one.
+    func people(
+        for plan: SearchPlan,
+        known person: PersonListItem?,
+        into degradations: inout [SearchDegradation]
+    ) async throws -> [PersonListItem] {
+        if let person {
+            return [person]
+        }
+        return try await resolvePeople(
+            plan.people,
+            crewRole: plan.crewRole,
+            mediaType: plan.mediaType,
+            into: &degradations
+        )
+    }
+
     /// The people one name from a prompt stands for, and the parts of it nobody
     /// has. The whole name is tried first, so less is read into it only when
     /// TMDb knows nobody called that.
@@ -158,16 +176,15 @@ extension SearchPlanExecutor {
     /// called this or begins with it. A title that only mentions the words does
     /// not count: "The Best of Tom Hanks" is not what "Best Tom Hanks" names.
     private func isTitle(_ name: String, mediaType: SearchPlan.MediaType?) async throws -> Bool {
-        let titles = mediaType == .tv
-            ? try await dataSource.searchTVSeries(query: name).map(\.name)
-            : try await dataSource.searchMovies(query: name).map(\.title)
+        let found = try await searchTitles(name, mediaType: mediaType)
+        let titles = found.movies.map(\.title) + found.tvSeries.map(\.name)
         return titles.contains { TitleMatch(title: $0, query: name) != .other }
     }
 
     /// TMDb's best match for a name. Where several people share that name and the
     /// plan asks about a job, the one known for that kind of work is meant:
     /// "directed by Steve McQueen" is the director, not the actor.
-    private func person(named name: String, crewRole: String?) async throws -> PersonListItem? {
+    func person(named name: String, crewRole: String?) async throws -> PersonListItem? {
         let matches = try await dataSource.searchPeople(query: name)
         guard let first = matches.first else {
             return nil
@@ -214,16 +231,18 @@ extension SearchPlanExecutor {
     /// Answers a "by person" TV query from the person's TV credits, since TMDb's
     /// discover/tv cannot filter by person. Credits arrive ranked by relevance
     /// (episode count) from the data source, so that order is preserved.
+    ///
+    /// - Parameters:
+    ///   - plan: The plan to answer.
+    ///   - person: The person the plan's name stands for, when already known.
+    ///   - degradations: Receives a note for each part of the plan that was not met.
+    ///
     func executeByPersonTVSeries(
         _ plan: SearchPlan,
+        person: PersonListItem?,
         degradations: inout [SearchDegradation]
     ) async throws -> NaturalLanguageSearchResult {
-        let people = try await resolvePeople(
-            plan.people,
-            crewRole: plan.crewRole,
-            mediaType: plan.mediaType,
-            into: &degradations
-        )
+        let people = try await people(for: plan, known: person, into: &degradations)
         guard !people.isEmpty else {
             return try await executeUnresolvedPerson(plan, degradations: &degradations)
         }
@@ -266,27 +285,11 @@ extension SearchPlanExecutor {
             return try await executeUnderspecified(plan, degradations: &degradations)
         }
 
-        if plan.mediaType == .tv {
-            let series = try await dataSource.searchTVSeries(query: query)
-            guard !series.isEmpty else {
-                return try await executeUnderspecified(plan, degradations: &degradations)
-            }
-            return NaturalLanguageSearchResult(
-                interpretation: plan.interpretationText,
-                tvSeries: cap(dedupe(series)),
-                degradations: degradations
-            )
-        }
-
-        let movies = try await dataSource.searchMovies(query: query)
-        guard !movies.isEmpty else {
+        let titles = try await searchTitles(query, mediaType: plan.mediaType)
+        guard !titles.isEmpty else {
             return try await executeUnderspecified(plan, degradations: &degradations)
         }
-        return NaturalLanguageSearchResult(
-            interpretation: plan.interpretationText,
-            movies: cap(dedupe(movies)),
-            degradations: degradations
-        )
+        return result(for: titles, plan: plan, degradations: &degradations)
     }
 
 }

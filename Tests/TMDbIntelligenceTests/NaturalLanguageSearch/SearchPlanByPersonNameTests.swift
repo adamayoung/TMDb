@@ -144,6 +144,40 @@ struct SearchPlanByPersonNameTests {
         #expect(plan?.title == title)
     }
 
+    // MARK: - Tentative names
+
+    @Test("a name without capitals, or with an article, gets a tentative plan", arguments: [
+        ("Lord of the Rings movies", SearchPlan(intent: .byPerson, people: ["Lord of the Rings"])),
+        ("tom hanks movies", SearchPlan(intent: .byPerson, people: ["tom hanks"])),
+        ("best tom hanks movies", SearchPlan(intent: .byPerson, people: ["best tom hanks"])),
+        ("tom hanks movies from the 90s", SearchPlan(intent: .byPerson, people: ["tom hanks"], date: .decade(1990))),
+        ("bryan cranston tv shows", SearchPlan(intent: .byPerson, mediaType: .tv, people: ["bryan cranston"]))
+    ])
+    func tentativeName(_ prompt: String, plan: SearchPlan) {
+        #expect(planner.confidentPlan(for: prompt) == nil)
+        #expect(planner.tentativePlan(for: prompt) == plan)
+    }
+
+    @Test("one word without a capital is more likely a description", arguments: [
+        "zombie movies", "best zombie movies", "good movies", "horror movies", "fight club", "cast of jaws"
+    ])
+    func noTentativeName(_ prompt: String) {
+        #expect(planner.tentativePlan(for: prompt) == nil)
+    }
+
+    @Test("a prompt in another language gets no tentative plan")
+    func tentativeNonEnglish() {
+        let detector = MockPromptLanguageDetector()
+        detector.isNonEnglish = true
+        let planner = NaturalLanguageSearchPlanGenerator(
+            classifier: RuleBasedIntentClassifier(),
+            personExtractor: MockPersonNameExtractor(),
+            languageDetector: detector
+        )
+
+        #expect(planner.tentativePlan(for: "tom hanks movies") == nil)
+    }
+
     @Test("a closing please after a name is not part of the name")
     func courtesyAfterName() {
         #expect(planner.confidentPlan(for: "Tom Hanks movies please")?.people == ["Tom Hanks"])

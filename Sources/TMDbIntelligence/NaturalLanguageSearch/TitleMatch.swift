@@ -78,6 +78,19 @@ enum TitleMatch: Equatable {
         return .other
     }
 
+    /// Whether a phrase appears in a name as whole words: "Disney" in "Walt Disney
+    /// Pictures", but not "Mar" in "Marvel Studios".
+    static func isPhrase(_ phrase: String, in name: String) -> Bool {
+        let phraseWords = words(in: phrase)
+        let nameWords = words(in: name)
+        guard !phraseWords.isEmpty, phraseWords.count <= nameWords.count else {
+            return false
+        }
+        return (0 ... nameWords.count - phraseWords.count).contains {
+            nameWords[$0 ..< $0 + phraseWords.count] == phraseWords[...]
+        }
+    }
+
     /// Each space-separated word reduced to its letters, digits and hyphens,
     /// lowercased and without accents. Punctuation inside a word does not split it,
     /// so "A.I." is "ai" and not the article "a" followed by "i". An ampersand on its
