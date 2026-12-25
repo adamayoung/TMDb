@@ -1065,9 +1065,11 @@ no foreign word in the prompt:
 | Beste Nederlandse films | Dutch | 1.00 |
 | Les meilleurs films | French | 0.91 |
 
-No cut-off separates the names from the real Dutch and French, and running it on
-the words before "films" does not either. Check the words the prompt is built from
-(`SearchPlanLexicon+EnglishPhrasing.swift`) before believing it.
+So give it the words around the title, not the whole prompt. "show me the cast of"
+is never read as foreign, while "wie was de producer of" still is. An English
+phrase alone does not prove a prompt English: "producer of" is also Dutch for
+"producer or". For "X films" no cut-off separates names from real Dutch and
+French. See `SearchPlanLexicon+EnglishPhrasing.swift`.
 
 ### `canImport` is not an availability test — and FoundationModels is unavailable per *symbol*
 

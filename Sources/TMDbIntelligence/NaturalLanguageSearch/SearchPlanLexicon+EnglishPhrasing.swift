@@ -9,34 +9,41 @@ import Foundation
 import TMDb
 
 ///
-/// The words around a title or name that show a prompt is in English, whatever
-/// language the title or name itself is in.
+/// Separates the words that show which language a prompt is in from a title or
+/// name, which can be in any language.
 ///
 extension SearchPlanLexicon {
 
-    /// Whether the prompt asks its question with a phrase the planner knows:
-    /// "cast of La vita è bella", "movies with Penélope Cruz".
-    static func hasEnglishLead(_ prompt: String) -> Bool {
+    /// The words a prompt asks its question with, without the title or name it asks
+    /// about: "show me the cast of" in "show me the cast of La vita è bella". `nil`
+    /// when the prompt has no phrase that a title or name follows.
+    ///
+    /// The words before the phrase are included, because they show when the phrase
+    /// is not English after all: "wie was de producer of regisseur van Titanic".
+    static func questionWords(in prompt: String) -> String? {
         let text = normalize(prompt)
-        return !titleLeads(in: text).isEmpty || hasPersonLead(text)
+        if let personLead = byPersonPrefixes.first(where: { text.hasPrefix($0) }) {
+            return personLead
+        }
+        let leads = titleLeads(in: text)
+        return leads.isEmpty ? nil : TitleExtractor.extract(from: prompt, strippingLeads: leads).context
     }
 
-    /// The "movies" or "films" that ends a prompt such as "Meg Ryan films from the
-    /// 90s", or `nil` when it ends another way.
+    /// Whether a prompt is a name followed by "movies" or "films", such as "Meg Ryan
+    /// films from the 90s".
     ///
-    /// The word before it must have a capital, as names do, so "reparto de Night at
-    /// the Movies" does not count. The singular does not count either, because titles
-    /// end in it ("reparto de Scary Movie").
-    static func pluralAfterName(_ prompt: String) -> String? {
-        let words = prompt.split(whereSeparator: \.isWhitespace)
+    /// Every word of the name needs a capital, so "die besten Disney Movies" does not
+    /// count. The singular does not either, because titles end in it ("Scary Movie").
+    static func isNameBeforePlural(_ prompt: String) -> Bool {
+        let words = TitleExtractor.droppingRequestWords(prompt)
+            .split(whereSeparator: \.isWhitespace)
             .map { $0.trimmingCharacters(in: edgePunctuation) }
             .prefix { !isSlotStart(normalize($0)) }
-        guard let last = words.last?.lowercased(), ["movies", "films"].contains(last),
-              words.dropLast().last?.first?.isUppercase == true
-        else {
-            return nil
+        guard let last = words.last?.lowercased(), ["movies", "films"].contains(last) else {
+            return false
         }
-        return last
+        let name = words.dropLast()
+        return !name.isEmpty && name.allSatisfy { $0.first?.isUppercase == true }
     }
 
 }

@@ -13,58 +13,57 @@ import Testing
 @Suite("SearchPlanLexicon English phrasing")
 struct SearchPlanEnglishPhrasingTests {
 
-    @Test("a phrase the planner knows is an English lead", arguments: [
-        "cast of La vita è bella",
-        "Who’s in La vita è bella?",
-        "show me the cast of La vita è bella",
-        "who directed Das Leben der Anderen",
-        "movies like Cidade de Deus",
-        "movies with Penélope Cruz",
-        "what has Penélope Cruz been in"
+    @Test("the question words leave out the title or name", arguments: [
+        ("cast of La vita è bella", "cast of"),
+        ("Who’s in La vita è bella?", "Who’s in"),
+        ("show me the cast of La vita è bella", "show me the cast of"),
+        ("movies like Cidade de Deus from the 90s", "movies like from the 90s"),
+        ("movies with Penélope Cruz", "movies with"),
+        ("wie was de producer of regisseur van Titanic", "wie was de producer of")
     ])
-    func englishLead(_ prompt: String) {
-        #expect(SearchPlanLexicon.hasEnglishLead(prompt))
+    func questionWords(_ prompt: String, expected: String) throws {
+        let words = try #require(SearchPlanLexicon.questionWords(in: prompt))
+
+        #expect(words.split(separator: " ").joined(separator: " ") == expected)
     }
 
-    @Test("a foreign prompt or a bare title has no English lead", arguments: [
+    @Test("a prompt without a phrase the planner knows has no question words", arguments: [
         "películas con Antonio Banderas",
         "films avec Marion Cotillard",
         "films de Jean-Luc Godard",
         "film horror italiani",
-        "reparto de La casa de papel",
         "Das Leben der Anderen",
         "Meg Ryan films",
         ""
     ])
-    func noEnglishLead(_ prompt: String) {
-        #expect(!SearchPlanLexicon.hasEnglishLead(prompt))
+    func noQuestionWords(_ prompt: String) {
+        #expect(SearchPlanLexicon.questionWords(in: prompt) == nil)
     }
 
-    @Test("movies or films after a name is found", arguments: [
-        ("Meg Ryan films", "films"),
-        ("Uma Thurman movies", "movies"),
-        ("Uma Thurman Movies?", "movies"),
-        ("Carice van Houten movies", "movies"),
-        ("Meg Ryan films from the 90s", "films"),
-        ("Uma Thurman movies 2003", "movies"),
-        ("Beste Nederlandse films", "films")
+    @Test("a name before movies or films is recognised", arguments: [
+        "Meg Ryan films",
+        "Uma Thurman Movies?",
+        "Show me Uma Thurman movies",
+        "Meg Ryan films from the 90s",
+        "Uma Thurman movies 2003"
     ])
-    func pluralAfterName(_ prompt: String, plural: String) {
-        #expect(SearchPlanLexicon.pluralAfterName(prompt) == plural)
+    func nameBeforePlural(_ prompt: String) {
+        #expect(SearchPlanLexicon.isNameBeforePlural(prompt))
     }
 
-    @Test("movies or films anywhere else is not after a name", arguments: [
+    @Test("anything else before movies or films is not a name", arguments: [
         "films de Jean-Luc Godard",
         "film horror italiani",
         "les meilleurs films",
+        "Die besten Disney Movies",
         "reparto de Night at the Movies",
         "reparto de Scary Movie",
+        "Best movies",
         "movies",
-        "Films",
         ""
     ])
-    func noPluralAfterName(_ prompt: String) {
-        #expect(SearchPlanLexicon.pluralAfterName(prompt) == nil)
+    func noNameBeforePlural(_ prompt: String) {
+        #expect(!SearchPlanLexicon.isNameBeforePlural(prompt))
     }
 
 }

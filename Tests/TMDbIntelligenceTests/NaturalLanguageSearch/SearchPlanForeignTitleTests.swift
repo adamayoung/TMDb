@@ -49,8 +49,7 @@
         @Test("a foreign-looking name before movies or films is a person", arguments: [
             ("Meg Ryan films", "Meg Ryan"),
             ("Uma Thurman movies", "Uma Thurman"),
-            ("Uma Thurman movies 2003", "Uma Thurman"),
-            ("Carice van Houten movies", "Carice van Houten")
+            ("Uma Thurman movies 2003", "Uma Thurman")
         ])
         func personsFilms(_ prompt: String, name: String) throws {
             let plan = try #require(planner.confidentPlan(for: prompt))
@@ -75,9 +74,21 @@
             "películas con Antonio Banderas",
             "films avec Marion Cotillard",
             "Beste Nederlandse films",
-            "chi ha diretto La vita è bella"
+            "chi ha diretto La vita è bella",
+            "Die besten Disney Movies",
+            "Beste Nederlandse movies",
+            "Schauspieler des neuen Disney Films"
         ])
         func foreignPrompt(_ prompt: String) {
+            #expect(planner.confidentPlan(for: prompt) == nil)
+        }
+
+        @Test("an English phrase inside a prompt in another language does not count", arguments: [
+            "wie was de producer of regisseur van Titanic",
+            "welke films hebben dezelfde cast of crew als Titanic",
+            "Quién dirigió la película Something Like Happiness"
+        ])
+        func englishPhraseInForeignPrompt(_ prompt: String) {
             #expect(planner.confidentPlan(for: prompt) == nil)
         }
 
