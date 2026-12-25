@@ -44,6 +44,7 @@ public extension TVSeasonAggregateCredits {
             jobs: [
                 CrewJob(creditID: "5c6d16640e0a262c999fc3c9", job: "Set Decoration", episodeCount: 10)
             ],
+            department: "Art",
             knownForDepartment: "Art",
             isAdultOnly: false,
             totalEpisodeCount: 10,

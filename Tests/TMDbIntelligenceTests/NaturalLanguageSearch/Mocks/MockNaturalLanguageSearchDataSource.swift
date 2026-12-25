@@ -51,6 +51,7 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
         var lastCuratedTVKind: SearchPlan.ListKind?
         var searchMoviesQueries: [String] = []
         var movieCreditsIDs: [Movie.ID] = []
+        var recommendedMoviesIDs: [Movie.ID] = []
         var searchPeopleQueries: [String] = []
         var searchCompaniesQueries: [String] = []
         var searchAllQueries: [String] = []
@@ -215,6 +216,10 @@ extension MockNaturalLanguageSearchDataSource {
         withLock { $0.movieCreditsIDs }
     }
 
+    var recommendedMoviesIDs: [Movie.ID] {
+        withLock { $0.recommendedMoviesIDs }
+    }
+
     var searchPeopleQueries: [String] {
         withLock { $0.searchPeopleQueries }
     }
@@ -311,7 +316,10 @@ extension MockNaturalLanguageSearchDataSource {
     }
 
     func recommendedMovies(forMovie id: Movie.ID) async throws -> [MovieListItem] {
-        recommendedMoviesResult
+        withLock { storage in
+            storage.recommendedMoviesIDs.append(id)
+            return storage.recommendedMoviesResult
+        }
     }
 
     func recommendedTVSeries(forTVSeries id: TVSeries.ID) async throws -> [TVSeriesListItem] {

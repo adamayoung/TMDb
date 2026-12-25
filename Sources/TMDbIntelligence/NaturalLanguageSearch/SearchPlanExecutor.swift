@@ -169,11 +169,7 @@ extension SearchPlanExecutor {
             return NaturalLanguageSearchResult(interpretation: plan.title)
         }
 
-        let matching: [CrewMember] = if let role = plan.crewRole {
-            credits.crew.filter { Self.jobMatches($0.job, role: role) }
-        } else {
-            credits.crew
-        }
+        let matching = Self.crew(credits.crew, in: plan.crewRole)
 
         return NaturalLanguageSearchResult(
             interpretation: plan.title,

@@ -116,4 +116,21 @@ struct SearchPlanExecutorTitleNumberTests {
         #expect(show == .movie(24150))
     }
 
+    @Test("a release year the prompt gave also picks the release in the other spelling")
+    func releaseYearPicksReleaseInOtherSpelling() async throws {
+        dataSource.searchMoviesHandler = { query in
+            query == "Halloween II"
+                ? [
+                    NLSFixture.movie(id: 11281, title: "Halloween II", year: 1981, votes: 2410),
+                    NLSFixture.movie(id: 24150, title: "Halloween II", year: 2009, votes: 1627)
+                ]
+                : []
+        }
+
+        let show = try await SearchPlanExecutor(dataSource: dataSource)
+            .resolveShow(title: "Halloween 2", mediaType: .movie, released: (from: 2009, to: 2009))
+
+        #expect(show == .movie(24150))
+    }
+
 }

@@ -129,6 +129,26 @@ struct SearchPlanExecutorTitleRankingTests {
         #expect(evilDead == .movie(765))
     }
 
+    @Test("a film typed by its original title beats an obscure one with that title")
+    func originalTitleBeatsObscureNamesake() async throws {
+        let show = try await resolve("La vita è bella", movies: [
+            NLSFixture.movie(id: 637, title: "Life Is Beautiful", originalTitle: "La vita è bella", votes: 14541),
+            NLSFixture.movie(id: 377_939, title: "La vita è bella", votes: 4)
+        ])
+
+        #expect(show == .movie(637))
+    }
+
+    @Test("a series typed by its original name beats an obscure one with that name")
+    func originalNameBeatsObscureNamesake() async throws {
+        let show = try await resolve("La Casa de Papel", tvSeries: [
+            NLSFixture.tvSeries(id: 345_514, name: "La casa de papel", votes: 2),
+            NLSFixture.tvSeries(id: 71446, name: "Money Heist", originalName: "La casa de papel", votes: 19885)
+        ])
+
+        #expect(show == .tvSeries(71446))
+    }
+
     @Test("between a film and a series of the same name the better-known one wins")
     func betterKnownOfFilmAndSeriesWins() async throws {
         let film = try await resolve(

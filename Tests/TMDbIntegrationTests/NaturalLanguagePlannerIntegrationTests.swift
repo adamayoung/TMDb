@@ -96,7 +96,17 @@ struct NaturalLanguagePlannerIntegrationTests {
         ("cast of The LEGO Movie", "Chris Pratt"),
         ("cast of Scary Movie", "Anna Faris"),
         ("cast of the movie Jaws", "Roy Scheider"),
-        ("cast of the movie Fargo", "Frances McDormand")
+        ("cast of the movie Fargo", "Frances McDormand"),
+        ("cast of The Office", "Steve Carell"),
+        ("who directed Breaking Bad", "Vince Gilligan"),
+        ("who wrote Fleabag", "Phoebe Waller-Bridge"),
+        ("who directed Dune in 1984", "David Lynch"),
+        ("cast of Ghostbusters (2016)", "Kristen Wiig"),
+        ("cast of La vita è bella", "Roberto Benigni"),
+        ("who is in the cast of Friends", "Jennifer Aniston"),
+        ("cast of Law and Order", "Jerry Orbach"),
+        ("show me the cast of Dune", "Timothée Chalamet"),
+        ("who is the director of photography of The Revenant", "Emmanuel Lubezki")
     ])
     func titleQuestion(_ prompt: String, person: String) async throws {
         let result = try await search(prompt)

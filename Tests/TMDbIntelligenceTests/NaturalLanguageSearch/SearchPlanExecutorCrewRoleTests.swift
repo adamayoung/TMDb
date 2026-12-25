@@ -36,6 +36,46 @@ struct SearchPlanExecutorCrewRoleTests {
         #expect(result.people.map(\.id) == [947])
     }
 
+    @Test("song credits are left out when a composer is credited")
+    func songsLeftOutBesideComposer() async throws {
+        let dataSource = MockNaturalLanguageSearchDataSource()
+        dataSource.searchMoviesResult = [NLSFixture.movie(id: 284_054, title: "Black Panther")]
+        dataSource.movieCreditsResult = ShowCredits(
+            id: 284_054,
+            cast: [],
+            crew: [
+                NLSFixture.crewMember(id: 1_179_651, name: "Kendrick Lamar", job: "Songs"),
+                NLSFixture.crewMember(id: 928_158, name: "Ludwig Göransson", job: "Original Music Composer")
+            ]
+        )
+
+        let result = try await SearchPlanExecutor(dataSource: dataSource).execute(
+            SearchPlan(intent: .crewRole, title: "Black Panther", crewRole: "Original Music Composer")
+        )
+
+        #expect(result.people.map(\.id) == [928_158])
+    }
+
+    @Test("song credits answer a composer question when nobody else is credited with the music")
+    func songsWhenNoComposer() async throws {
+        let dataSource = MockNaturalLanguageSearchDataSource()
+        dataSource.searchMoviesResult = [NLSFixture.movie(id: 1, title: "A Musical")]
+        dataSource.movieCreditsResult = ShowCredits(
+            id: 1,
+            cast: [],
+            crew: [
+                NLSFixture.crewMember(id: 2, name: "A Songwriter", job: "Songs"),
+                NLSFixture.crewMember(id: 3, name: "A Director", job: "Director")
+            ]
+        )
+
+        let result = try await SearchPlanExecutor(dataSource: dataSource).execute(
+            SearchPlan(intent: .crewRole, title: "A Musical", crewRole: "Composer")
+        )
+
+        #expect(result.people.map(\.id) == [2])
+    }
+
     @Test(
         "a role matches the TMDb jobs it is credited under",
         arguments: [

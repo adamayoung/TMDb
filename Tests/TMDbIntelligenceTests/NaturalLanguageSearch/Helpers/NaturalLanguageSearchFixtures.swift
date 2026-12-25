@@ -20,11 +20,12 @@ enum NLSFixture {
     static func movie(
         id: Int,
         title: String = "Movie",
+        originalTitle: String? = nil,
         year: Int? = nil,
         votes: Int? = nil
     ) -> MovieListItem {
         MovieListItem(
-            id: id, title: title, originalTitle: title, originalLanguage: "en",
+            id: id, title: title, originalTitle: originalTitle ?? title, originalLanguage: "en",
             overview: "", genreIDs: [], releaseDate: year.map { date(year: $0) },
             voteCount: votes
         )
@@ -33,11 +34,12 @@ enum NLSFixture {
     static func tvSeries(
         id: Int,
         name: String = "Series",
+        originalName: String? = nil,
         year: Int? = nil,
         votes: Int? = nil
     ) -> TVSeriesListItem {
         TVSeriesListItem(
-            id: id, name: name, originalName: name, originalLanguage: "en",
+            id: id, name: name, originalName: originalName ?? name, originalLanguage: "en",
             overview: "", genreIDs: [], firstAirDate: year.map { date(year: $0) },
             originCountries: [], voteCount: votes
         )

@@ -45,6 +45,15 @@ public struct AggregateCrewMember: Identifiable, Codable, Equatable, Hashable, S
     public let jobs: [CrewJob]
 
     ///
+    /// Department the crew member's jobs are in, such as `"Directing"`.
+    ///
+    /// TMDb lists a person once for each department they worked in, so this can
+    /// differ from ``knownForDepartment``: an actor who directed an episode is
+    /// credited in `"Directing"` and known for `"Acting"`.
+    ///
+    public let department: String?
+
+    ///
     /// Department this person is known for.
     ///
     public let knownForDepartment: String?
@@ -74,6 +83,7 @@ public struct AggregateCrewMember: Identifiable, Codable, Equatable, Hashable, S
     ///   - gender: Crew member's gender.
     ///   - profilePath: Crew member's profile image.
     ///   - jobs: Crew member's jobs.
+    ///   - department: Department the crew member's jobs are in.
     ///   - knownForDepartment: Department this person is known for.
     ///   - isAdultOnly: Is the crew member only suitable for adults.
     ///   - totalEpisodeCount: Total episodes this crew member appears in.
@@ -86,6 +96,7 @@ public struct AggregateCrewMember: Identifiable, Codable, Equatable, Hashable, S
         gender: Gender,
         profilePath: URL?,
         jobs: [CrewJob],
+        department: String? = nil,
         knownForDepartment: String?,
         isAdultOnly: Bool?,
         totalEpisodeCount: Int,
@@ -97,6 +108,7 @@ public struct AggregateCrewMember: Identifiable, Codable, Equatable, Hashable, S
         self.gender = gender
         self.profilePath = profilePath
         self.jobs = jobs
+        self.department = department
         self.knownForDepartment = knownForDepartment
         self.isAdultOnly = isAdultOnly
         self.totalEpisodeCount = totalEpisodeCount
@@ -114,6 +126,7 @@ extension AggregateCrewMember {
         case gender
         case profilePath
         case jobs
+        case department
         case knownForDepartment
         case isAdultOnly = "adult"
         case totalEpisodeCount
@@ -140,6 +153,7 @@ extension AggregateCrewMember {
         self.gender = (try? container.decodeIfPresent(Gender.self, forKey: .gender)) ?? .unknown
         self.profilePath = try container.decodeIfPresent(URL.self, forKey: .profilePath)
         self.jobs = try container.decode([CrewJob].self, forKey: .jobs)
+        self.department = try container.decodeIfPresent(String.self, forKey: .department)
         self.knownForDepartment = try container.decodeIfPresent(
             String.self, forKey: .knownForDepartment
         )

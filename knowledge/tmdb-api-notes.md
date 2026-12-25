@@ -493,6 +493,22 @@ episode endpoint and the series credits all omit the same credit. A sweep of
 3,787 seasons found two (the other is 82873 season 3); no crew credit failed.
 `TVEpisode` skips and counts such a credit — see the ADR-0019 amendment.
 
+### A TV series' `/credits` is its latest season; `/aggregate_credits` is the series
+
+*2026-12-25.* `GET /tv/{id}/credits` returns the cast and series-level crew of
+the latest season only. The Office (2316) has 4 cast and no Steve Carell;
+Breaking Bad (1396) has no director at all, because episode directors, writers,
+cinematographers and editors are not series-level crew. `GET
+/tv/{id}/aggregate_credits` covers every season: 686 cast for The Office, sorted
+by `total_episode_count`, and each crew member's `jobs[]` with an
+`episode_count` per job. Its crew is in no useful order, so sort by episode
+count. Creators are in neither; they are `created_by` on `GET /tv/{id}`.
+An aggregate crew entry is one person in one `department`, so a person who
+worked in two departments appears twice, and `department` differs from
+`known_for_department` for about a quarter of Breaking Bad's crew.
+Natural-language search reads the aggregate (`ShowCredits+SeriesCredits.swift`,
+PR #601).
+
 ### Unknown enum-like string values should decode resiliently
 
 - Fields like `status` and `media_type` can return values not in our enums; decode
