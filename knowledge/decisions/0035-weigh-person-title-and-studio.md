@@ -25,6 +25,9 @@ look the same.
   | Title | votes of the best known, a third if the title only starts with the name |
   | Studio | a third of the votes of its fifth best known title |
 
+- "movies with X" and "movies starring X" say that X is a person, so nothing is
+  weighed. The executor gets the prompt for this, because `SearchPlan` is public
+  and has no place for it.
 - A studio is every company whose name contains the words, joined by OR. It is
   only looked up when the other readings have under 5,000 votes.
 - A nationality ("French films", "British tv shows") is a word list in the
@@ -42,7 +45,7 @@ The numbers were chosen on about 400 names against the live API. These pin them:
 | Lucy Liu (5.9) | *Lucy* | 17,710 |
 | Eric Christmas (1.2) | *A Christmas Carol* | 5,122 |
 | Debra Monk (3.3, TV) | *Monk* | 1,376 |
-| Elizabeth Marvel (5.2) | the studio | fifth film 23,862 |
+| Elizabeth Marvel (5.2) | the studio | fifth film 29,847 |
 
 ## Consequences
 
@@ -51,7 +54,8 @@ The numbers were chosen on about 400 names against the live API. These pin them:
 - `popularity` follows the news, so a name near a boundary can change sides. The
   closest above is Hitchcock, with 1.2 times the evidence of the film.
 - Some names go to the reading a person might not mean: "Emma" is Emma Watson,
-  and "Burton" and "Bay" are their own companies.
+  and "Burton", "Bay" and "Roth" are companies. Asking more of a studio would
+  lose A24, whose fifth film has 5,121 votes. The full name still works.
 - A franchise whose titles do not start with its name is still missed: "James
   Bond movies" and "Narnia movies".
 

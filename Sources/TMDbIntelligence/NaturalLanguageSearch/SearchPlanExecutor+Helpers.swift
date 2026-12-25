@@ -253,14 +253,12 @@ extension SearchPlanExecutor {
             return items
         }
 
-        return items.filter { element in
-            guard let elementDate = date(element) else {
-                return false
-            }
+        return items.filter { isReleased(date($0), within: bounds) }
+    }
 
-            let elementYear = year(of: elementDate)
-            return elementYear >= bounds.from && elementYear <= bounds.to
-        }
+    /// Whether a release date is within a range of years. One TMDb does not know is not.
+    func isReleased(_ date: Date?, within bounds: (from: Int, to: Int)) -> Bool {
+        date.map { (bounds.from ... bounds.to).contains(year(of: $0)) } ?? false
     }
 
     func applyExclusions<Element>(

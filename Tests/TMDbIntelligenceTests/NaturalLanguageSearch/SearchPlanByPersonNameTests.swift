@@ -150,6 +150,8 @@ struct SearchPlanByPersonNameTests {
         ("Lord of the Rings movies", SearchPlan(intent: .byPerson, people: ["Lord of the Rings"])),
         ("tom hanks movies", SearchPlan(intent: .byPerson, people: ["tom hanks"])),
         ("best tom hanks movies", SearchPlan(intent: .byPerson, people: ["best tom hanks"])),
+        ("the best tom hanks movies", SearchPlan(intent: .byPerson, people: ["best tom hanks"])),
+        ("the office shows", SearchPlan(intent: .byPerson, mediaType: .tv, people: ["the office"])),
         ("tom hanks movies from the 90s", SearchPlan(intent: .byPerson, people: ["tom hanks"], date: .decade(1990))),
         ("bryan cranston tv shows", SearchPlan(intent: .byPerson, mediaType: .tv, people: ["bryan cranston"]))
     ])
@@ -159,7 +161,8 @@ struct SearchPlanByPersonNameTests {
     }
 
     @Test("one word without a capital is more likely a description", arguments: [
-        "zombie movies", "best zombie movies", "good movies", "horror movies", "fight club", "cast of jaws"
+        "zombie movies", "best zombie movies", "the best movies", "The Best movies", "the latest films", "good movies",
+        "horror movies", "fight club", "cast of jaws"
     ])
     func noTentativeName(_ prompt: String) {
         #expect(planner.tentativePlan(for: prompt) == nil)

@@ -77,6 +77,48 @@ struct SearchPlanExecutorStudioTests {
         #expect(Set(dataSource.searchCompaniesQueries) == ["Disney", "Disney Pictures"])
     }
 
+    @Test("a hyphen in the company's name can be left out")
+    func hyphen() async throws {
+        stub(companies: [(1353, "Hanna-Barbera Productions")], votes: [900, 800, 700, 600, 500])
+
+        _ = try await executor.execute(SearchPlan(intent: .byPerson, people: ["Hanna Barbera"]))
+
+        #expect(dataSource.lastMovieFilter?.companies == [1353])
+    }
+
+    @Test("a studio is judged by its best known films, not by those popular now")
+    func judgedByVotes() async throws {
+        stub(companies: [(3, "Pixar")], votes: Self.marvelVotes)
+
+        _ = try await executor.execute(SearchPlan(intent: .byPerson, people: ["Pixar"]))
+
+        #expect(dataSource.discoverMoviesSorts == [.voteCount(descending: true), nil])
+    }
+
+    @Test("the plan's own company is asked for, rather than a studio in its place")
+    func otherCompany() async throws {
+        stub(person: "Elizabeth Marvel", popularity: 5.2)
+        stub(companies: [(420, "Marvel Studios")], votes: Self.marvelVotes)
+
+        _ = try await executor.execute(SearchPlan(intent: .byPerson, people: ["Marvel"], companies: ["Sony"]))
+
+        #expect(dataSource.lastMovieFilter?.withCast == [7])
+        #expect(dataSource.lastMovieFilter?.companies == [420])
+    }
+
+    @Test("a studio the plan names twice is asked for once")
+    func sameCompany() async throws {
+        stub(person: "Elizabeth Marvel", popularity: 5.2)
+        stub(companies: [(420, "Marvel Studios")], votes: Self.marvelVotes)
+
+        let result = try await executor.execute(
+            SearchPlan(intent: .byPerson, people: ["Marvel"], companies: ["Marvel"])
+        )
+
+        #expect(result.movies.count == 6)
+        #expect(dataSource.lastMovieFilter?.withCast == nil)
+    }
+
     @Test("a film-maker's own little company does not stand for them")
     func filmMakerWins() async throws {
         stub(person: "Alfred Hitchcock", popularity: 3.5)

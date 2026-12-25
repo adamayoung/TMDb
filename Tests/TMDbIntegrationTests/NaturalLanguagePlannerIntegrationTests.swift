@@ -59,7 +59,7 @@ struct NaturalLanguagePlannerIntegrationTests {
 
     private func search(_ prompt: String) async throws -> NaturalLanguageSearchResult {
         let plan = try #require(planner.confidentPlan(for: prompt))
-        return try await executor.execute(plan)
+        return try await executor.execute(plan, prompt: prompt)
     }
 
     @Test("a title question finds the right people", arguments: [
@@ -279,7 +279,8 @@ struct NaturalLanguagePlannerIntegrationTests {
         ("Zendaya movies", "Dune"),
         ("Tarantino movies", "Pulp Fiction"),
         ("Denzel movies", "Training Day"),
-        ("Cher movies", "Moonstruck")
+        ("Cher movies", "Moonstruck"),
+        ("movies starring Lucy", "Kill Bill: Vol. 1")
     ])
     func filmsByKnownPerson(_ prompt: String, title: String) async throws {
         let result = try await search(prompt)

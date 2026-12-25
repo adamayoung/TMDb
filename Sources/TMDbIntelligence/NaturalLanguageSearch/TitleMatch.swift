@@ -79,10 +79,11 @@ enum TitleMatch: Equatable {
     }
 
     /// Whether a phrase appears in a name as whole words: "Disney" in "Walt Disney
-    /// Pictures", but not "Mar" in "Marvel Studios".
+    /// Pictures", but not "Mar" in "Marvel Studios". A hyphen separates words, so
+    /// "Hanna Barbera" is in "Hanna-Barbera Productions".
     static func isPhrase(_ phrase: String, in name: String) -> Bool {
-        let phraseWords = words(in: phrase)
-        let nameWords = words(in: name)
+        let phraseWords = words(in: phrase).flatMap { $0.split(separator: "-") }
+        let nameWords = words(in: name).flatMap { $0.split(separator: "-") }
         guard !phraseWords.isEmpty, phraseWords.count <= nameWords.count else {
             return false
         }

@@ -41,14 +41,17 @@ struct SearchPlanExecutor {
     ///
     /// Executes a plan and returns the matching entities.
     ///
-    /// - Parameter plan: The plan to execute.
+    /// - Parameters:
+    ///   - plan: The plan to execute.
+    ///   - prompt: The prompt it was made from, which can say more about a name than
+    ///     the plan does: "movies starring Elvis" are not the films called Elvis.
     ///
     /// - Throws: ``NaturalLanguageSearchError/outOfScope`` if the plan is not in
     ///   scope; otherwise an error from the underlying data source.
     ///
     /// - Returns: The matching movies, TV series, and people.
     ///
-    func execute(_ rawPlan: SearchPlan) async throws -> NaturalLanguageSearchResult {
+    func execute(_ rawPlan: SearchPlan, prompt: String? = nil) async throws -> NaturalLanguageSearchResult {
         guard rawPlan.isInScope else {
             throw NaturalLanguageSearchError.outOfScope
         }
@@ -75,7 +78,7 @@ struct SearchPlanExecutor {
             return try await executeList(plan)
 
         case .byPerson:
-            return try await executeByPerson(plan, degradations: &degradations)
+            return try await executeByPerson(plan, prompt: prompt, degradations: &degradations)
 
         // `.crewRole` / `.similar` without a title can't look up credits or
         // recommendations, so they deliberately fall through to the discover path.

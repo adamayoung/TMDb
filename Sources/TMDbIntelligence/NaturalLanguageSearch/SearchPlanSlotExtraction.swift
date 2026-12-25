@@ -114,6 +114,16 @@ enum TitleExtractor {
             .joined(separator: " ")
     }
 
+    /// Removes "the" from "the best Tom Hanks", where it goes with "best". In "The
+    /// Office" it is part of the title.
+    static func droppingArticleBeforeRequest(_ name: String) -> String {
+        let words = name.split(separator: " ").map { SearchPlanLexicon.normalize(String($0)) }
+        guard words.count > 1, SearchPlanLexicon.articles.contains(words[0]), requestWords.contains(words[1]) else {
+            return name
+        }
+        return name.split(separator: " ").dropFirst().joined(separator: " ")
+    }
+
     private static func splitting(_ prompt: String, afterLeads leads: [String]) -> (lead: String, rest: String) {
         // Leads are written with a straight apostrophe; iOS types a curly one. The
         // match is made on a folded copy and mapped back by character offset, so

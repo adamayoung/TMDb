@@ -69,7 +69,7 @@ final class TMDbNaturalLanguageSearchService: NaturalLanguageSearchService {
                 return try await literalSearch(for: prompt, after: error)
             }
 
-            return try await executor.execute(plan)
+            return try await executor.execute(plan, prompt: prompt)
         } catch let error as NaturalLanguageSearchError {
             throw error
         } catch is CancellationError {

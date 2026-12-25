@@ -289,7 +289,7 @@ extension SearchPlanExecutor {
         guard !titles.isEmpty else {
             return try await executeUnderspecified(plan, degradations: &degradations)
         }
-        return result(for: titles, plan: plan, degradations: &degradations)
+        return try await result(for: titles, plan: plan, degradations: &degradations)
     }
 
 }

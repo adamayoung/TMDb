@@ -135,6 +135,30 @@ struct SearchPlanExecutorNameReadingTests {
         #expect(dataSource.lastMovieFilter?.withCast == [7])
     }
 
+    @Test("a prompt that says somebody is in the films means a person", arguments: [
+        "movies starring Lucy", "films with Lucy", "popular movies with Lucy", "what has Lucy been in"
+    ])
+    func personLead(_ prompt: String) async throws {
+        stub(person: "Lucy Liu", popularity: 5.9, for: "Lucy")
+        stub(movie: "Lucy", votes: 17710, for: "Lucy")
+        let plan = SearchPlan(intent: .byPerson, people: ["Lucy"])
+
+        _ = try await executor.execute(plan, prompt: prompt)
+
+        #expect(dataSource.lastMovieFilter?.withCast == [7])
+    }
+
+    @Test("a prompt that does not say so leaves the name open")
+    func noPersonLead() async throws {
+        stub(person: "Lucy Liu", popularity: 5.9, for: "Lucy")
+        stub(movie: "Lucy", votes: 17710, for: "Lucy")
+        let plan = SearchPlan(intent: .byPerson, people: ["Lucy"])
+
+        let result = try await executor.execute(plan, prompt: "Lucy movies")
+
+        #expect(result.movies.map(\.title) == ["Lucy"])
+    }
+
     // MARK: - Around the name
 
     @Test("words that ask for the films are dropped before a title too")
@@ -186,8 +210,8 @@ struct SearchPlanExecutorNameReadingTests {
 
     private func stubDunes() {
         dataSource.searchMoviesResult = [
-            NLSFixture.movie(id: 1, title: "Dune", year: 2021, votes: 16453, rating: 7.8),
-            NLSFixture.movie(id: 2, title: "Dune", year: 1984, votes: 3696, rating: 6.2)
+            NLSFixture.movie(id: 1, title: "Dune", genreIDs: [878, 12], year: 2021, votes: 16453, rating: 7.8),
+            NLSFixture.movie(id: 2, title: "Dune", genreIDs: [28, 878], year: 1984, votes: 3696, rating: 6.2)
         ]
     }
 
@@ -219,6 +243,43 @@ struct SearchPlanExecutorNameReadingTests {
         let result = try await executor.execute(
             SearchPlan(intent: .byPerson, people: ["Dune"], date: .decade(1950))
         )
+
+        #expect(result.movies.map(\.id) == [1, 2])
+        #expect(result.degradations.contains(.relaxedConstraints))
+    }
+
+    @Test("a filter that leaves no title does not drop the ones before it")
+    func filtersRelaxedSeparately() async throws {
+        stubDunes()
+
+        let result = try await executor.execute(
+            SearchPlan(intent: .byPerson, people: ["Dune"], date: .decade(1980), minRating: 7)
+        )
+
+        #expect(result.movies.map(\.id) == [2])
+        #expect(result.degradations.contains(.relaxedConstraints))
+    }
+
+    @Test("a genre picks among the titles")
+    func genreOnTitles() async throws {
+        stubDunes()
+
+        let result = try await executor.execute(
+            SearchPlan(intent: .byPerson, people: ["Dune"], genres: ["Action"])
+        )
+
+        #expect(result.movies.map(\.id) == [2])
+        #expect(!result.degradations.contains(.relaxedConstraints))
+    }
+
+    @Test("a company or mood, which a title search cannot apply, is reported as dropped", arguments: [
+        SearchPlan(intent: .byPerson, people: ["Dune"], companies: ["Sony"]),
+        SearchPlan(intent: .byPerson, people: ["Dune"], moodTerm: "scary")
+    ])
+    func companyOrMoodOnTitles(_ plan: SearchPlan) async throws {
+        stubDunes()
+
+        let result = try await executor.execute(plan)
 
         #expect(result.movies.map(\.id) == [1, 2])
         #expect(result.degradations.contains(.relaxedConstraints))

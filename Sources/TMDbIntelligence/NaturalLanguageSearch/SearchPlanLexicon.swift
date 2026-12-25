@@ -196,6 +196,13 @@ enum SearchPlanLexicon {
         byPersonPrefixes.contains { text.hasPrefix($0) } || contains(text, anyOf: filmographyLeads)
     }
 
+    /// Whether a prompt says that the name in it is a person's, wherever it says so:
+    /// "popular movies with X".
+    static func saysNameIsPersons(_ prompt: String) -> Bool {
+        let leads = byPersonPrefixes.map { $0.trimmingCharacters(in: .whitespaces) } + filmographyLeads
+        return contains(normalize(prompt), anyOf: leads)
+    }
+
     /// Whether normalized text has the "X movies" shape, where X may be a person.
     static func endsLikePersonsWork(_ text: String) -> Bool {
         // Trim a trailing date/runtime/rating clause so "Tom Hanks movies from the

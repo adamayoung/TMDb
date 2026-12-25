@@ -60,6 +60,7 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
         var searchCompaniesQueries: [String] = []
         var searchAllQueries: [String] = []
         var discoverMoviesCallCount = 0
+        var discoverMoviesSorts: [MovieSort?] = []
         var personTVCreditsIDs: [Person.ID] = []
     }
 
@@ -255,6 +256,10 @@ extension MockNaturalLanguageSearchDataSource {
         withLock { $0.searchAllQueries }
     }
 
+    var discoverMoviesSorts: [MovieSort?] {
+        withLock { $0.discoverMoviesSorts }
+    }
+
     var discoverMoviesCallCount: Int {
         withLock { $0.discoverMoviesCallCount }
     }
@@ -281,6 +286,7 @@ extension MockNaturalLanguageSearchDataSource {
         let (handler, result) = withLock { storage in
             storage.lastMovieFilter = filter
             storage.discoverMoviesCallCount += 1
+            storage.discoverMoviesSorts.append(sortedBy)
             return (storage.discoverMoviesHandler, storage.discoverMoviesResult)
         }
 

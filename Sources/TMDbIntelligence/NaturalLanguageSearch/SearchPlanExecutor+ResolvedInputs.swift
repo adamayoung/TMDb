@@ -70,8 +70,9 @@ extension SearchPlanExecutor {
             mediaType: plan.mediaType,
             into: &degradations
         )
-        let companyIDs = try await resolveCompanies(plan.companies, into: &degradations)
         let studioIDs = reading?.studioIDs ?? []
+        // A plan that has a studio names no company but the studio itself.
+        let companyIDs = studioIDs.isEmpty ? try await resolveCompanies(plan.companies, into: &degradations) : []
         let people = studioIDs.isEmpty
             ? try await people(for: plan, known: reading?.person, into: &degradations)
             : []

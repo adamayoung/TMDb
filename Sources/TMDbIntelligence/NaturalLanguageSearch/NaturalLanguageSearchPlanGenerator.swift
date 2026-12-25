@@ -84,8 +84,9 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         let prompt = SearchPlanLexicon.droppingCourtesy(prompt)
         let normalized = SearchPlanLexicon.normalize(prompt)
         guard !languageDetector.isConfidentlyNonEnglish(prompt), classifier.classify(prompt) == .byPerson,
-              let name = wordsBeforeSuffix(prompt: prompt, normalized: normalized),
-              TitleExtractor.droppingRequestWords(name).contains(" ")
+              let name = wordsBeforeSuffix(prompt: prompt, normalized: normalized)
+                  .map(TitleExtractor.droppingArticleBeforeRequest),
+                  TitleExtractor.droppingRequestWords(name).contains(" ")
         else {
             return nil
         }
