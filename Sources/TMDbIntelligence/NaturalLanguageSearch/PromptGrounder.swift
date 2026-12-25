@@ -54,7 +54,9 @@ enum PromptGrounder {
             date: RelativeDateParser.parse(filters),
             runtimeMaxMinutes: RuntimeRatingParser.runtimeMaxMinutes(filters),
             minRating: minRating(in: filters, generated: plan.minRating),
-            list: plan.list
+            // Beside a person a list narrows their films, so one the model filled in
+            // unasked would hide most of them.
+            list: plan.intent == .list ? plan.list : SearchPlanLexicon.listKind(in: haystack)
         )
     }
 

@@ -20,6 +20,8 @@ extension SearchPlanExecutor {
         /// The people whose films are those they worked on.
         let crewIDs: [Person.ID]
         let bounds: (from: Int, to: Int)?
+        /// The release dates a list word beside a person asks for.
+        var releaseWindow: ReleaseWindow?
         let runtimeMax: Int?
         let minRating: Double?
 
@@ -37,6 +39,7 @@ extension SearchPlanExecutor {
                 castIDs: castIDs,
                 crewIDs: crewIDs,
                 bounds: dropBounds ? nil : bounds,
+                releaseWindow: dropBounds ? nil : releaseWindow,
                 runtimeMax: runtime ? nil : runtimeMax,
                 minRating: rating ? nil : minRating
             )
@@ -65,6 +68,7 @@ extension SearchPlanExecutor {
             plan.people,
             crewRole: plan.crewRole,
             mediaType: plan.mediaType,
+            list: plan.list,
             into: &degradations
         )
         // A crew role asks for what they made. Without one, a person's films are
@@ -78,6 +82,7 @@ extension SearchPlanExecutor {
             castIDs: cast.map(\.id),
             crewIDs: crew.map(\.id),
             bounds: plan.date.map(yearBounds(for:)),
+            releaseWindow: people.isEmpty ? nil : releaseWindow(for: plan.list),
             runtimeMax: Self.sanitizedRuntime(plan.runtimeMaxMinutes),
             minRating: Self.sanitizedRating(minRating)
         )
@@ -155,7 +160,8 @@ extension SearchPlanExecutor {
     func movieFilter(plan: SearchPlan, inputs: ResolvedInputs) -> DiscoverMovieFilter {
         DiscoverMovieFilter(
             genres: inputs.genreIDs.isEmpty ? nil : inputs.genreIDs,
-            primaryReleaseYear: inputs.bounds.map(primaryReleaseYear(for:)),
+            primaryReleaseYear: inputs.bounds.map(primaryReleaseYear(for:))
+                ?? inputs.releaseWindow.map(primaryReleaseYear(touching:)),
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
             companies: inputs.companyIDs.isEmpty ? nil : inputs.companyIDs,
             runtimeMin: Self.runtimeFloor(below: inputs.runtimeMax),
@@ -215,7 +221,7 @@ extension SearchPlanExecutor {
         return value
     }
 
-    private func primaryReleaseYear(
+    func primaryReleaseYear(
         for bounds: (from: Int, to: Int)
     ) -> DiscoverMovieFilter.PrimaryReleaseYearFilter {
         bounds.from == bounds.to
@@ -278,7 +284,7 @@ extension SearchPlanExecutor {
         calendar().date(from: DateComponents(year: year, month: 12, day: 31))
     }
 
-    private func year(of date: Date) -> Int {
+    func year(of date: Date) -> Int {
         calendar().component(.year, from: date)
     }
 
@@ -291,7 +297,7 @@ extension SearchPlanExecutor {
     /// This was the local zone, to match a formatter that had no explicit zone
     /// at all. Both are now GMT, so a year boundary round-trips exactly instead
     /// of shifting a day.
-    private func calendar() -> Calendar {
+    func calendar() -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         return calendar
@@ -381,17 +387,6 @@ extension SearchPlanExecutor {
             popularity: crew.popularity,
             isAdultOnly: crew.isAdultOnly
         )
-    }
-
-}
-
-// MARK: - Interpretation
-
-extension SearchPlan {
-
-    /// A short, human-readable restatement of the plan for display.
-    var interpretationText: String? {
-        title
     }
 
 }

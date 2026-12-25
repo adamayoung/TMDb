@@ -54,7 +54,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             return findPlan(prompt: prompt)
 
         case .list:
-            return listPlan(normalized: normalized)
+            return listPlan(prompt: prompt, normalized: normalized)
 
         case .castOf:
             return titlePlan(.castOf, prompt: prompt, leads: SearchPlanLexicon.castLeads)
@@ -84,13 +84,14 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         return SearchPlan(intent: .find, title: title)
     }
 
-    private func listPlan(normalized: String) -> SearchPlan? {
+    private func listPlan(prompt: String, normalized: String) -> SearchPlan? {
         guard let kind = SearchPlanLexicon.listKind(in: normalized) else {
             return nil
         }
         return SearchPlan(
             intent: .list,
             mediaType: SearchPlanLexicon.mediaType(in: normalized),
+            title: ListRequest.mayBeTitle(prompt) ? prompt.trimmingCharacters(in: .whitespacesAndNewlines) : nil,
             list: kind
         )
     }
@@ -129,13 +130,19 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     }
 
     private func byPersonPlan(prompt: String, normalized: String) -> SearchPlan? {
+        // A list word beside the person ("popular movies with Tom Hanks") hides that
+        // shape, so names and roles are read without it. The other slots are read
+        // from the whole prompt, because "highly rated" is a rating too.
+        let request = ListRequest.personPrompt(in: prompt) ?? prompt
+        let normalizedRequest = SearchPlanLexicon.normalize(request)
+
         // The prompt's shape comes first because name recognition cuts, pads and
         // splits names ("Michael" for "Michael B. Jordan"). Recognition finds the
         // names the shape cannot, as in "films Bruce Willis has been in", and the
         // second one in "movies starring Tom Hanks with Meg Ryan". There it gives
         // the first name whole, so it has not cut that one.
-        var people = structuralPeople(prompt: prompt, normalized: normalized)
-        let recognised = personExtractor.people(in: prompt)
+        var people = Self.structuralPeople(prompt: request, normalized: normalizedRequest)
+        let recognised = personExtractor.people(in: request)
         if people.allSatisfy(recognised.contains), recognised.count > people.count {
             people = recognised
         }
@@ -153,16 +160,17 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             intent: .byPerson,
             mediaType: titleMediaType(normalized),
             people: people,
-            crewRole: SearchPlanLexicon.crewRoleForByPerson(normalized),
+            crewRole: SearchPlanLexicon.crewRoleForByPerson(normalizedRequest),
             date: RelativeDateParser.parse(normalized),
             runtimeMaxMinutes: RuntimeRatingParser.runtimeMaxMinutes(normalized),
-            minRating: RuntimeRatingParser.minRating(normalized)
+            minRating: RuntimeRatingParser.minRating(normalized),
+            list: SearchPlanLexicon.listKind(in: normalized)
         )
     }
 
     /// Reads a person's name from the prompt's structure: the text following a
     /// lead ("directed by X") or preceding a suffix ("Scarlett Johansson films").
-    private func structuralPeople(prompt: String, normalized: String) -> [String] {
+    static func structuralPeople(prompt: String, normalized: String) -> [String] {
         if SearchPlanLexicon.byPersonPrefixes.contains(where: { normalized.hasPrefix($0) }) {
             let name = TitleExtractor.personName(from: prompt, strippingLeads: SearchPlanLexicon.byPersonPrefixes)
             return name.isEmpty ? [] : [name]

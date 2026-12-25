@@ -150,6 +150,7 @@ public struct SearchPlan: Sendable, Equatable {
 
         enum Kind: Hashable {
             case trending
+            case trendingThisWeek
             case popular
             case topRated
             case nowPlaying
@@ -163,8 +164,11 @@ public struct SearchPlan: Sendable, Equatable {
             self.kind = kind
         }
 
-        /// Trending titles.
+        /// Titles trending today.
         public static let trending = ListKind(kind: .trending)
+
+        /// Titles trending over the last seven days.
+        public static let trendingThisWeek = ListKind(kind: .trendingThisWeek)
 
         /// Popular titles.
         public static let popular = ListKind(kind: .popular)
@@ -175,7 +179,7 @@ public struct SearchPlan: Sendable, Equatable {
         /// Movies now playing in cinemas.
         public static let nowPlaying = ListKind(kind: .nowPlaying)
 
-        /// Upcoming movie releases.
+        /// Movies not released yet, or TV series that have not started.
         public static let upcoming = ListKind(kind: .upcoming)
 
         /// TV series airing today.
@@ -187,6 +191,7 @@ public struct SearchPlan: Sendable, Equatable {
         public var description: String {
             switch kind {
             case .trending: "trending"
+            case .trendingThisWeek: "trendingThisWeek"
             case .popular: "popular"
             case .topRated: "topRated"
             case .nowPlaying: "nowPlaying"
@@ -269,6 +274,10 @@ public struct SearchPlan: Sendable, Equatable {
 
     ///
     /// The curated list requested, when `intent` is ``Intent/list``.
+    ///
+    /// For ``Intent/byPerson`` it is the list word the prompt used beside the
+    /// person, as in "upcoming Tom Hanks movies". ``ListKind/upcoming`` and
+    /// ``ListKind/nowPlaying`` narrow that person's titles by release date.
     ///
     public let list: ListKind?
 

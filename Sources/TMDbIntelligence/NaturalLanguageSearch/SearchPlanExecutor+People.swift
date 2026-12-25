@@ -42,17 +42,24 @@ extension SearchPlanExecutor {
     ///     of one name.
     ///   - mediaType: The kind of title the plan asks for, which is where a name
     ///     that may be a title is looked up.
+    ///   - list: The list word beside the names. With one, a word that finds only
+    ///     somebody obscure is not taken for a name.
     ///   - degradations: Receives a note for each name nobody has.
     ///
     func resolvePeople(
         _ names: [String],
         crewRole: String? = nil,
         mediaType: SearchPlan.MediaType? = nil,
+        list: SearchPlan.ListKind? = nil,
         into degradations: inout [SearchDegradation]
     ) async throws -> [PersonListItem] {
         var people: [PersonListItem] = []
         for name in names {
             let found = try await self.people(named: name, crewRole: crewRole, mediaType: mediaType)
+            if list != nil, found.people.count == 1, !Self.isKnownPerson(found.people[0], named: name) {
+                degradations.append(.unresolvedPerson(name))
+                continue
+            }
             people += found.people
             degradations += found.missing.map(SearchDegradation.unresolvedPerson)
         }
@@ -222,6 +229,7 @@ extension SearchPlanExecutor {
             plan.people,
             crewRole: plan.crewRole,
             mediaType: plan.mediaType,
+            list: plan.list,
             into: &degradations
         )
         guard !people.isEmpty else {
@@ -240,12 +248,31 @@ extension SearchPlanExecutor {
 
         let bounds = plan.date.map(yearBounds(for:))
         series = filterByYear(series, bounds: bounds, date: { $0.firstAirDate })
+        series = narrowed(series, for: plan, into: &degradations)
         series = applyExclusions(series, plan: plan, name: { $0.name }, into: &degradations)
         return NaturalLanguageSearchResult(
             interpretation: plan.interpretationText,
             tvSeries: cap(dedupe(series)),
             degradations: degradations
         )
+    }
+
+    /// Applies the rating floor and list word of a plan, each unless it would leave
+    /// nothing.
+    private func narrowed(
+        _ series: [TVSeriesListItem],
+        for plan: SearchPlan,
+        into degradations: inout [SearchDegradation]
+    ) -> [TVSeriesListItem] {
+        let window = releaseWindow(for: plan.list)
+        let floor = Self.sanitizedRating(plan.minRating)
+        let released = series.filter { window?.contains($0.firstAirDate) ?? true }
+        let candidates = released.isEmpty ? series : released
+        let rated = candidates.filter { ($0.voteAverage ?? 0) >= floor ?? 0 }
+        if !series.isEmpty, released.isEmpty || rated.isEmpty {
+            degradations.append(.relaxedConstraints)
+        }
+        return rated.isEmpty ? candidates : rated
     }
 
     ///
@@ -262,7 +289,9 @@ extension SearchPlanExecutor {
         degradations: inout [SearchDegradation]
     ) async throws -> NaturalLanguageSearchResult {
         let query = plan.people.joined(separator: " ")
-        guard plan.intent == .byPerson, !query.isEmpty else {
+        // "popular movies with subtitles" is after popular movies, not that title.
+        let mayBeTitle = plan.list == nil || query.contains(where: \.isUppercase)
+        guard plan.intent == .byPerson, !query.isEmpty, mayBeTitle else {
             return try await executeUnderspecified(plan, degradations: &degradations)
         }
 
