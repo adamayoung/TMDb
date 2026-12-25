@@ -116,6 +116,9 @@ public struct SearchPlan: Sendable, Equatable {
         /// The current calendar year.
         case thisYear
 
+        /// The calendar year before the current one.
+        case lastYear
+
         /// Recent releases (a small trailing window).
         case recent
 

@@ -87,9 +87,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Breaking:** `SearchPlan.RelativeDate` (in `TMDbIntelligence`) gains
   `since(Int)` and `upTo(Int)`, for a date with one end open: "since 2015" is
-  `since(2015)` and "before 1980" is `upTo(1979)`. A `switch` over
-  `RelativeDate` with no `default:` needs the two new cases. A lone upper bound
-  from the on-device model, which used to become `exactYear`, is now `upTo`.
+  `since(2015)` and "before 1980" is `upTo(1979)`. It also gains `lastYear`, the
+  calendar year before the current one (#619). A `switch` over `RelativeDate`
+  with no `default:` needs the three new cases. A lone upper bound from the
+  on-device model, which used to become `exactYear`, is now `upTo`.
 
 ### Deprecated
 
@@ -216,6 +217,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A popular or top rated list keeps every date and runtime it is given.
     "popular movies from the last 5 years", "popular movies in the eighties" and
     "popular movies under 2 hrs" returned today's popular list unfiltered.
+  - "last year" and "the past year" are the previous calendar year, so "horror
+    movies from last year" no longer returns every year. "the last few years"
+    counts back three years and "the last couple of years" two. "Last Year at
+    Marienbad" is still a title (#619).
   - More ways of giving a maximum runtime are read: "under 2 hrs", "under 90
     mins", "shorter than 2 hours", "under an hour and a half" (which was read as
     an hour), "under 2 hours 30 minutes" (which was read as 2 hours) and "under

@@ -240,6 +240,8 @@ extension SearchPlanExecutor {
         switch date {
         case .thisYear:
             return (current, current)
+        case .lastYear:
+            return (current - 1, current - 1)
         case .recent:
             return (current - 1, current)
         case .lastNYears(let years):

@@ -68,6 +68,28 @@ struct SearchPlanListWordTests {
         #expect(plan("top rated movies by Steven Spielberg")?.crewRole == "Director")
     }
 
+    @Test("a person keeps last year beside a list word", arguments: [
+        "popular Tom Hanks movies from last year", "popular Tom Hanks movies last year",
+        "last year's popular Tom Hanks movies", "popular movies from last year with Tom Hanks",
+        "movies with Tom Hanks that were popular last year", "Tom Hanks movies popular last year"
+    ])
+    func lastYear(_ prompt: String) {
+        #expect(plan(prompt)?.intent == .byPerson)
+        #expect(plan(prompt)?.people == ["Tom Hanks"])
+        #expect(plan(prompt)?.date == .lastYear)
+        #expect(plan(prompt)?.list == .popular)
+    }
+
+    @Test("a list for last year with nobody named is still a filtered list", arguments: [
+        "popular movies last year", "last year's most popular movies", "movies that were popular last year",
+        "what movies were popular last year?", "what was popular last year", "most popular movies of the past year"
+    ])
+    func lastYearList(_ prompt: String) {
+        #expect(plan(prompt)?.people.isEmpty == true)
+        #expect(plan(prompt)?.title == nil)
+        #expect(plan(prompt)?.date == .lastYear)
+    }
+
     @Test("a person's films with no list word carry no list")
     func noListWord() {
         #expect(plan("movies with Tom Hanks")?.list == nil)

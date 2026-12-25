@@ -25,6 +25,8 @@ struct PromptGrounderSlotTests {
     @Test("does not read a date from the title a question is about", arguments: [
         (SearchPlan(intent: .crewRole, title: "Blade Runner 2049", crewRole: "Director"), "who shot Blade Runner 2049"),
         (SearchPlan(intent: .castOf, title: "1917"), "anyone famous in 1917?"),
+        (SearchPlan(intent: .find, title: "Last Year at Marienbad"), "Last Year at Marienbad"),
+        (SearchPlan(intent: .castOf, title: "Last Year at Marienbad"), "anyone famous in Last Year at Marienbad?"),
         (SearchPlan(intent: .similar, title: "That '70s Show"), "something along the lines of That '70s Show")
     ])
     func yearInTitle(_ raw: SearchPlan, prompt: String) {
@@ -76,6 +78,8 @@ struct PromptGrounderSlotTests {
         ("sci-fi movies from 1990 to 1999", .between(start: 1990, end: 1999)),
         ("recent thrillers", .recent),
         ("horror movies from this year", .thisYear),
+        ("horror movies from last year", .lastYear),
+        ("horror movies from the last few years", .lastNYears(3)),
         ("thrillers from the last five years", .lastNYears(5))
     ] as [(String, SearchPlan.RelativeDate)])
     func dateInPrompt(_ prompt: String, expected: SearchPlan.RelativeDate) {

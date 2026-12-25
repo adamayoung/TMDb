@@ -72,7 +72,7 @@ enum ListRequest {
     private static let connectives: Set = [
         "a", "an", "the", "that", "which", "and", "is", "are", "was", "were", "at", "in", "on", "of", "for",
         "right", "now", "currently", "today", "tonight", "ever", "all", "time", "moment",
-        "this", "day", "week", "month", "year", "weekly", "most"
+        "this", "last", "past", "day", "week", "month", "year", "year's", "weekly", "most"
     ]
 
     private static let questionWords: Set = [
