@@ -38,6 +38,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   date range are matched. It is separate from `watchRegion`, which only
   applies to the watch provider filters (#550).
 
+- `AggregateCrewMember.department` — the department a TV series or season
+  crew member's jobs are in. TMDb lists a person once for each department they
+  worked in, so it can differ from `knownForDepartment`: an actor who directed
+  an episode is credited in `"Directing"` and known for `"Acting"`. The
+  natural-language search now reports this department for a series' crew.
+
 ### Changed
 
 - **Breaking:** `HTTPRequest.Method` is now a struct with static members

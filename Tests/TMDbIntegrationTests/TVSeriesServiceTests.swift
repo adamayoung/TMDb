@@ -76,6 +76,7 @@ struct TVSeriesServiceTests {
 
         #expect(!credits.cast.isEmpty)
         #expect(!credits.crew.isEmpty)
+        #expect(credits.crew.allSatisfy { $0.department?.isEmpty == false })
     }
 
     @Test("reviews")

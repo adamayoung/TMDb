@@ -494,7 +494,11 @@ cinematographers and editors are not series-level crew. `GET
 by `total_episode_count`, and each crew member's `jobs[]` with an
 `episode_count` per job. Its crew is in no useful order, so sort by episode
 count. Creators are in neither; they are `created_by` on `GET /tv/{id}`.
-Natural-language search reads the aggregate (`ShowCredits+SeriesCredits.swift`).
+An aggregate crew entry is one person in one `department`, so a person who
+worked in two departments appears twice, and `department` differs from
+`known_for_department` for about a quarter of Breaking Bad's crew.
+Natural-language search reads the aggregate (`ShowCredits+SeriesCredits.swift`,
+PR #601).
 
 ### Unknown enum-like string values should decode resiliently
 

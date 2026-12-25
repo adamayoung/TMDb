@@ -25,11 +25,17 @@ struct SeriesCreditsTests {
         )
     }
 
-    private static func crew(id: Int, name: String, jobs: [(String, Int)]) -> AggregateCrewMember {
+    private static func crew(
+        id: Int,
+        name: String,
+        jobs: [(String, Int)],
+        department: String? = nil,
+        knownFor: String? = nil
+    ) -> AggregateCrewMember {
         AggregateCrewMember(
             id: id, name: name, originalName: name, gender: .unknown, profilePath: nil,
             jobs: jobs.map { CrewJob(creditID: "j\(id)\($0.0)", job: $0.0, episodeCount: $0.1) },
-            knownForDepartment: nil, isAdultOnly: false,
+            department: department, knownForDepartment: knownFor, isAdultOnly: false,
             totalEpisodeCount: jobs.map(\.1).reduce(0, +), popularity: nil
         )
     }
@@ -60,6 +66,26 @@ struct SeriesCreditsTests {
 
         #expect(credits.crew.map(\.job) == ["Writer", "Director"])
         #expect(credits.crew.map(\.id) == [66633, 66633])
+    }
+
+    @Test("a credit's department is the one it was made in, not the one the person is known for")
+    func departmentIsTheCredits() {
+        let credits = ShowCredits(TVSeriesAggregateCredits(
+            id: 1396,
+            cast: [],
+            crew: [
+                Self.crew(
+                    id: 17419, name: "Bryan Cranston", jobs: [("Director", 3)],
+                    department: "Directing", knownFor: "Acting"
+                ),
+                Self.crew(id: 2, name: "Michelle MacLaren", jobs: [("Director", 11)], knownFor: "Directing"),
+                Self.crew(id: 3, name: "Adam Bernstein", jobs: [("Director", 8)])
+            ]
+        ))
+
+        #expect(credits.crew.map(\.name) == ["Michelle MacLaren", "Adam Bernstein", "Bryan Cranston"])
+        #expect(credits.crew.map(\.department) == ["Directing", "", "Directing"])
+        #expect(credits.crew.map(\.knownForDepartment) == ["Directing", nil, "Acting"])
     }
 
     @Test("crew are ordered by the episodes they worked on in that job")

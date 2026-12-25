@@ -44,7 +44,7 @@ extension ShowCredits {
                 name: member.name,
                 originalName: member.originalName,
                 job: job.job,
-                department: member.knownForDepartment ?? "",
+                department: member.department ?? member.knownForDepartment ?? "",
                 knownForDepartment: member.knownForDepartment,
                 gender: member.gender,
                 profilePath: member.profilePath,
