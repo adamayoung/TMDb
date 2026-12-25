@@ -23,6 +23,49 @@ struct SearchPlanByPersonNameTests {
         languageDetector: MockPromptLanguageDetector()
     )
 
+    /// What `NLTagger` returned for each prompt on macOS 27.3.
+    @Test("a name in the prompt is not replaced by a recognised one that is cut, padded or split", arguments: [
+        ("movies with Michael B. Jordan", ["Michael"], "Michael B. Jordan"),
+        ("Bong Joon Ho movies", ["Joon"], "Bong Joon Ho"),
+        ("Tom hanks movies", ["Tom"], "Tom hanks"),
+        ("Tarantino movies", ["Tarantino movies"], "Tarantino"),
+        ("films starring Leonardo DiCaprio", ["starring Leonardo DiCaprio"], "Leonardo DiCaprio"),
+        ("J.J. Abrams movies", ["J.J", "Abrams"], "J.J. Abrams"),
+        ("films with Al Pacino & Robert De Niro", ["Al Pacino"], "Al Pacino & Robert De Niro")
+    ])
+    func recognisedNameDoesNotReplace(_ prompt: String, recognised: [String], name: String) {
+        let extractor = MockPersonNameExtractor()
+        extractor.result = recognised
+
+        let plan = NaturalLanguageSearchPlanGenerator(
+            classifier: RuleBasedIntentClassifier(),
+            personExtractor: extractor,
+            languageDetector: MockPromptLanguageDetector()
+        ).confidentPlan(for: prompt)
+
+        #expect(plan?.intent == .byPerson)
+        #expect(plan?.people == [name])
+    }
+
+    @Test("a recognised name is used when the prompt's shape gives none", arguments: [
+        ("films Bruce Willis has been in", "Bruce Willis"),
+        ("what movies has Zendaya been in", "Zendaya"),
+        ("I want to watch a Tom Hanks movie", "Tom Hanks")
+    ])
+    func recognisedNameFillsIn(_ prompt: String, name: String) {
+        let extractor = MockPersonNameExtractor()
+        extractor.result = [name]
+
+        let plan = NaturalLanguageSearchPlanGenerator(
+            classifier: RuleBasedIntentClassifier(),
+            personExtractor: extractor,
+            languageDetector: MockPromptLanguageDetector()
+        ).confidentPlan(for: prompt)
+
+        #expect(plan?.intent == .byPerson)
+        #expect(plan?.people == [name])
+    }
+
     /// Whether "Best" asks for Tom Hanks' films or starts a title, as "Top" does
     /// in "Top Gun movies", is for the executor to find out from TMDb.
     @Test("words in front of a name stay with it for the executor to weigh", arguments: [

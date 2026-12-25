@@ -90,16 +90,54 @@ extension SearchPlanExecutor {
         // "Tom Hanks and Meg Ryan" is two names, but only once nobody turns out
         // to have the whole of it as theirs.
         let parts = Self.splittingNames(names)
-        guard parts.count > 1 else {
-            return ([], [name])
+        let found = parts.count > 1
+            ? try await people(namedInTurn: parts, crewRole: crewRole)
+            : (people: [], missing: [name])
+        guard !found.missing.isEmpty else {
+            return found
         }
+        return try await recognisedPeople(
+            in: names,
+            moreThan: found.people.count,
+            crewRole: crewRole,
+            mediaType: mediaType
+        ) ?? found
+    }
+
+    /// The people name recognition finds in a name nobody has, such as Sean
+    /// Connery in "Sean Connery Bond". Nil when they are no more than the people
+    /// already found.
+    ///
+    /// Recognition is the last resort because it also cuts names that are right:
+    /// it reads "Michael" in "Michael B. Jordan", and "John" in the title "John
+    /// Wick".
+    private func recognisedPeople(
+        in name: String,
+        moreThan count: Int,
+        crewRole: String?,
+        mediaType: SearchPlan.MediaType?
+    ) async throws -> (people: [PersonListItem], missing: [String])? {
+        let recognised = personExtractor?.people(in: name) ?? []
+        guard !recognised.isEmpty, recognised != [name], try await !isTitle(name, mediaType: mediaType) else {
+            return nil
+        }
+        let found = try await people(namedInTurn: recognised, crewRole: crewRole)
+        return found.people.count > count ? found : nil
+    }
+
+    private func people(
+        namedInTurn names: [String],
+        crewRole: String?
+    ) async throws -> (people: [PersonListItem], missing: [String]) {
         var people: [PersonListItem] = []
         var missing: [String] = []
-        for part in parts {
-            if let person = try await person(named: part, crewRole: crewRole) {
+        for name in names {
+            guard let person = try await person(named: name, crewRole: crewRole) else {
+                missing.append(name)
+                continue
+            }
+            if !people.contains(where: { $0.id == person.id }) {
                 people.append(person)
-            } else {
-                missing.append(part)
             }
         }
         return (people, missing)

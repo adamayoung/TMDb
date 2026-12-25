@@ -58,6 +58,49 @@
             #expect(!result.movies.isEmpty)
         }
 
+        @Test("a name that name recognition cuts, pads or splits finds the person named", arguments: [
+            ("films starring Leonardo DiCaprio", "Titanic"),
+            ("Tarantino movies", "Pulp Fiction"),
+            ("Denzel movies", "Training Day"),
+            ("Michael B. Jordan movies", "Black Panther"),
+            ("movies with Michael B. Jordan", "Black Panther"),
+            ("movies with Jennifer Love Hewitt", "I Know What You Did Last Summer"),
+            ("Tom hanks movies", "Forrest Gump"),
+            ("Bong Joon Ho movies", "Memories of Murder"),
+            ("Song Kang-ho movies", "Memories of Murder"),
+            ("J.J. Abrams movies", "Star Wars: The Force Awakens")
+        ])
+        func mangledName(_ prompt: String, title: String) async throws {
+            let result = try await search.search(matching: prompt)
+            #expect(result.movies.contains { $0.title == title })
+            #expect(result.degradations.isEmpty)
+        }
+
+        @Test("a name only name recognition can find is found", arguments: [
+            ("films Bruce Willis has been in", "Die Hard"),
+            ("what movies has Zendaya been in", "Dune"),
+            ("I want to watch a Tom Hanks movie", "Forrest Gump"),
+            ("Sean Connery Bond movies", "Dr. No"),
+            ("Best Tom Hanks movies", "Forrest Gump"),
+            ("Tom Hanks's movies", "Forrest Gump"),
+            ("movies with Tom Hanks and Meg Ryan", "Sleepless in Seattle")
+        ])
+        func recognisedName(_ prompt: String, title: String) async throws {
+            let result = try await search.search(matching: prompt)
+            #expect(result.movies.contains { $0.title == title })
+            #expect(result.degradations.isEmpty)
+        }
+
+        @Test("two names find only the films with both people", arguments: [
+            ("films with Al Pacino & Robert De Niro", "Heat", "The Godfather"),
+            ("movies with both Brad Pitt and Edward Norton", "Fight Club", "The Grand Budapest Hotel")
+        ])
+        func twoNames(_ prompt: String, shared: String, withOneOfThem: String) async throws {
+            let result = try await search.search(matching: prompt)
+            #expect(result.movies.contains { $0.title == shared })
+            #expect(!result.movies.contains { $0.title == withOneOfThem })
+        }
+
         @Test("tv shows with a named actor returns results from person credits")
         func byPersonTV() async throws {
             // Exercises the person-credits path (discover/tv can't filter by person).
