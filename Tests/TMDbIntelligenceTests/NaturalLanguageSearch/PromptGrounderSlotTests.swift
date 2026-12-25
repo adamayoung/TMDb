@@ -35,6 +35,10 @@ struct PromptGrounderSlotTests {
         ("scary movies", nil),
         ("horror movies under 90 minutes", 90),
         ("action movies under two hours", 120),
+        ("comedies 90 minutes or less", 90),
+        ("thrillers two and a half hours max", 150),
+        ("horror movies max 90 minutes", 90),
+        ("horror movies over 150 minutes", nil),
         ("popular movies over 2 hours", nil)
     ] as [(String, Int?)])
     func runtime(_ prompt: String, expected: Int?) {
@@ -98,6 +102,36 @@ struct PromptGrounderSlotTests {
         let raw = SearchPlan(intent: .browse, title: prompt, date: .thisYear)
 
         #expect(PromptGrounder.ground(raw, prompt: prompt).date == .decade(1980))
+    }
+
+    @Test("keeps the model's rating when the prompt gives that number", arguments: [
+        ("horror movies rated above 8", 8.0, 8.0),
+        ("sci-fi movies rated at least 7.5", 7.5, 7.5),
+        ("thrillers with at least 8 stars", 8.0, 8.0),
+        ("horror movies rated above 8", 6.0, nil),
+        ("movies like Apollo 13", 7.0, nil)
+    ] as [(String, Double, Double?)])
+    func ratingInPrompt(_ prompt: String, generated: Double, expected: Double?) {
+        let raw = SearchPlan(intent: .browse, minRating: generated)
+
+        #expect(PromptGrounder.ground(raw, prompt: prompt).minRating == expected)
+    }
+
+    @Test("does not read a date from a title to leave out", arguments: [
+        ("war movies except 1917", "1917"),
+        ("sci-fi movies but not Blade Runner 2049", "Blade Runner 2049")
+    ])
+    func yearInExcludedTitle(_ prompt: String, title: String) {
+        let raw = SearchPlan(intent: .browse, excludeTitles: [title], date: .thisYear)
+
+        #expect(PromptGrounder.ground(raw, prompt: prompt).date == nil)
+    }
+
+    @Test("does not read a date from a title in a list request")
+    func yearInTitleOfBrowsePlan() {
+        let raw = SearchPlan(intent: .browse, title: "2012", moodTerm: "scary", date: .lastNYears(5))
+
+        #expect(PromptGrounder.ground(raw, prompt: "scary movies such as 2012").date == nil)
     }
 
 }

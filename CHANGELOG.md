@@ -246,6 +246,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     movies from the 80s". These filters now come from the words in the prompt,
     so in a language other than English only a year such as "1994" is understood
     (#615).
+  - "90 minutes or less" and "max 90 minutes" are read as a maximum runtime
+    (#615).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.

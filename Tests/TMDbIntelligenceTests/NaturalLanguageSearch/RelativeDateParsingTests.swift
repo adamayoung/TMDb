@@ -112,6 +112,8 @@ struct RuntimeDurationParsingTests {
         ("popular movies under 2 hrs", 120),
         ("popular movies under 90 min", 90),
         ("popular movies under 90 mins", 90),
+        ("popular movies 90 minutes or less", 90),
+        ("popular movies max 2 hrs", 120),
         ("popular movies under an hour and a half", 90),
         ("popular movies under two and a half hours", 150),
         ("popular movies under 2 hours 30 minutes", 150),

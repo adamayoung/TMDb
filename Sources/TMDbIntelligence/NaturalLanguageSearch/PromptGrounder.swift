@@ -33,7 +33,8 @@ enum PromptGrounder {
             return !trimmed.isEmpty && SearchPlanLexicon.contains(haystack, trimmed)
         }
         let title = plan.title.flatMap { present($0) ? $0 : nil }
-        let filters = filterWords(in: haystack, intent: plan.intent, title: title)
+        let excludeTitles = plan.excludeTitles.filter(present)
+        let filters = filterWords(in: haystack, titles: excludeTitles + [title].compactMap(\.self))
 
         return SearchPlan(
             intent: plan.intent,
@@ -46,12 +47,12 @@ enum PromptGrounder {
             people: plan.people.filter(present),
             crewRole: plan.crewRole.flatMap(nonBlank),
             genres: plan.genres,
-            excludeTitles: plan.excludeTitles.filter(present),
+            excludeTitles: excludeTitles,
             companies: plan.companies.filter(present),
             moodTerm: plan.moodTerm.flatMap(nonBlank),
             date: RelativeDateParser.parse(filters),
             runtimeMaxMinutes: RuntimeRatingParser.runtimeMaxMinutes(filters),
-            minRating: RuntimeRatingParser.minRating(filters),
+            minRating: minRating(in: filters, generated: plan.minRating),
             list: plan.list
         )
     }
@@ -61,18 +62,29 @@ enum PromptGrounder {
         value.allSatisfy(\.isWhitespace) ? nil : value
     }
 
-    /// The part of a normalized prompt that can hold a date, runtime or rating.
+    /// The words of a normalized prompt that can hold a date, runtime or rating.
     ///
-    /// A question about one title does not include the title, so "2049" in "who
-    /// shot Blade Runner 2049" is not a year. Other intents keep the whole prompt,
-    /// because the model may repeat all of it as the title.
-    private static func filterWords(in prompt: String, intent: SearchPlan.Intent, title: String?) -> String {
-        guard let title, [.castOf, .crewRole, .similar].contains(intent) else {
-            return prompt
+    /// Titles are left out, so "2049" in "who shot Blade Runner 2049" and "1917"
+    /// in "war movies except 1917" are not years. The model may repeat the whole
+    /// prompt as the title, so a filter at the end of a title is kept, and so is
+    /// a prompt that has nothing but the title in it.
+    private static func filterWords(in prompt: String, titles: [String]) -> String {
+        let remaining = titles.reduce(" \(prompt) ") { words, title in
+            let name = TitleExtractor.title(from: title, strippingLeads: [])
+            return words.replacingOccurrences(of: " \(SearchPlanLexicon.normalize(name)) ", with: " ")
         }
-        return " \(prompt) "
-            .replacingOccurrences(of: " \(SearchPlanLexicon.normalize(title)) ", with: " ")
-            .trimmingCharacters(in: .whitespaces)
+        .trimmingCharacters(in: .whitespaces)
+        return remaining.isEmpty ? prompt : remaining
+    }
+
+    /// A rating the parser reads, or the model's when the prompt gives that number
+    /// ("rated above 8"), which the parser cannot read.
+    ///
+    /// A runtime gets no such allowance: the model gives "over 90 minutes" as a
+    /// maximum of 90.
+    private static func minRating(in words: String, generated: Double?) -> Double? {
+        let numbers = words.split(separator: " ").compactMap { Double($0) }
+        return RuntimeRatingParser.minRating(words) ?? generated.flatMap { numbers.contains($0) ? $0 : nil }
     }
 
 }
