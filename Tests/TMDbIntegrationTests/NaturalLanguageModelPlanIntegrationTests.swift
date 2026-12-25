@@ -87,11 +87,27 @@ struct NaturalLanguageModelPlanIntegrationTests {
             moodTerm: "", date: .lastNYears(5), runtimeMaxMinutes: 0, minRating: 0
         ))
 
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        let years = result.movies.compactMap(\.releaseDate).map { calendar.component(.year, from: $0) }
+        let years = releaseYears(of: result)
         #expect(!years.isEmpty)
         #expect(years.allSatisfy { (1980 ... 1989).contains($0) })
+    }
+
+    @Test("last year gives films from the previous calendar year only")
+    func lastYear() async throws {
+        let result = try await search("horror movies from last year", modelPlan: SearchPlan(
+            intent: .browse, mediaType: .movie, title: "", crewRole: "", genres: ["horror"],
+            moodTerm: "", date: .lastNYears(5), runtimeMaxMinutes: 0, minRating: 0
+        ))
+
+        let lastYear = Calendar(identifier: .gregorian).component(.year, from: .now) - 1
+        #expect(Set(releaseYears(of: result)) == [lastYear])
+        #expect(!result.degradations.contains(.relaxedConstraints))
+    }
+
+    private func releaseYears(of result: NaturalLanguageSearchResult) -> [Int] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return result.movies.compactMap(\.releaseDate).map { calendar.component(.year, from: $0) }
     }
 
 }

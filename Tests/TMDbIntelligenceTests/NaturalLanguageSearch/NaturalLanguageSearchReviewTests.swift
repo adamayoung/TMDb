@@ -67,12 +67,15 @@ struct SearchPlanExecutorReviewTests {
         #expect(result.degradations.contains(.underspecified))
     }
 
-    @Test("thisYear and recent resolve to the right bounds")
+    @Test("thisYear, lastYear and recent resolve to the right bounds")
     func thisYearAndRecentBounds() async throws {
         dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1)]
 
         _ = try await executor.execute(SearchPlan(intent: .browse, date: .thisYear))
         #expect(dataSource.lastMovieFilter?.primaryReleaseYear == .on(2026))
+
+        _ = try await executor.execute(SearchPlan(intent: .browse, date: .lastYear))
+        #expect(dataSource.lastMovieFilter?.primaryReleaseYear == .on(2025))
 
         _ = try await executor.execute(SearchPlan(intent: .browse, date: .recent))
         #expect(dataSource.lastMovieFilter?.primaryReleaseYear == .between(start: 2025, end: 2026))
