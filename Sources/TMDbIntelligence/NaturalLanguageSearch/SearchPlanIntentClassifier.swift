@@ -56,9 +56,7 @@ struct RuleBasedIntentClassifier: IntentClassifying {
         if SearchPlanLexicon.isSimilar(text) { families.append(.similar) }
         if SearchPlanLexicon.isCastOf(text) { families.append(.castOf) }
         if SearchPlanLexicon.crewRoleJob(in: text) != nil { families.append(.crewRole) }
-        if SearchPlanLexicon.isByPerson(text), !SearchPlanLexicon.isMovieTitle(prompt) {
-            families.append(.byPerson)
-        }
+        if isByPerson(prompt: prompt, text: text) { families.append(.byPerson) }
 
         if families.count == 1 {
             return families[0]
@@ -71,6 +69,30 @@ struct RuleBasedIntentClassifier: IntentClassifying {
         // No high-precision intent. A bare title/name is `find`; anything with
         // discover/mood cues (genre, decade, runtime, rating, mood) is deferred.
         return SearchPlanLexicon.hasDiscoverCue(text) ? nil : .find
+    }
+
+    /// Whether the prompt asks for a person's work, rather than ending in "movie"
+    /// because a title does ("Bee Movie", "cast of The LEGO Movie").
+    private func isByPerson(prompt: String, text: String) -> Bool {
+        guard SearchPlanLexicon.isByPerson(text) else {
+            return false
+        }
+
+        let titleLeads = SearchPlanLexicon.titleLeads(in: text)
+        guard !titleLeads.isEmpty else {
+            return !SearchPlanLexicon.isMovieTitle(prompt)
+        }
+        if SearchPlanLexicon.hasPersonLead(text) {
+            return true
+        }
+
+        // Only the words after the lead can name a person ("cast of Tom Hanks
+        // movies"), and "the movie" in front of a title is already set aside.
+        let title = TitleExtractor.title(from: prompt, strippingLeads: titleLeads)
+        let normalizedTitle = SearchPlanLexicon.normalize(title)
+        return !SearchPlanLexicon.isMovieTitleAfterLead(title)
+            && (SearchPlanLexicon.endsLikePersonsWork(normalizedTitle)
+                || SearchPlanLexicon.isOnlyMediaWord(normalizedTitle))
     }
 
 }

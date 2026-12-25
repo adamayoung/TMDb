@@ -28,6 +28,10 @@ enum TitleExtractor {
         /// "Show" in "cast of The Truman Show" is not mistaken for a filter.
         let context: String
 
+        /// Whether "the movie" or "the film" came right before the title, which
+        /// says what kind of title it is. "movies like" does not.
+        let isMarkedAsMovie: Bool
+
     }
 
     /// Media-type filler a user adds to disambiguate ("cast of the show The Crown"),
@@ -38,6 +42,10 @@ enum TitleExtractor {
         "the tv show ", "the tv series ", "the show ", "the series ",
         "tv show ", "tv series "
     ]
+
+    /// Matched as written, unlike ``leadingFiller``: the capital tells "the movie
+    /// Jaws" from the title "The Movie Emperor".
+    private static let leadingMovieFiller = ["the movie ", "The movie ", "the film ", "The film "]
 
     /// Characters removed from both ends of a title. "!" is not among them: a
     /// question ends in "?", but "!" is usually the title's own ("Mamma Mia!").
@@ -59,7 +67,8 @@ enum TitleExtractor {
 
         return Extraction(
             title: title.trimmingCharacters(in: titleEdges),
-            context: [lead, filler, clause].joined(separator: " ")
+            context: [lead, filler, clause].joined(separator: " "),
+            isMarkedAsMovie: leadingMovieFiller.contains(filler)
         )
     }
 
@@ -92,6 +101,13 @@ enum TitleExtractor {
         let leading = text.drop { $0 == " " }
         for filler in leadingFiller where leading.lowercased().hasPrefix(filler) {
             return (filler, String(leading.dropFirst(filler.count)))
+        }
+        for filler in leadingMovieFiller where leading.hasPrefix(filler) {
+            let rest = String(leading.dropFirst(filler.count))
+            // "the movie from 2010" has no title after the filler, only a filter.
+            if !TrailingSlotClause.begins(SearchPlanLexicon.normalize(rest)) {
+                return (filler, rest)
+            }
         }
         return ("", text)
     }
