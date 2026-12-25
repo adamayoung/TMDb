@@ -98,14 +98,15 @@ enum TitleExtractor {
             .trimmingCharacters(in: SearchPlanLexicon.edgePunctuation.union(.whitespaces))
     }
 
-    /// Words in front of "Tom Hanks movies" that ask for the films or describe
-    /// them, and so are not the start of the name: "Show me", "Best".
+    /// Words in front of "Tom Hanks movies" that may ask for the films or describe
+    /// them rather than start the name: "Show me", "Best". They start titles too
+    /// ("Top Gun", "Get Out"), so dropping them is the executor's decision.
     private static let requestWords: Set = [
         "show", "me", "find", "get", "give", "list", "see", "watch", "search", "for", "recommend", "suggest",
         "any", "all", "some", "more", "most", "best", "top", "good", "great", "new", "newest", "latest", "watched"
     ]
 
-    /// Removes the words that ask for a person's films from in front of their
+    /// Removes the words that may ask for a person's films from in front of their
     /// name. Empty when nothing else is there, as in "Best movies".
     static func droppingRequestWords(_ name: String) -> String {
         name.split(whereSeparator: \.isWhitespace)

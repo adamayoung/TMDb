@@ -61,7 +61,12 @@ extension SearchPlanExecutor {
             into: &degradations
         )
         let companyIDs = try await resolveCompanies(plan.companies, into: &degradations)
-        let people = try await resolvePeople(plan.people, crewRole: plan.crewRole, into: &degradations)
+        let people = try await resolvePeople(
+            plan.people,
+            crewRole: plan.crewRole,
+            mediaType: plan.mediaType,
+            into: &degradations
+        )
         // A crew role asks for what they made. Without one, a person's films are
         // those they are known for: an actor's roles, anyone else's work.
         let cast = plan.crewRole == nil ? people.filter(\.isActor) : []

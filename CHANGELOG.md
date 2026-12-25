@@ -229,7 +229,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Words around a name are no longer part of it: "Show me Tom Hanks movies",
     "Best Tom Hanks movies", "movies with Tom Hanks that are critically
     acclaimed". "Best movies" and "New movies" no longer search for a person
-    called Best or New.
+    called Best or New. A title that starts with such a word is still the
+    title: "Get Out movies", "Good Will Hunting movies".
   - When nobody has the name, titles of that name are returned instead of the
     popular list, so "Mission Impossible movies" finds the films.
   - A closing "please" or "thanks" is no longer searched for as part of the

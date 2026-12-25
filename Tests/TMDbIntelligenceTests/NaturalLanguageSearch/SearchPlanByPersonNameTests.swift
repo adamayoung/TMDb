@@ -23,13 +23,16 @@ struct SearchPlanByPersonNameTests {
         languageDetector: MockPromptLanguageDetector()
     )
 
-    @Test("words that ask for the films are not part of the name", arguments: [
-        ("Show me Tom Hanks movies", "Tom Hanks"),
-        ("Find Tom Hanks movies", "Tom Hanks"),
-        ("Any Brad Pitt movies?", "Brad Pitt"),
-        ("All Tom Hanks movies", "Tom Hanks"),
-        ("Best Tom Hanks movies", "Tom Hanks"),
-        ("List all Tom Hanks films", "Tom Hanks"),
+    /// Whether "Best" asks for Tom Hanks' films or starts a title, as "Top" does
+    /// in "Top Gun movies", is for the executor to find out from TMDb.
+    @Test("words in front of a name stay with it for the executor to weigh", arguments: [
+        ("Show me Tom Hanks movies", "Show me Tom Hanks"),
+        ("show me Tom Hanks movies", "show me Tom Hanks"),
+        ("Any Brad Pitt movies?", "Any Brad Pitt"),
+        ("Best Tom Hanks movies", "Best Tom Hanks"),
+        ("List all Tom Hanks films", "List all Tom Hanks"),
+        ("Top Gun movies", "Top Gun"),
+        ("Get Out movies", "Get Out"),
         ("Eve Best movies", "Eve Best"),
         ("Tom Hanks movies", "Tom Hanks")
     ])

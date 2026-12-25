@@ -169,14 +169,19 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             guard let range = prompt.range(of: suffix, options: [.caseInsensitive, .backwards]) else {
                 continue
             }
-            let name = TitleExtractor.droppingRequestWords(String(prompt[..<range.lowerBound]))
+            let name = prompt[..<range.lowerBound].split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            // "Best Tom Hanks movies" asks for Tom Hanks and "Top Gun movies" does
+            // not ask for a person called Gun. Only TMDb can tell, so the words in
+            // front stay in the name for the executor, and are set aside here only
+            // to see whether a name follows them at all ("Best movies").
+            let core = TitleExtractor.droppingRequestWords(name)
             // In the bare suffix form ("Scarlett Johansson films") there is no lead
             // vouching for a person, so require a proper-noun initial to avoid
             // inventing a person from a common noun ("superhero movies"), and
             // refuse an article, which names do not contain ("The Hobbit movies").
-            guard let first = name.first, first.isUppercase,
+            guard let first = core.first, first.isUppercase,
                   !SearchPlanLexicon.contains(
-                      SearchPlanLexicon.normalize(name),
+                      SearchPlanLexicon.normalize(core),
                       anyOf: Array(SearchPlanLexicon.articles)
                   )
             else {

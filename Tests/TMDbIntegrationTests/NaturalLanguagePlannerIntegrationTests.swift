@@ -201,6 +201,9 @@ struct NaturalLanguagePlannerIntegrationTests {
         ("movies directed by Steve McQueen", "12 Years a Slave"),
         ("movies with Tom Hanks and Meg Ryan", "Sleepless in Seattle"),
         ("Show me Tom Hanks movies", "Forrest Gump"),
+        ("Best Tom Hanks movies", "Forrest Gump"),
+        ("Good Will Hunting movies", "Good Will Hunting"),
+        ("Get Out movies", "Get Out"),
         ("Mission Impossible movies", "Mission: Impossible")
     ])
     func filmsByPerson(_ prompt: String, title: String) async throws {

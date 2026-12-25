@@ -40,37 +40,79 @@ extension SearchPlanExecutor {
     ///   - names: The names, as the prompt gave them.
     ///   - crewRole: The job the plan asks about, which decides between two people
     ///     of one name.
+    ///   - mediaType: The kind of title the plan asks for, which is where a name
+    ///     that may be a title is looked up.
     ///   - degradations: Receives a note for each name nobody has.
     ///
     func resolvePeople(
         _ names: [String],
         crewRole: String? = nil,
+        mediaType: SearchPlan.MediaType? = nil,
         into degradations: inout [SearchDegradation]
     ) async throws -> [PersonListItem] {
         var people: [PersonListItem] = []
         for name in names {
-            if let person = try await person(named: name, crewRole: crewRole) {
-                people.append(person)
-                continue
-            }
-
-            // "Tom Hanks and Meg Ryan" is two names, but only once nobody turns out
-            // to have the whole of it as theirs.
-            let parts = Self.splittingNames(name)
-            guard parts.count > 1 else {
-                degradations.append(.unresolvedPerson(name))
-                continue
-            }
-            for part in parts {
-                if let person = try await person(named: part, crewRole: crewRole) {
-                    people.append(person)
-                } else {
-                    degradations.append(.unresolvedPerson(part))
-                }
-            }
+            let found = try await self.people(named: name, crewRole: crewRole, mediaType: mediaType)
+            people += found.people
+            degradations += found.missing.map(SearchDegradation.unresolvedPerson)
         }
 
         return people
+    }
+
+    /// The people one name from a prompt stands for, and the parts of it nobody
+    /// has. The whole name is tried first, so less is read into it only when
+    /// TMDb knows nobody called that.
+    private func people(
+        named name: String,
+        crewRole: String?,
+        mediaType: SearchPlan.MediaType?
+    ) async throws -> (people: [PersonListItem], missing: [String]) {
+        if let person = try await person(named: name, crewRole: crewRole) {
+            return ([person], [])
+        }
+
+        // "Best Tom Hanks" asks for Tom Hanks. "Top Gun" does not ask for a person
+        // called Gun, so a title of the whole name is ruled out before the words
+        // in front are dropped.
+        var names = name
+        let core = TitleExtractor.droppingRequestWords(name)
+        if core != name, !core.isEmpty {
+            guard try await !isTitle(name, mediaType: mediaType) else {
+                return ([], [name])
+            }
+            if let person = try await person(named: core, crewRole: crewRole) {
+                return ([person], [])
+            }
+            names = core
+        }
+
+        // "Tom Hanks and Meg Ryan" is two names, but only once nobody turns out
+        // to have the whole of it as theirs.
+        let parts = Self.splittingNames(names)
+        guard parts.count > 1 else {
+            return ([], [name])
+        }
+        var people: [PersonListItem] = []
+        var missing: [String] = []
+        for part in parts {
+            if let person = try await person(named: part, crewRole: crewRole) {
+                people.append(person)
+            } else {
+                missing.append(part)
+            }
+        }
+        return (people, missing)
+    }
+
+    /// Whether TMDb has a film, or a series when the plan asks for TV, that is
+    /// called this or begins with it. A title that only mentions the words does
+    /// not count: "The Best of Tom Hanks" is not what "Best Tom Hanks" names.
+    private func isTitle(_ name: String, mediaType: SearchPlan.MediaType?) async throws -> Bool {
+        let titles = mediaType == .tv
+            ? try await dataSource.searchTVSeries(query: name).map(\.name)
+            : try await dataSource.searchMovies(query: name).map(\.title)
+        return titles.contains { TitleMatch(title: $0, query: name) != .other }
     }
 
     /// TMDb's best match for a name. Where several people share that name and the
@@ -127,7 +169,12 @@ extension SearchPlanExecutor {
         _ plan: SearchPlan,
         degradations: inout [SearchDegradation]
     ) async throws -> NaturalLanguageSearchResult {
-        let people = try await resolvePeople(plan.people, crewRole: plan.crewRole, into: &degradations)
+        let people = try await resolvePeople(
+            plan.people,
+            crewRole: plan.crewRole,
+            mediaType: plan.mediaType,
+            into: &degradations
+        )
         guard !people.isEmpty else {
             return try await executeUnresolvedPerson(plan, degradations: &degradations)
         }
