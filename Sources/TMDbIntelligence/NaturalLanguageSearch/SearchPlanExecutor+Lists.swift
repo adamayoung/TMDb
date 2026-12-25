@@ -37,6 +37,7 @@ extension SearchPlanExecutor {
         return try await curatedList(
             plan.list ?? .popular,
             mediaType: plan.mediaType == .tv ? .tv : .movie,
+            date: plan.date,
             interpretation: plan.interpretationText,
             degradations: degradations
         )

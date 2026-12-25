@@ -353,6 +353,16 @@ struct SearchPlanExecutorListTVSeriesTests {
         #expect(result.degradations.isEmpty)
     }
 
+    @Test("the list a name nobody has falls back to keeps the date")
+    func unknownPersonKeepsDate() async throws {
+        let result = try await executor.execute(SearchPlan(
+            intent: .byPerson, mediaType: .tv, people: ["Zzyzx Qqq"], date: .thisYear, list: .upcoming
+        ))
+
+        #expect(dataSource.lastTVFilter?.firstAirDateMax == executor.endOfYear(2026))
+        #expect(result.degradations == [.unresolvedPerson("Zzyzx Qqq"), .underspecified])
+    }
+
     @Test("a person with nothing on now gets their series, and the caller is told")
     func nothingOnNow() async throws {
         dataSource.searchPeopleResult = [NLSFixture.person(id: 31, name: "Tom Hanks")]
