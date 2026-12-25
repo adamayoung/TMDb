@@ -1718,7 +1718,10 @@ for 222 of 232 prompts with no word about time.
 
 - **A value in an optional field is not evidence that the user asked for it.**
   Check it against the prompt. `PromptGrounder` reads the date, runtime and
-  rating with the rule-based parsers and ignores the model's.
+  rating with the rule-based parsers, and takes only a rating the prompt gives
+  as a number from the model.
+- **A number that is in the prompt can still be in the wrong field.** "horror
+  movies over 90 minutes" came back with a *maximum* runtime of 90.
 - **`!= nil` is the wrong test for "the model set this".** An empty `crewRole`
   counted as a request for crew work.
 - Unit tests with hand-written plans miss this, because people write `nil`.

@@ -19,8 +19,9 @@ import TMDb
 /// "Science Fiction" need not be a substring of "sci-fi".
 ///
 /// The date, runtime and rating are read from the prompt with the parsers the
-/// deterministic planner uses, and the model's are ignored. It fills in every
-/// optional field, so most of its plans carry a date nobody asked for.
+/// deterministic planner uses. The model fills in every optional field, so most
+/// of its plans carry a date nobody asked for. Only a rating the prompt gives as
+/// a number is taken from it.
 ///
 enum PromptGrounder {
 
