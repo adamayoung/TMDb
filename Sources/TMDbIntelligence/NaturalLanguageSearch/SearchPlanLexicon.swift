@@ -111,14 +111,15 @@ enum SearchPlanLexicon {
         guard let kind = listKind(in: text) else {
             return false
         }
-        if hasRuntimeCue(text) || RuntimeRatingParser.runtimeMaxMinutes(text) != nil {
+        if hasRuntimeCue(text) {
             return true
         }
+        let date = RelativeDateParser.parse(text)
         if kind == .popular || kind == .topRated {
-            return hasDateCue(text)
+            return date != nil || hasDateCue(text)
         }
-        switch RelativeDateParser.parse(text) {
-        case .decade, .exactYear, .between, .lastNYears: return true
+        switch date {
+        case .decade, .exactYear, .between, .lastNYears, .since, .upTo: return true
         case .thisYear, .recent, .none: return false
         }
     }
@@ -278,25 +279,6 @@ enum SearchPlanLexicon {
         return nil
     }
 
-    /// Removes a trailing date / runtime / rating clause (not genres) from a
-    /// normalized string, used to recover the "X movies" shape for classification.
-    ///
-    /// This cuts at the first marker word whatever follows it, which suits text
-    /// that names a person: names do not contain "in" or "from". Titles do, so
-    /// ``TitleExtractor`` uses ``TrailingSlotClause`` instead.
-    static func trimmingTrailingSlots(_ text: String) -> String {
-        text.split(separator: " ").map(String.init)
-            .prefix { !isSlotStart($0) }
-            .joined(separator: " ")
-    }
-
-    /// Whether a normalized word can start a date / runtime / rating clause.
-    static func isSlotStart(_ word: String) -> Bool {
-        isDecade(word) || isYear(word) || [
-            "under", "over", "rated", "from", "in", "released", "since", "before", "after", "during", "between"
-        ].contains(word)
-    }
-
     // MARK: - Genres
 
     /// Genre vocabulary used to detect a discover/browse cue. A prompt naming a
@@ -328,46 +310,6 @@ enum SearchPlanLexicon {
 
     static func hasMood(_ text: String) -> Bool {
         contains(text, anyOf: moodTerms)
-    }
-
-    // MARK: - Date / runtime / rating cues
-
-    /// A numeric decade: "90s", "1990s", "2000s".
-    static func isDecade(_ word: String) -> Bool {
-        word.count >= 3 && word.hasSuffix("s") && word.dropLast().allSatisfy(\.isNumber)
-    }
-
-    /// A bare four-digit year from 1900 to 2099.
-    static func isYear(_ word: String) -> Bool {
-        word.count == 4 && word.allSatisfy(\.isNumber) && (word.hasPrefix("19") || word.hasPrefix("20"))
-    }
-
-    static func hasDateCue(_ text: String) -> Bool {
-        if contains(text, anyOf: ["decade", "recent", "this year", "last year", "classic"]) {
-            return true
-        }
-        return text.split(separator: " ").map(String.init).contains { isDecade($0) || isYear($0) }
-    }
-
-    static func hasRuntimeCue(_ text: String) -> Bool {
-        if contains(text, anyOf: ["minute", "minutes", "runtime", "feature length", "short film"]) {
-            return true
-        }
-        if contains(text, "hour") || contains(text, "hours"), text.contains(where: \.isNumber) {
-            return true
-        }
-        return contains(text, anyOf: ["under two hours", "over two hours", "less than"])
-    }
-
-    static func hasRatingCue(_ text: String) -> Bool {
-        contains(text, anyOf: [
-            "highly rated", "top rated", "well rated", "acclaimed", "critically acclaimed",
-            "best rated", "high rating", "good ratings", "well reviewed"
-        ])
-    }
-
-    static func hasDiscoverCue(_ text: String) -> Bool {
-        hasGenre(text) || hasMood(text) || hasDateCue(text) || hasRuntimeCue(text) || hasRatingCue(text)
     }
 
 }

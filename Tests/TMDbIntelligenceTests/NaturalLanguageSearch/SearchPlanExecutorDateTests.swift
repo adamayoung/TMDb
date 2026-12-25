@@ -56,6 +56,34 @@ struct SearchPlanExecutorDateTests {
         #expect(executor.yearBounds(for: .recent) == (from: 2025, to: 2026))
     }
 
+    @Test("an open-ended date runs to the current year, or from the first films")
+    func openEndedBounds() {
+        #expect(executor.yearBounds(for: .since(2020)) == (from: 2020, to: 2026))
+        #expect(executor.yearBounds(for: .since(2030)) == (from: 2030, to: 2030))
+        #expect(executor.yearBounds(for: .upTo(1979)) == (from: 1874, to: 1979))
+    }
+
+    @Test("a runtime ceiling leaves out titles with no runtime")
+    func runtimeCeilingLeavesOutUnknownRuntimes() async throws {
+        dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1)]
+
+        _ = try await executor.execute(SearchPlan(intent: .browse, runtimeMaxMinutes: 90))
+
+        let filter = try #require(dataSource.lastMovieFilter)
+        #expect(filter.runtimeMax == .seconds(90 * 60))
+        #expect(filter.runtimeMin == .seconds(60))
+    }
+
+    @Test("a plan with no runtime ceiling sets no runtime floor")
+    func noRuntimeFloorWithoutCeiling() async throws {
+        dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1, year: 2020)]
+
+        _ = try await executor.execute(SearchPlan(intent: .browse, date: .exactYear(2020)))
+
+        let filter = try #require(dataSource.lastMovieFilter)
+        #expect(filter.runtimeMin == nil)
+    }
+
     /// The user-visible half of the calendar pin: `filterByYear` drops anything
     /// outside the requested bounds, so with an ambient-zone calendar a movie
     /// released 2024-01-01 (decoded as 2024-01-01T00:00:00Z) reads as *2023*

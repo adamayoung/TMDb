@@ -41,24 +41,6 @@ rejected outright.
   `nowPlayingResult` / `upcomingResult` change type with it.
 - **Source:** issue #544 (the other three fields in that issue shipped additively).
 
-### Give `SearchPlan.RelativeDate` an open-ended bound
-
-- **What:** `SearchPlanMapper.swift:94-98` collapses a lone upper bound — "movies
-  up to 2010" — to `.exactYear(2010)`, because `RelativeDate` has no open-ended
-  case. The prompt asks for a range and gets a single year, silently. The mapper's
-  own comment records the gap.
-- **Why it waits:** the fix is a new payload-carrying case (`upTo(Int)` /
-  `from(Int)`, or generalising `between(start:end:)` to optional bounds) on a type
-  that **stays an enum** by decision — [ADR-0021](decisions/0021-extensible-public-vocabularies.md)
-  excludes `RelativeDate` from the extensible-struct shape because a catch-all
-  member would be uncomputable for a constraint the executor must derive year
-  bounds from. So the addition is source-breaking for exhaustive switchers with no
-  valve available.
-- **Note:** this is a *functional* gap, not an extensibility one. It was left out
-  of issue #420 deliberately to keep that diff to the two things the issue asked
-  for.
-- **Source:** issue #420 delivery (2026-08-13).
-
 ### Convert `SearchPlan.MediaType` to an extensible struct — if the result surface grows
 
 - **What:** `MediaType` (`movie` / `tv` / `person`) is the one payload-free

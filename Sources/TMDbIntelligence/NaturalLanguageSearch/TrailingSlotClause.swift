@@ -16,11 +16,15 @@ import TMDb
 ///
 enum TrailingSlotClause {
 
-    private static let dateMarkers: Set = ["from", "in", "since", "before", "after", "during"]
-
-    private static let spelledDecades: Set = [
-        "twenties", "thirties", "forties", "fifties", "sixties", "seventies", "eighties", "nineties", "noughties"
+    private static let dateMarkers: Set = [
+        "from", "in", "since", "before", "after", "during", "until", "till", "pre", "post"
     ]
+
+    /// Markers that are two words: "newer than 2010", "prior to 1960".
+    private static let comparisons: Set = ["newer", "older", "later", "earlier"]
+
+    /// What can follow a year or decade to leave one end open: "2015 or later".
+    private static let openEnds: Set = ["onwards", "onward", "or later", "or newer", "or earlier", "or older"]
 
     private static let certifications: Set = ["g", "pg", "r", "nc"]
 
@@ -56,10 +60,19 @@ enum TrailingSlotClause {
             return range.count == 3 && range[1] == "and"
                 && SearchPlanLexicon.isYear(range[0]) && SearchPlanLexicon.isYear(range[2])
 
-        case "under", "over":
+        case _ where comparisons.contains(first):
+            return rest.first == "than" && beginsWithDate(rest.dropFirst())
+
+        case "prior":
+            return rest.first == "to" && beginsWithDate(rest.dropFirst())
+
+        case "up":
+            return rest.first == "to" && (beginsWithDate(rest.dropFirst()) || beginsWithDuration(rest.dropFirst()))
+
+        case "under", "over", "below":
             return beginsWithDuration(rest)
 
-        case "less":
+        case "less", "shorter":
             return rest.first == "than" && beginsWithDuration(rest.dropFirst())
 
         case "rated":
@@ -68,7 +81,11 @@ enum TrailingSlotClause {
             } ?? false
 
         default:
-            return rest.isEmpty && SearchPlanLexicon.isDecade(first)
+            if SearchPlanLexicon.isDecade(first), rest.isEmpty {
+                return true
+            }
+            return (SearchPlanLexicon.isYear(first) || SearchPlanLexicon.isDecade(first))
+                && openEnds.contains(rest.joined(separator: " "))
         }
     }
 
@@ -83,16 +100,13 @@ enum TrailingSlotClause {
         if ["last", "past", "this", "recent"].contains(first) {
             return words.dropFirst().prefix(2).contains { $0.hasPrefix("year") || $0.hasPrefix("decade") }
         }
-        return SearchPlanLexicon.isYear(first) || SearchPlanLexicon.isDecade(first) || spelledDecades.contains(first)
+        return SearchPlanLexicon.isYear(first) || SearchPlanLexicon.isDecade(first)
+            || SearchPlanLexicon.spelledDecades[first] != nil
     }
 
-    /// "90 minutes", "two hours", "an hour".
+    /// "90 minutes", "two hours", "an hour and a half".
     private static func beginsWithDuration(_ words: ArraySlice<String>) -> Bool {
-        guard let value = words.first, let unit = words.dropFirst().first else {
-            return false
-        }
-        return (Int(value) != nil || RuntimeRatingParser.wordNumbers[value] != nil)
-            && (unit.hasPrefix("hour") || unit.hasPrefix("min"))
+        RuntimeRatingParser.minutes(at: words) != nil
     }
 
 }

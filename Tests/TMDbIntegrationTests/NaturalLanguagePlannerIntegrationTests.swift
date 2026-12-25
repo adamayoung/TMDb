@@ -160,4 +160,38 @@ struct NaturalLanguagePlannerIntegrationTests {
         }
     }
 
+    @Test("a date with one end open, or two dates, is a range of years", arguments: [
+        ("popular movies before 1980", 1874 ... 1979),
+        ("top rated movies from 2010 to 2015", 2010 ... 2015),
+        ("popular movies from the late 90s", 1997 ... 1999),
+        ("popular movies in the eighties", 1980 ... 1989),
+        ("Tom Hanks movies from 1994 to 1999", 1994 ... 1999)
+    ])
+    func yearRange(_ prompt: String, years: ClosedRange<Int>) async throws {
+        let result = try await search(prompt)
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let released = try result.movies.map { try calendar.component(.year, from: #require($0.releaseDate)) }
+        #expect(released.count > 1)
+        #expect(released.allSatisfy(years.contains))
+        // More than one year, which a date read as a single year would not give.
+        #expect(Set(released).count > 1)
+    }
+
+    @Test("a person's films since a year include later years")
+    func sinceYear() async throws {
+        let result = try await search("Tom Hanks movies since 2015")
+
+        #expect(result.movies.contains { $0.title == "Sully" })
+        #expect(!result.movies.contains { $0.title == "Forrest Gump" })
+    }
+
+    @Test("a popular list of people is not the trending list")
+    func popularPeople() async throws {
+        let result = try await search("popular actors")
+
+        #expect(!result.people.isEmpty)
+    }
+
 }

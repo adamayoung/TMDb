@@ -91,10 +91,9 @@
                 return .exactYear(from)
             }
 
-            // A lone upper bound ("up to 2010"): treat it as that year rather than
-            // dropping the constraint. RelativeDate has no open-ended case.
+            // A lone upper bound ("up to 2010") is every year up to it.
             if let upperBound = generated.yearTo {
-                return .exactYear(upperBound)
+                return .upTo(upperBound)
             }
 
             return nil

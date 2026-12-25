@@ -232,10 +232,11 @@ extension SearchPlanExecutor {
 
         switch plan.mediaType {
         case .person:
-            return try await NaturalLanguageSearchResult(
-                interpretation: plan.interpretationText,
-                people: cap(dataSource.trendingPeople())
-            )
+            // TMDb keeps two lists of people. Every other kind is about now.
+            let people = kind == .popular || kind == .topRated
+                ? try await dataSource.popularPeople()
+                : try await dataSource.trendingPeople()
+            return NaturalLanguageSearchResult(interpretation: plan.interpretationText, people: cap(people))
 
         case .tv:
             return try await NaturalLanguageSearchResult(

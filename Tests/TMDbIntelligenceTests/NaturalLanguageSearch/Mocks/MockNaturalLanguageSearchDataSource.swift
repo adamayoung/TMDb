@@ -40,6 +40,7 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
         var curatedMoviesResult: [MovieListItem] = []
         var curatedTVSeriesResult: [TVSeriesListItem] = []
         var trendingPeopleResult: [PersonListItem] = []
+        var popularPeopleResult: [PersonListItem] = []
         var personTVCreditsResult: [TVSeriesListItem] = []
         var curatedMoviesError: (any Error)?
         var searchAllError: (any Error)?
@@ -149,6 +150,11 @@ extension MockNaturalLanguageSearchDataSource {
     var trendingPeopleResult: [PersonListItem] {
         get { withLock { $0.trendingPeopleResult } }
         set { withLock { $0.trendingPeopleResult = newValue } }
+    }
+
+    var popularPeopleResult: [PersonListItem] {
+        get { withLock { $0.popularPeopleResult } }
+        set { withLock { $0.popularPeopleResult = newValue } }
     }
 
     var personTVCreditsResult: [TVSeriesListItem] {
@@ -365,6 +371,10 @@ extension MockNaturalLanguageSearchDataSource {
 
     func trendingPeople() async throws -> [PersonListItem] {
         trendingPeopleResult
+    }
+
+    func popularPeople() async throws -> [PersonListItem] {
+        popularPeopleResult
     }
 
 }

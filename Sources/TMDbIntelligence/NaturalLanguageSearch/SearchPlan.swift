@@ -130,6 +130,12 @@ public struct SearchPlan: Sendable, Equatable {
 
         /// An inclusive range between two years.
         case between(start: Int, end: Int)
+
+        /// A year and every year after it, up to the reference date.
+        case since(Int)
+
+        /// A year and every year before it.
+        case upTo(Int)
     }
 
     ///
