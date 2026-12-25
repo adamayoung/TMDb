@@ -82,6 +82,31 @@ extension SearchPlanLexicon {
         hasGenre(text) || hasMood(text) || hasDateCue(text) || hasRuntimeCue(text) || hasRatingCue(text)
     }
 
+    // MARK: - Courtesy
+
+    private static let courtesies = [["please"], ["thanks"], ["thank", "you"], ["cheers"]]
+
+    /// Removes a closing "please" or "thanks", which says nothing about what is
+    /// asked for. A capital keeps the word, as in the title "Say Please", and so
+    /// does being the whole prompt.
+    static func droppingCourtesy(_ prompt: String) -> String {
+        var words = prompt.split(whereSeparator: \.isWhitespace).map(String.init)
+        let count = words.count
+        while let length = closingCourtesyLength(words) {
+            words.removeLast(length)
+        }
+        guard words.count < count, let last = words.popLast() else {
+            return prompt
+        }
+        // The comma in "Gladiator, please" goes with the word it introduced.
+        return (words + [last.trimmingCharacters(in: CharacterSet(charactersIn: ","))]).joined(separator: " ")
+    }
+
+    private static func closingCourtesyLength(_ words: [String]) -> Int? {
+        let bare = words.map { $0.trimmingCharacters(in: edgePunctuation) }
+        return courtesies.first { bare.count > $0.count && bare.suffix($0.count) == $0[...] }?.count
+    }
+
     // MARK: - Where a clause starts
 
     /// Removes a trailing date / runtime / rating clause (not genres) from a

@@ -214,6 +214,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     Films not yet released topped "popular movies under 90 minutes".
   - "popular people" and "popular actors" return TMDb's popular people. Every
     list of people returned the trending ones.
+  - "Christopher Nolan movies" returns the films he made. A name followed by
+    "movies" always meant the films that person appears in, so a director,
+    writer or composer got their cameos and the documentaries about them. A
+    person TMDb knows for acting still gets the films they are in.
+  - "Vince Gilligan shows" returns the series he made, such as *Breaking Bad*,
+    rather than the talk shows he appeared on. TV searches by person read crew
+    credits as well as cast.
+  - "movies directed by Steve McQueen" finds the director of *12 Years a Slave*.
+    Of two people with one name, the first was taken whatever the prompt asked.
+  - Two names are two people: "movies with Tom Hanks and Meg Ryan", "Brad Pitt &
+    George Clooney movies". They were searched for as one name, found nobody,
+    and returned the popular list.
+  - Words around a name are no longer part of it: "Show me Tom Hanks movies",
+    "Best Tom Hanks movies", "movies with Tom Hanks that are critically
+    acclaimed". "Best movies" and "New movies" no longer search for a person
+    called Best or New. A title that starts with such a word is still the
+    title: "Get Out movies", "Good Will Hunting movies".
+  - When nobody has the name, titles of that name are returned instead of the
+    popular list, so "Mission Impossible movies" finds the films.
+  - A closing "please" or "thanks" is no longer searched for as part of the
+    title or name, so "cast of Breaking Bad please" finds the cast.
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.

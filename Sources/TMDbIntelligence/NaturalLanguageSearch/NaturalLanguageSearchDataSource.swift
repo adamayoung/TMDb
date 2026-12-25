@@ -59,9 +59,10 @@ protocol NaturalLanguageSearchDataSource: Sendable {
     /// Recommended TV series for a TV series.
     func recommendedTVSeries(forTVSeries id: TVSeries.ID) async throws -> [TVSeriesListItem]
 
-    /// The TV series a person is credited in (cast), most popular first. Used for
-    /// "by person" TV queries, since TMDb's discover/tv cannot filter by person.
-    func tvSeriesCredits(forPerson id: Person.ID) async throws -> [TVSeriesListItem]
+    /// The TV series a person appears in and those they have a crew credit on,
+    /// each with the most episodes first. Used for "by person" TV queries, since
+    /// TMDb's discover/tv cannot filter by person.
+    func tvSeriesCredits(forPerson id: Person.ID) async throws -> PersonTVSeries
 
     /// The credits for a movie.
     func movieCredits(forMovie id: Movie.ID) async throws -> ShowCredits

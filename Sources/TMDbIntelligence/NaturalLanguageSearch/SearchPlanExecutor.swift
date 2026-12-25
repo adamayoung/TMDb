@@ -293,13 +293,13 @@ extension SearchPlanExecutor {
         let inputs = try await resolveInputs(for: plan, into: &degradations)
 
         let nothingResolved = inputs.genreIDs.isEmpty && inputs.companyIDs.isEmpty
-            && inputs.personIDs.isEmpty && inputs.bounds == nil && inputs.minRating == nil
+            && inputs.castIDs.isEmpty && inputs.crewIDs.isEmpty && inputs.bounds == nil && inputs.minRating == nil
             && inputs.runtimeMax == nil
         // When nothing resolved (including a `.byPerson` plan whose people all
         // failed to resolve), degrade rather than issuing an unconstrained
         // discover that would return a broad popularity dump.
         if nothingResolved {
-            return try await executeUnderspecified(plan, degradations: &degradations)
+            return try await executeUnresolvedPerson(plan, degradations: &degradations)
         }
 
         // The model often invents extra operands (companies, dates, genres) that

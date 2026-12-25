@@ -194,4 +194,30 @@ struct NaturalLanguagePlannerIntegrationTests {
         #expect(!result.people.isEmpty)
     }
 
+    @Test("a person's films are the ones they are known for", arguments: [
+        ("Christopher Nolan movies", "Inception"),
+        ("Hans Zimmer movies", "Interstellar"),
+        ("Tom Hanks movies", "Forrest Gump"),
+        ("movies directed by Steve McQueen", "12 Years a Slave"),
+        ("movies with Tom Hanks and Meg Ryan", "Sleepless in Seattle"),
+        ("Show me Tom Hanks movies", "Forrest Gump"),
+        ("Best Tom Hanks movies", "Forrest Gump"),
+        ("Good Will Hunting movies", "Good Will Hunting"),
+        ("Get Out movies", "Get Out"),
+        ("Mission Impossible movies", "Mission: Impossible")
+    ])
+    func filmsByPerson(_ prompt: String, title: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(result.movies.contains { $0.title == title })
+    }
+
+    @Test("a writer's TV series are the ones they made")
+    func seriesByWriter() async throws {
+        let result = try await search("Vince Gilligan shows")
+
+        #expect(result.tvSeries.first?.name == "Better Call Saul" || result.tvSeries.first?.name == "Breaking Bad")
+        #expect(result.tvSeries.contains { $0.name == "Breaking Bad" })
+    }
+
 }
