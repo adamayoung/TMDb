@@ -56,6 +56,10 @@ enum TitleExtractor {
     }
 
     static func extract(from prompt: String, strippingLeads leads: [String]) -> Extraction {
+        // Leads are written with single spaces, so "who  directed Jaws" would
+        // otherwise hide its lead.
+        let prompt = prompt.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+
         // 1. The title is what follows the earliest matching lead phrase.
         let (lead, afterLead) = splitting(prompt, afterLeads: leads)
 
@@ -87,14 +91,35 @@ enum TitleExtractor {
         // match is made on a folded copy and mapped back by character offset, so
         // apostrophes in the rest of the prompt are left as typed.
         let folded = prompt.replacingOccurrences(of: "’", with: "'")
+        // The earliest lead, and the longest of those that start there ("movies
+        // with music by" over "movies with").
         let earliest = leads
             .compactMap { folded.range(of: $0, options: [.caseInsensitive]) }
-            .min { $0.lowerBound < $1.lowerBound }
-        guard let earliest else {
+            .min { ($0.lowerBound, $1.upperBound) < ($1.lowerBound, $0.upperBound) }
+        guard var end = earliest?.upperBound else {
             return ("", prompt)
         }
-        let length = folded.distance(from: folded.startIndex, to: earliest.upperBound)
+        // A lead straight after a lead is still lead: "who is in the cast of Friends".
+        while let next = endOfLead(startingAt: end, in: folded, leads: leads) {
+            end = next
+        }
+        let length = folded.distance(from: folded.startIndex, to: end)
         return (String(prompt.prefix(length)), String(prompt.dropFirst(length)))
+    }
+
+    /// Where a lead that begins at `start` ends, allowing for a "the" before it.
+    private static func endOfLead(startingAt start: String.Index, in text: String, leads: [String]) -> String.Index? {
+        var rest = text[start...].drop { $0 == " " }
+        if rest.lowercased().hasPrefix("the ") {
+            rest = rest.dropFirst(4)
+        }
+        return leads
+            .compactMap {
+                rest.range(of: $0.trimmingCharacters(in: .whitespaces), options: [.caseInsensitive, .anchored])
+            }
+            .filter { $0.upperBound == rest.endIndex || rest[$0.upperBound] == " " }
+            .map(\.upperBound)
+            .max()
     }
 
     private static func splittingLeadingFiller(_ text: String) -> (filler: String, rest: String) {

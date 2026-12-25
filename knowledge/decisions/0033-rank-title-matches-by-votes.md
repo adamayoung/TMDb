@@ -74,6 +74,21 @@ The numbers were chosen so that:
   pins each boundary with the live vote counts that set it, so a change that
   moves one fails a named test.
 
+## Amendment, 2026-12-25: a result is scored on its original title too
+
+A search result carries its original title as well as its title in the client's
+language, and TMDb matches a query against both. Scoring only the localised
+one made the well-known film an "other" match whenever the user typed the
+original: "La vita è bella" went to a 1943 film of that exact name (4 votes)
+over *Life Is Beautiful* (14,541), and "La Casa de Papel" to a 2-vote series
+over *Money Heist*. Each result now takes the better of its two matches. Of 63
+original-language titles tried against the live API, 10 resolved to the wrong
+title before and none after, and the other 53 did not move.
+
+An ampersand on its own is read as "and", so "Law and Order" is an exact match
+for *Law & Order*. "+" is left alone: *Romeo + Juliet* (1996) and *Romeo and
+Juliet* (1968) stay different titles.
+
 ## Alternatives considered
 
 - **Take TMDb's first result.** Right for "E.T." but wrong for "Alien 3",

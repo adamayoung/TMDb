@@ -153,6 +153,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - "the movie" or "the film" in front of a title is no longer read as part of it,
     and restricts the search to movies, so "cast of the movie Jaws" returns the
     cast of *Jaws*. The plan's `mediaType` is `movie` for these prompts (#597).
+  - A question about a TV series now reads its credits from every season. They
+    came from the latest season only, so "cast of The Office" had no Steve Carell
+    and "who directed Breaking Bad" returned nobody. Cast and crew are ordered by
+    the number of episodes they worked on.
+  - A date after the title picks the release, so "who directed Dune in 1984" is
+    David Lynch and "cast of Ghostbusters (2016)" is the 2016 cast. The plan's
+    `date` is now set for cast and crew questions.
+  - A title typed in its original language finds the well-known title, so "cast
+    of La vita è bella" is *Life Is Beautiful* rather than a 1943 film of that
+    name, and "&" matches "and", so "Law and Order" finds *Law & Order*.
+  - "show me the cast of Dune" and "show me popular movies" are no longer taken
+    to ask for TV series.
+  - Longer ways of naming a role are read whole: "who is the director of
+    photography of The Revenant", "who wrote the screenplay for Chinatown", "who
+    wrote the music for Star Wars", "executive producer of The Dark Knight" and
+    "who wrote and directed Pulp Fiction". "screenwriter of" no longer includes
+    the author of the novel, and a composer question no longer lists everyone
+    with a song on the soundtrack.
+  - "music by Hans Zimmer" returns the films he scored, instead of the crew of
+    a film called *Hans Zimmer*.
+  - More phrasings are understood, such as "who was in Jaws", "who is in the
+    cast of Friends", "who made Jaws", "who edited Whiplash" and "writers of
+    Seinfeld". Extra spaces in a prompt no longer hide what it asks.
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.

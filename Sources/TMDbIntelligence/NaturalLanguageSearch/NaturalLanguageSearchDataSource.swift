@@ -66,7 +66,8 @@ protocol NaturalLanguageSearchDataSource: Sendable {
     /// The credits for a movie.
     func movieCredits(forMovie id: Movie.ID) async throws -> ShowCredits
 
-    /// The credits for a TV series.
+    /// The credits for a TV series across all of its seasons: the cast with the
+    /// most episodes first, and the crew in each job with the most episodes first.
     func tvSeriesCredits(forTVSeries id: TVSeries.ID) async throws -> ShowCredits
 
     /// A curated movie list.

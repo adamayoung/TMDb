@@ -62,12 +62,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             return crewRolePlan(prompt: prompt, normalized: normalized)
 
         case .similar:
-            return titlePlan(
-                .similar,
-                prompt: prompt,
-                leads: SearchPlanLexicon.similarLeads,
-                withDate: true
-            )
+            return titlePlan(.similar, prompt: prompt, leads: SearchPlanLexicon.similarLeads)
 
         case .byPerson:
             return byPersonPlan(prompt: prompt, normalized: normalized)
@@ -195,8 +190,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         _ intent: SearchPlan.Intent,
         prompt: String,
         leads: [String],
-        crewRole: String? = nil,
-        withDate: Bool = false
+        crewRole: String? = nil
     ) -> SearchPlan? {
         let extraction = TitleExtractor.extract(from: prompt, strippingLeads: leads)
         guard !extraction.title.isEmpty else {
@@ -205,22 +199,22 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         // The other slots are read from the words around the title, never from the
         // title itself ("Blade Runner 2049", "The Truman Show").
         let context = SearchPlanLexicon.normalize(extraction.context)
-        // Only `date` is wired here: it is the single slot the `similar`
-        // (recommendations) path applies. Genre/runtime/rating are not consumed
-        // by that path, so they are intentionally omitted rather than set dead.
+        // Only `date` is wired here. For `similar` it filters the recommendations;
+        // for a cast or crew question it picks between releases of the same name
+        // ("who directed Dune in 1984"). Genre, runtime and rating are used by
+        // neither, so they are left out rather than set dead.
         return SearchPlan(
             intent: intent,
             mediaType: extraction.isMarkedAsMovie ? .movie : titleMediaType(context),
             title: extraction.title,
             crewRole: crewRole,
-            date: withDate ? RelativeDateParser.parse(context) : nil
+            date: RelativeDateParser.parse(context)
         )
     }
 
     /// Title-bearing intents only distinguish movie vs TV (never person).
     private func titleMediaType(_ normalized: String) -> SearchPlan.MediaType? {
-        SearchPlanLexicon.contains(normalized, anyOf: ["show", "shows", "series", "tv", "television"])
-            ? .tv : nil
+        SearchPlanLexicon.asksForTVSeries(normalized) ? .tv : nil
     }
 
 }
