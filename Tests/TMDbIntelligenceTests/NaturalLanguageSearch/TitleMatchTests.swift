@@ -51,6 +51,9 @@ struct TitleMatchTests {
         ("The Lord of the Rings: The Fellowship of the Ring", "Lord of the Rings"),
         ("Mamma Mia! Here We Go Again", "Mamma Mia!"),
         ("The E.T. Journals", "E.T"),
+        ("A.I. Artificial Intelligence", "AI"),
+        ("A.I. Artificial Intelligence", "A.I."),
+        ("S.W.A.T.: Under Siege", "SWAT"),
         ("The The", "The")
     ])
     func startsWith(_ title: String, query: String) {
@@ -63,6 +66,8 @@ struct TitleMatchTests {
         ("Our School's E.T.", "E.T"),
         ("Game of Thrones", "E.T"),
         ("Jaws", "Jaws 2"),
+        ("I, Robot", "A.I."),
+        ("Spider-Man: Homecoming", "Spider"),
         ("!!!", "?"),
         ("", "Jaws"),
         ("Jaws", "")

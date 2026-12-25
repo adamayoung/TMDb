@@ -63,16 +63,15 @@ enum TitleMatch: Equatable {
 
     private static let articles: Set<String> = ["the", "a", "an"]
 
-    private static let apostrophes: Set<Character> = ["'", "’", "‘", "ʼ"]
-
-    /// The letters and digits of each word, lowercased and without accents. An
-    /// apostrophe joins a word ("What's" is "whats"); other punctuation ends one.
+    /// Each space-separated word reduced to its letters and digits, lowercased
+    /// and without accents. Punctuation inside a word does not split it, so "A.I."
+    /// is "ai" and not the article "a" followed by "i".
     private static func words(in text: String) -> [String] {
         text.decomposedStringWithCompatibilityMapping
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-            .filter { !apostrophes.contains($0) }
-            .split(whereSeparator: { !($0.isLetter || $0.isNumber) })
-            .map(String.init)
+            .split(whereSeparator: \.isWhitespace)
+            .map { $0.filter { $0.isLetter || $0.isNumber } }
+            .filter { !$0.isEmpty }
     }
 
     /// A title made only of articles ("The The") keeps them.

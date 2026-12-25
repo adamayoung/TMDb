@@ -77,6 +77,7 @@ struct NaturalLanguagePlannerIntegrationTests {
         ("cast of Leon", "Jean Reno"),
         ("cast of Shogun", "Hiroyuki Sanada"),
         ("who directed Wall-E", "Andrew Stanton"),
+        ("cast of A.I.", "Haley Joel Osment"),
         ("cast of It", "Bill Skarsgård"),
         ("cast of the show It", "Tim Curry")
     ])
