@@ -80,6 +80,11 @@ extension SearchPlanExecutor {
     /// without the year, and an exact match there wins over whatever the first
     /// search turned up.
     ///
+    /// If there is still no exact match, a title with a number in it is searched
+    /// again in the other spelling, because TMDb's search for "Die Hard II" does not
+    /// return "Die Hard 2". A year at the end is left out of that search and picks
+    /// the release, as in "Halloween 2 2009".
+    ///
     /// - Parameters:
     ///   - title: The title as typed.
     ///   - mediaType: The kind of title asked for, if the prompt said.
@@ -89,25 +94,40 @@ extension SearchPlanExecutor {
         mediaType: SearchPlan.MediaType?,
         released: (from: Int, to: Int)? = nil
     ) async throws -> ResolvedShow? {
-        let asWritten = try await bestCandidate(title: title, released: released, mediaType: mediaType)
+        var title = title
+        var released = released
+        var closest = try await bestCandidate(title: title, released: released, mediaType: mediaType)
+
         let words = title.split(whereSeparator: \.isWhitespace).map(String.init)
-        guard asWritten?.isExact != true, words.count > 1,
-              let last = words.last?.trimmingCharacters(in: SearchPlanLexicon.edgePunctuation),
-              SearchPlanLexicon.isYear(last), let year = Int(last)
-        else {
-            return asWritten?.show
+        if closest?.isExact != true, words.count > 1,
+           let last = words.last?.trimmingCharacters(in: SearchPlanLexicon.edgePunctuation),
+           SearchPlanLexicon.isYear(last), let year = Int(last) {
+            title = words.dropLast().joined(separator: " ")
+            released = (from: year, to: year)
+            let withoutYear = try await bestCandidate(title: title, released: released, mediaType: mediaType)
+            if closest == nil || withoutYear?.isExact == true {
+                closest = withoutYear
+            }
         }
 
-        let withoutYear = try await bestCandidate(
-            title: words.dropLast().joined(separator: " "),
-            released: (from: year, to: year),
-            mediaType: mediaType
-        )
-        if let withoutYear, withoutYear.isExact {
-            return withoutYear.show
+        guard closest?.isExact != true,
+              let respelledTitle = TitleNumber.respelling(title),
+              let respelled = try await bestCandidate(title: respelledTitle, released: released, mediaType: mediaType)
+        else {
+            return closest?.show
         }
-        return (asWritten ?? withoutYear)?.show
+        guard let closest, respelled.score <= closest.score * Self.typedSpellingAdvantage else {
+            return respelled.show
+        }
+        return closest.show
     }
+
+    /// How many times the score of the typed spelling's result the other spelling's
+    /// must have to replace it. TMDb can match a title the result does not carry, so
+    /// "Matrix 2" already finds "The Matrix Reloaded" (12,714 votes) and must not
+    /// become the obscure "Matrix II" (0). "Die Hard 2" (6,797) still replaces "Die
+    /// Hard: With a Vengeance" (7,050).
+    private static let typedSpellingAdvantage = 100.0
 
     private struct Candidate {
         let show: ResolvedShow

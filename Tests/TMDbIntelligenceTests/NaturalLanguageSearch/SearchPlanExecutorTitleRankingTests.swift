@@ -113,6 +113,22 @@ struct SearchPlanExecutorTitleRankingTests {
         #expect(show == .movie(36658))
     }
 
+    @Test("a sequel typed with a digit beats a better-known unrelated result")
+    func sequelInOtherNumeralsBeatsBetterKnownResult() async throws {
+        let rocky = try await resolve("Rocky 2", movies: [
+            NLSFixture.movie(id: 1_559_687, title: "Rocky Two", votes: 0),
+            NLSFixture.movie(id: 480_530, title: "Creed II", votes: 6056),
+            NLSFixture.movie(id: 1367, title: "Rocky II", votes: 5144)
+        ])
+        let evilDead = try await resolve("Evil Dead 2", movies: [
+            NLSFixture.movie(id: 765, title: "Evil Dead II", votes: 3801),
+            NLSFixture.movie(id: 766, title: "Army of Darkness", votes: 3820)
+        ])
+
+        #expect(rocky == .movie(1367))
+        #expect(evilDead == .movie(765))
+    }
+
     @Test("a film typed by its original title beats an obscure one with that title")
     func originalTitleBeatsObscureNamesake() async throws {
         let show = try await resolve("La vita è bella", movies: [
