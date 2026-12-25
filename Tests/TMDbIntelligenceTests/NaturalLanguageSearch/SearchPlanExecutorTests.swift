@@ -206,6 +206,18 @@ struct SearchPlanExecutorTests {
         #expect(result.people.map(\.id) == [5])
     }
 
+    @Test("a popular list of people is TMDb's popular people, not the trending ones")
+    func listPopularPeople() async throws {
+        dataSource.trendingPeopleResult = [NLSFixture.person(id: 5)]
+        dataSource.popularPeopleResult = [NLSFixture.person(id: 6)]
+
+        let result = try await executor.execute(
+            SearchPlan(intent: .list, mediaType: .person, list: .popular)
+        )
+
+        #expect(result.people.map(\.id) == [6])
+    }
+
     /// 15. company resolution.
     @Test("browse resolves a company name to its ID")
     func companyResolution() async throws {

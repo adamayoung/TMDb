@@ -358,6 +358,17 @@ needs both. In this package: the year-granular `primaryReleaseYear` filter maps 
 `primary_release_date.*`, and the `Date`-granular `releaseDateMin`/`releaseDateMax`
 maps to `release_date.*`.
 
+### `with_runtime.lte` on discover also matches an unknown runtime
+
+*2026-12-25.* TMDb stores an unknown runtime as `0`, so
+`/discover/movie?with_runtime.lte=90` returns every title with no runtime yet,
+and sorted by popularity those are the most anticipated unreleased films
+(*Avengers: Secret Wars* was second for "under 90 minutes"). Send
+`with_runtime.gte=1` with it. The filter is also loose at the top: *Avengers:
+Doomsday* (152 minutes on its details page) matched `with_runtime.lte=150`, so
+do not assert an exact ceiling in a live test. Natural-language search adds the
+floor in `SearchPlanExecutor+Helpers.swift`.
+
 ### `region` on `discover/movie` swaps the release date, and narrows only with a date window
 
 *2026-12-24.* Sent alone, `region` returns the **same movies in the same

@@ -79,4 +79,7 @@ protocol NaturalLanguageSearchDataSource: Sendable {
     /// Trending people.
     func trendingPeople() async throws -> [PersonListItem]
 
+    /// Popular people.
+    func popularPeople() async throws -> [PersonListItem]
+
 }

@@ -1,0 +1,196 @@
+//
+//  RelativeDateParsingTests.swift
+//  TMDb
+//
+//  Copyright © 2026 Adam Young.
+//
+
+import Foundation
+import Testing
+@testable import TMDb
+@testable import TMDbIntelligence
+
+///
+/// Dates that are not one year or one decade. Each prompt is one whose date was
+/// read as a single year, or not at all, against the live API on 2026-12-25.
+///
+@Suite("RelativeDateParser ranges and open-ended dates")
+struct RelativeDateParsingTests {
+
+    private func parse(_ prompt: String) -> SearchPlan.RelativeDate? {
+        RelativeDateParser.parse(SearchPlanLexicon.normalize(prompt))
+    }
+
+    @Test("a date with nothing after it runs to the present", arguments: [
+        ("popular movies since 2020", 2020),
+        ("popular movies from 2010 onwards", 2010),
+        ("Tom Hanks movies 2015 or later", 2015),
+        ("popular movies released after 2015", 2016),
+        ("movies newer than 2010", 2011),
+        ("popular movies after the 90s", 2000),
+        ("top rated movies since the 90s", 1990),
+        ("popular movies post-2000", 2001)
+    ])
+    func since(_ prompt: String, year: Int) {
+        #expect(parse(prompt) == .since(year))
+    }
+
+    @Test("a date with nothing before it runs from the beginning", arguments: [
+        ("popular movies before 1980", 1979),
+        ("popular movies older than 1970", 1969),
+        ("popular movies prior to 1960", 1959),
+        ("popular movies until 1990", 1990),
+        ("popular movies up to 2010", 2010),
+        ("Tom Hanks movies 1999 or earlier", 1999),
+        ("popular movies before the 90s", 1989),
+        ("popular movies until the 90s", 1999),
+        ("popular movies pre-1950", 1949)
+    ])
+    func upTo(_ prompt: String, year: Int) {
+        #expect(parse(prompt) == .upTo(year))
+    }
+
+    @Test("two dates make a range however they are joined", arguments: [
+        ("popular movies from 2010 to 2015", 2010, 2015),
+        ("popular movies 2010-2015", 2010, 2015),
+        ("popular movies from 1994 through 1999", 1994, 1999),
+        ("popular movies between 1995 and 1990", 1990, 1995),
+        ("popular movies of the 80s and 90s", 1980, 1999),
+        ("popular movies from the 80s to the 2000s", 1980, 2009),
+        ("popular movies and shows between 2010 and 2015", 2010, 2015)
+    ])
+    func range(_ prompt: String, start: Int, end: Int) {
+        #expect(parse(prompt) == .between(start: start, end: end))
+    }
+
+    @Test("part of a decade is a range within it", arguments: [
+        ("highly rated movies from the early 2000s", 2000, 2003),
+        ("popular movies from the mid 90s", 1994, 1996),
+        ("popular movies from the late 90s", 1997, 1999),
+        ("popular mid-80s movies", 1984, 1986)
+    ])
+    func partOfDecade(_ prompt: String, start: Int, end: Int) {
+        #expect(parse(prompt) == .between(start: start, end: end))
+    }
+
+    @Test("a decade can be spelled out or written with an apostrophe", arguments: [
+        ("popular movies in the eighties", 1980),
+        ("Tom Hanks movies from the nineties", 1990),
+        ("popular 80's movies", 1980),
+        ("popular movies from the 1990's", 1990),
+        ("popular movies of the noughties", 2000)
+    ])
+    func decadeForms(_ prompt: String, decade: Int) {
+        #expect(parse(prompt) == .decade(decade))
+    }
+
+    @Test("a count of years can be a word, and \"past\" means \"last\"", arguments: [
+        ("popular movies from the past 3 years", 3),
+        ("top rated movies from the last five years", 5),
+        ("popular movies from the last ten years", 10),
+        ("popular movies from the last decade", 10),
+        ("popular movies of the past decade", 10)
+    ])
+    func lastYears(_ prompt: String, years: Int) {
+        #expect(parse(prompt) == .lastNYears(years))
+    }
+
+    @Test("words that only look like a date are not one", arguments: [
+        "After Hours", "Before Sunrise", "Since You Went Away", "The Roaring Twenties",
+        "Up to No Good", "Last Christmas", "The Past", "popular movies last year"
+    ])
+    func notADate(_ prompt: String) {
+        #expect(parse(prompt) == nil)
+    }
+
+}
+
+@Suite("RuntimeRatingParser durations")
+struct RuntimeDurationParsingTests {
+
+    @Test("a runtime ceiling in its everyday forms", arguments: [
+        ("popular movies under 2 hrs", 120),
+        ("popular movies under 90 min", 90),
+        ("popular movies under 90 mins", 90),
+        ("popular movies under an hour and a half", 90),
+        ("popular movies under two and a half hours", 150),
+        ("popular movies under 2 hours 30 minutes", 150),
+        ("popular movies under 1 hour and 45 minutes", 105),
+        ("popular movies under 1.5 hours", 90),
+        ("Tom Hanks movies shorter than 2 hours", 120),
+        ("Tom Hanks movies less than 100 minutes", 100)
+    ])
+    func ceiling(_ prompt: String, minutes: Int) {
+        #expect(RuntimeRatingParser.runtimeMaxMinutes(SearchPlanLexicon.normalize(prompt)) == minutes)
+    }
+
+}
+
+@Suite("Filtered lists")
+struct FilteredListTests {
+
+    private let planner = NaturalLanguageSearchPlanGenerator(
+        classifier: RuleBasedIntentClassifier(),
+        personExtractor: MockPersonNameExtractor(),
+        languageDetector: MockPromptLanguageDetector()
+    )
+
+    @Test("a list with any date the parser reads is filtered by it", arguments: [
+        ("popular movies from the last 5 years", SearchPlan.RelativeDate.lastNYears(5)),
+        ("top rated movies from the last ten years", .lastNYears(10)),
+        ("popular movies in the eighties", .decade(1980)),
+        ("popular 80's movies", .decade(1980)),
+        ("popular movies before 1980", .upTo(1979)),
+        ("top rated movies since 2020", .since(2020)),
+        ("popular tv shows from 2010 to 2015", .between(start: 2010, end: 2015)),
+        ("trending movies since 2020", .since(2020))
+    ])
+    func dated(_ prompt: String, date: SearchPlan.RelativeDate) {
+        let plan = planner.confidentPlan(for: prompt)
+
+        #expect(plan?.intent == .browse)
+        #expect(plan?.date == date)
+    }
+
+    @Test("a list with a runtime the parser reads is filtered by it")
+    func timed() {
+        let plan = planner.confidentPlan(for: "popular movies under 2 hrs")
+
+        #expect(plan?.intent == .browse)
+        #expect(plan?.runtimeMaxMinutes == 120)
+    }
+
+    @Test("a list with a date the parser cannot read is left to the fallback")
+    func unreadableDate() {
+        #expect(planner.confidentPlan(for: "popular movies last year") == nil)
+    }
+
+    @Test("a by-person prompt keeps an open-ended date")
+    func byPersonOpenEnded() {
+        #expect(planner.confidentPlan(for: "Tom Hanks movies since 2015")?.date == .since(2015))
+        #expect(planner.confidentPlan(for: "Tom Hanks movies until 1990")?.date == .upTo(1990))
+        #expect(planner.confidentPlan(for: "Tom Hanks movies from 1994 to 1999")?.date
+            == .between(start: 1994, end: 1999))
+    }
+
+    @Test("a name after a lead ends where a date or runtime starts", arguments: [
+        ("movies with Tom Hanks 2010-2015", "Tom Hanks"),
+        ("movies with Tom Hanks less than 100 minutes", "Tom Hanks"),
+        ("movies with Tom Hanks up to 2010", "Tom Hanks"),
+        ("movies with Tom Hanks until 1990", "Tom Hanks"),
+        ("movies with Jo In-sung", "Jo In-sung"),
+        ("movies with Markie Post", "Markie Post")
+    ])
+    func nameBeforeSlots(_ prompt: String, name: String) {
+        #expect(planner.confidentPlan(for: prompt)?.people == [name])
+    }
+
+    @Test("a similar prompt keeps an open-ended date out of the title")
+    func similarOpenEnded() {
+        let plan = planner.confidentPlan(for: "movies like Heat after 2010")
+
+        #expect(plan?.title == "Heat")
+        #expect(plan?.date == .since(2011))
+    }
+
+}

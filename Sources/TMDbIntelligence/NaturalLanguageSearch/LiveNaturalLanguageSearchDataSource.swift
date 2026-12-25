@@ -170,4 +170,8 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
         try await trending.people().results
     }
 
+    func popularPeople() async throws -> [PersonListItem] {
+        try await people.popular().results
+    }
+
 }

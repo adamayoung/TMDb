@@ -107,4 +107,14 @@ struct SearchPlanExecutorCrewRoleTests {
         #expect(!SearchPlanExecutor.jobMatches(job, role: role))
     }
 
+    @Test("with no role named, every crew member answers")
+    func noRoleIsEveryone() {
+        let crew = [
+            NLSFixture.crewMember(id: 1, name: "Christopher Nolan", job: "Director"),
+            NLSFixture.crewMember(id: 2, name: "Hans Zimmer", job: "Original Music Composer")
+        ]
+
+        #expect(SearchPlanExecutor.crew(crew, in: nil) == crew)
+    }
+
 }

@@ -161,6 +161,7 @@ extension SearchPlanExecutor {
             primaryReleaseYear: inputs.bounds.map(primaryReleaseYear(for:)),
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
             companies: inputs.companyIDs.isEmpty ? nil : inputs.companyIDs,
+            runtimeMin: Self.runtimeFloor(below: inputs.runtimeMax),
             runtimeMax: inputs.runtimeMax.map { RuntimeMinutes.duration(fromMinutes: $0) },
             includeAdult: false,
             withCast: (!usesCrew && !inputs.personIDs.isEmpty) ? inputs.personIDs : nil,
@@ -188,10 +189,17 @@ extension SearchPlanExecutor {
             firstAirDateMax: firstAirDateMax,
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
             companies: inputs.companyIDs.isEmpty ? nil : inputs.companyIDs,
+            runtimeMin: Self.runtimeFloor(below: inputs.runtimeMax),
             runtimeMax: inputs.runtimeMax.map { RuntimeMinutes.duration(fromMinutes: $0) },
             includeAdult: false,
             withPeople: inputs.personIDs.isEmpty ? nil : inputs.personIDs
         )
+    }
+
+    /// A runtime ceiling on its own also matches every title whose runtime TMDb
+    /// does not know, which it stores as 0. One minute keeps those out.
+    static func runtimeFloor(below ceiling: Int?) -> Duration? {
+        ceiling == nil ? nil : RuntimeMinutes.duration(fromMinutes: 1)
     }
 
     /// Drops a nonsensical runtime the model sometimes invents (e.g. 0).
@@ -239,8 +247,15 @@ extension SearchPlanExecutor {
             return (year, year)
         case .between(let start, let end):
             return (min(start, end), max(start, end))
+        case .since(let year):
+            return (year, max(year, current))
+        case .upTo(let year):
+            return (min(year, Self.firstFilmYear), year)
         }
     }
+
+    /// TMDb's oldest film is from this year: the floor for a date with no lower bound.
+    private static let firstFilmYear = 1874
 
     /// "What year is it?" — a question about the *user's* wall clock, not about
     /// TMDb's data, so it is answered in the local zone. Someone in Los Angeles

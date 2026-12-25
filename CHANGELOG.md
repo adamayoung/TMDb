@@ -81,6 +81,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and a SwiftUI `ForEach` could not tell them apart. If you read `id` as a
   language code, use `languageCode` instead (#562).
 
+- **Breaking:** `SearchPlan.RelativeDate` (in `TMDbIntelligence`) gains
+  `since(Int)` and `upTo(Int)`, for a date with one end open: "since 2015" is
+  `since(2015)` and "before 1980" is `upTo(1979)`. A `switch` over
+  `RelativeDate` with no `default:` needs the two new cases. A lone upper bound
+  from the on-device model, which used to become `exactYear`, is now `upTo`.
+
 ### Deprecated
 
 - `KeywordService.movies(forKeyword:page:language:)`, `movies(forKeyword:)`,
@@ -182,6 +188,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - More phrasings are understood, such as "who was in Jaws", "who is in the
     cast of Friends", "who made Jaws", "who edited Whiplash" and "writers of
     Seinfeld". Extra spaces in a prompt no longer hide what it asks.
+  - A date with one end open is now a range. "Tom Hanks movies since 2015",
+    "popular movies before 1980", "movies like Heat after 2010", "2015 or later"
+    and "until 1990" were each read as that one year, so "after 2010" returned
+    only films from 2010.
+  - Two dates make a range however they are joined: "from 2010 to 2015",
+    "2010-2015", "1994 through 1999" and "the 80s and 90s". Only "between X and
+    Y" did, and the others kept the first year alone.
+  - "early", "mid" and "late" narrow a decade, so "the late 90s" is 1997 to 1999.
+    Decades can be spelled out or written with an apostrophe ("the eighties",
+    "80's"), and a count of years can be a word ("the last five years", "the
+    past decade").
+  - A popular or top rated list keeps every date and runtime it is given.
+    "popular movies from the last 5 years", "popular movies in the eighties" and
+    "popular movies under 2 hrs" returned today's popular list unfiltered.
+  - More ways of giving a maximum runtime are read: "under 2 hrs", "under 90
+    mins", "shorter than 2 hours", "under an hour and a half" (which was read as
+    an hour), "under 2 hours 30 minutes" (which was read as 2 hours) and "under
+    1.5 hours".
+  - A maximum runtime no longer lets in titles whose runtime TMDb does not know.
+    Films not yet released topped "popular movies under 90 minutes".
+  - "popular people" and "popular actors" return TMDb's popular people. Every
+    list of people returned the trending ones.
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.
