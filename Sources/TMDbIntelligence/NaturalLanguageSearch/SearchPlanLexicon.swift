@@ -61,7 +61,8 @@ enum SearchPlanLexicon {
         listKinds.first { contains(text, anyOf: $0.phrases) }?.kind
     }
 
-    static func mediaType(in text: String) -> SearchPlan.MediaType? {
+    static func mediaType(in prompt: String) -> SearchPlan.MediaType? {
+        let text = droppingShowVerb(prompt)
         if contains(text, anyOf: ["actor", "actors", "actress", "actresses", "people", "directors"]) {
             return .person
         }
@@ -74,6 +75,30 @@ enum SearchPlanLexicon {
             return .movie
         }
         return nil
+    }
+
+    /// Words that follow "show" when it asks to be shown something.
+    private static let showVerbObjects: Set = ["me", "us", "the", "all", "who", "what", "which"]
+
+    /// Removes "show" where it is a verb, so "show me the cast of Dune" is not
+    /// taken to ask for a TV show.
+    static func droppingShowVerb(_ text: String) -> String {
+        let words = text.split(separator: " ")
+        return words.indices
+            .filter { index in
+                guard words[index] == "show", index + 1 < words.count else {
+                    return true
+                }
+                return !showVerbObjects.contains(String(words[index + 1]))
+            }
+            .map { words[$0] }
+            .joined(separator: " ")
+    }
+
+    /// Whether a prompt about one title asks for a TV series. Such a prompt
+    /// only ever separates TV from the rest, never people.
+    static func asksForTVSeries(_ text: String) -> Bool {
+        contains(droppingShowVerb(text), anyOf: ["show", "shows", "series", "tv", "television"])
     }
 
     /// Whether a list prompt also asks for something a curated list cannot do.
@@ -117,33 +142,13 @@ enum SearchPlanLexicon {
         "cast list of", "full cast of", "main cast of", "who is in", "who's in", "whos in",
         "actors in", "actors from", "the actors in", "stars of", "people in",
         "who appears in", "who acted in", "who played in", "who plays in", "lead actors in",
-        "who starred in", "who stars in"
+        "who starred in", "who stars in", "who was in", "who is starring in", "who's starring in",
+        "who acts in", "who appeared in", "who was cast in", "which actors are in", "what actors are in",
+        "actresses in"
     ]
 
     static func isCastOf(_ text: String) -> Bool {
         castLeads.contains { contains(text, $0) }
-    }
-
-    // MARK: - Crew role
-
-    static let crewRoleLeads: [(lead: String, job: String)] = [
-        // Longer phrases first: `crewRoleJob` returns the first match, and the
-        // matched lead is stripped to recover the title, so "who composed the
-        // music for Dune" must match the full clause, not just "who composed".
-        ("who composed the music for", "Original Music Composer"),
-        ("who composed the music of", "Original Music Composer"),
-        ("who composed the score for", "Original Music Composer"),
-        ("director of", "Director"), ("who directed", "Director"),
-        ("who wrote", "Writer"), ("writer of", "Writer"), ("screenwriter of", "Writer"),
-        ("composer of", "Original Music Composer"), ("who composed", "Original Music Composer"),
-        ("music by", "Original Music Composer"),
-        ("cinematographer of", "Director of Photography"),
-        ("producer of", "Producer"), ("who produced", "Producer"),
-        ("editor of", "Editor")
-    ]
-
-    static func crewRoleJob(in text: String) -> (lead: String, job: String)? {
-        crewRoleLeads.first { contains(text, $0.lead) }
     }
 
     /// The phrases in the prompt after which a title is expected, for the
@@ -165,7 +170,9 @@ enum SearchPlanLexicon {
         "shows featuring ", "tv shows featuring ", "tv series featuring ", "series featuring ",
         "movies by ", "films by ", "movie by ", "film by ",
         "films directed by ", "movies directed by ", "films written by ", "movies written by ",
-        "starring ", "directed by ", "written by ", "featuring "
+        "movies with music by ", "films with music by ", "movies scored by ", "films scored by ",
+        "movies composed by ", "films composed by ",
+        "starring ", "directed by ", "written by ", "featuring ", "music by ", "scored by ", "composed by "
     ]
 
     /// Longer phrases first so "X tv shows" trims to "X", not "X tv".

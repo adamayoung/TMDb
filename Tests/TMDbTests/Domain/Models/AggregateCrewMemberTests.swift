@@ -25,10 +25,22 @@ struct AggregateCrewMemberTests {
         #expect(result.gender == crewMember.gender)
         #expect(result.profilePath == crewMember.profilePath)
         #expect(result.jobs == crewMember.jobs)
+        #expect(result.department == crewMember.department)
         #expect(result.knownForDepartment == crewMember.knownForDepartment)
         #expect(result.isAdultOnly == crewMember.isAdultOnly)
         #expect(result.totalEpisodeCount == crewMember.totalEpisodeCount)
         #expect(result.popularity == crewMember.popularity)
+    }
+
+    @Test("JSON decoding of AggregateCrewMember with no department", .tags(.decoding))
+    func decodeCrewMemberWithoutDepartment() throws {
+        let json = Data("""
+        {"id": 1856851, "name": "Lance King", "original_name": "Lance King", "jobs": [], "total_episode_count": 1}
+        """.utf8)
+
+        let result = try JSONDecoder.theMovieDatabase.decode(AggregateCrewMember.self, from: json)
+
+        #expect(result.department == nil)
     }
 
     private let crewMember = AggregateCrewMember(
@@ -40,6 +52,7 @@ struct AggregateCrewMemberTests {
         jobs: [
             CrewJob(creditID: "5ff88c4b383df2003c330070", job: "Production Design", episodeCount: 1)
         ],
+        department: "Art",
         knownForDepartment: "Production",
         isAdultOnly: false,
         totalEpisodeCount: 1,

@@ -48,6 +48,7 @@ public extension TVSeriesAggregateCredits {
                             episodeCount: 43
                         )
                     ],
+                    department: "Art",
                     knownForDepartment: "Art",
                     isAdultOnly: false,
                     totalEpisodeCount: 43,

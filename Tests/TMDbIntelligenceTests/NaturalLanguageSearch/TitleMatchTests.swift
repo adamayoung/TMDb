@@ -26,6 +26,8 @@ struct TitleMatchTests {
         ("Alien³", "Alien 3"),
         ("Spider-Man", "Spiderman"),
         ("M*A*S*H", "MASH"),
+        ("Law & Order", "Law and Order"),
+        ("Fast and Furious", "Fast & Furious"),
         ("千と千尋の神隠し", "千と千尋の神隠し")
     ])
     func exact(_ title: String, query: String) {

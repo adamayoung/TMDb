@@ -65,12 +65,13 @@ enum TitleMatch: Equatable {
 
     /// Each space-separated word reduced to its letters and digits, lowercased
     /// and without accents. Punctuation inside a word does not split it, so "A.I."
-    /// is "ai" and not the article "a" followed by "i".
+    /// is "ai" and not the article "a" followed by "i". An ampersand on its own is
+    /// the word "and" ("Law & Order").
     private static func words(in text: String) -> [String] {
         text.decomposedStringWithCompatibilityMapping
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
             .split(whereSeparator: \.isWhitespace)
-            .map { $0.filter { $0.isLetter || $0.isNumber } }
+            .map { $0 == "&" ? "and" : $0.filter { $0.isLetter || $0.isNumber } }
             .filter { !$0.isEmpty }
     }
 

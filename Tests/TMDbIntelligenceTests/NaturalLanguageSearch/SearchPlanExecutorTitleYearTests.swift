@@ -98,4 +98,72 @@ struct SearchPlanExecutorTitleYearTests {
         #expect(result.people.isEmpty)
     }
 
+    @Test("a year in brackets picks the release from that year")
+    func bracketedYearPicksRelease() async throws {
+        dataSource.searchMoviesHandler = { query in
+            query == "Ghostbusters"
+                ? [
+                    NLSFixture.movie(id: 620, title: "Ghostbusters", year: 1984, votes: 9000),
+                    NLSFixture.movie(id: 43074, title: "Ghostbusters", year: 2016, votes: 6000)
+                ]
+                : []
+        }
+
+        _ = try await executor.execute(SearchPlan(intent: .castOf, title: "Ghostbusters (2016)"))
+
+        #expect(dataSource.searchMoviesQueries == ["Ghostbusters (2016)", "Ghostbusters"])
+        #expect(dataSource.movieCreditsIDs == [43074])
+    }
+
+    @Test("a cast question with a year after the title picks the release from that year")
+    func castDatePicksRelease() async throws {
+        dataSource.searchMoviesResult = [
+            NLSFixture.movie(id: 438_631, title: "Dune", year: 2021, votes: 13000),
+            NLSFixture.movie(id: 841, title: "Dune", year: 1984, votes: 3000)
+        ]
+
+        _ = try await executor.execute(SearchPlan(intent: .castOf, title: "Dune", date: .exactYear(1984)))
+
+        #expect(dataSource.movieCreditsIDs == [841])
+    }
+
+    @Test("a crew question with a decade after the title picks the release from that decade")
+    func crewDecadePicksRelease() async throws {
+        dataSource.searchMoviesResult = [
+            NLSFixture.movie(id: 268, title: "Batman", year: 1989, votes: 9000),
+            NLSFixture.movie(id: 2661, title: "Batman", year: 1966, votes: 900)
+        ]
+
+        _ = try await executor.execute(
+            SearchPlan(intent: .crewRole, title: "Batman", crewRole: "Director", date: .decade(1960))
+        )
+
+        #expect(dataSource.movieCreditsIDs == [2661])
+    }
+
+    @Test("a date that matches no release falls back to the title alone")
+    func unmatchedDateStillResolves() async throws {
+        dataSource.searchMoviesResult = [NLSFixture.movie(id: 578, title: "Jaws", year: 1975, votes: 12000)]
+
+        _ = try await executor.execute(SearchPlan(intent: .castOf, title: "Jaws", date: .exactYear(1999)))
+
+        #expect(dataSource.movieCreditsIDs == [578])
+    }
+
+    @Test("a date on a similar plan filters the recommendations, not the title")
+    func similarDateDoesNotPickRelease() async throws {
+        dataSource.searchMoviesResult = [
+            NLSFixture.movie(id: 348, title: "Alien", year: 1979, votes: 15000),
+            NLSFixture.movie(id: 9, title: "Alien", year: 1985, votes: 2)
+        ]
+        dataSource.recommendedMoviesResult = [NLSFixture.movie(id: 679, title: "Aliens", year: 1986)]
+
+        let result = try await executor.execute(
+            SearchPlan(intent: .similar, title: "Alien", date: .decade(1980))
+        )
+
+        #expect(dataSource.recommendedMoviesIDs == [348])
+        #expect(result.movies.map(\.id) == [679])
+    }
+
 }
