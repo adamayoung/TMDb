@@ -32,6 +32,57 @@ struct TitleMatchTests {
         #expect(TitleMatch(title: title, query: query) == .exact)
     }
 
+    @Test("a number is the same in digits and Roman numerals", arguments: [
+        ("Rocky II", "Rocky 2"),
+        ("Die Hard 2", "Die Hard II"),
+        ("Rocky V", "Rocky 5"),
+        ("Fast X", "Fast 10"),
+        ("Apollo 13", "Apollo XIII"),
+        ("WrestleMania XXXIX", "WrestleMania 39"),
+        ("Friday the 13th Part III", "Friday the 13th Part 3"),
+        ("Alien³", "Alien III"),
+        ("Rocky Ⅱ", "Rocky 2"),
+        ("Rocky II", "Rocky2")
+    ])
+    func exactNumeral(_ title: String, query: String) {
+        #expect(TitleMatch(title: title, query: query) == .exact)
+    }
+
+    @Test("a title with a number in it can also differ by articles or be longer", arguments: [
+        ("The Exorcist III", "Exorcist 3", TitleMatch.exactIgnoringArticles),
+        ("Star Trek V: The Final Frontier", "Star Trek 5", .startsWith),
+        ("Home Alone 2: Lost in New York", "Home Alone II", .startsWith)
+    ])
+    func numeralInLooserMatch(_ title: String, query: String, match: TitleMatch) {
+        #expect(TitleMatch(title: title, query: query) == match)
+    }
+
+    @Test("letters that are not a number match only as written", arguments: [
+        ("X", "10"),
+        ("V", "5"),
+        ("V for Vendetta", "5 for Vendetta"),
+        ("I, Robot", "1 Robot"),
+        ("Rocky III", "Rocky 2"),
+        ("Rocky IIII", "Rocky 4"),
+        ("The Mix", "The 1009"),
+        ("Rocky XL", "Rocky 40")
+    ])
+    func notNumeral(_ title: String, query: String) {
+        #expect(TitleMatch(title: title, query: query) == .other)
+    }
+
+    @Test("a title whose letters look like a number still matches as written", arguments: [
+        ("I, Robot", "I Robot"),
+        ("X-Men", "X Men"),
+        ("V for Vendetta", "V for Vendetta"),
+        ("Malcolm X", "Malcolm X"),
+        ("SpaceX", "Space X"),
+        ("A.I.", "A I")
+    ])
+    func exactLettersLikeNumeral(_ title: String, query: String) {
+        #expect(TitleMatch(title: title, query: query) == .exact)
+    }
+
     @Test("a title that differs only by articles is exact ignoring articles", arguments: [
         ("The Godfather", "Godfather"),
         ("Avengers", "The Avengers"),

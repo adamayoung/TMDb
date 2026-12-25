@@ -10,7 +10,8 @@ import Foundation
 /// How closely a search result's title matches the title that was typed.
 ///
 /// Case, accents, punctuation and spacing are ignored throughout, because people
-/// type "Leon", "Wall-E" and "Alien 3" for "Léon", "WALL·E" and "Alien³".
+/// type "Leon", "Wall-E" and "Alien 3" for "Léon", "WALL·E" and "Alien³". A number
+/// matches in digits or Roman numerals, so "Rocky 2" is "Rocky II".
 enum TitleMatch: Equatable {
 
     /// The same title.
@@ -28,23 +29,32 @@ enum TitleMatch: Equatable {
     /// alternative title that a search result does not carry.
     case other
 
+    /// Compares the titles as written and again with Roman numerals read as digits,
+    /// and keeps the closer match, so reading "I" or "X" as a number never loses a
+    /// match the letters make.
     init(title: String, query: String) {
         let titleWords = Self.words(in: title)
         let typedWords = Self.words(in: query)
+        let asWritten = Self.match(titleWords, typedWords)
+        let withDigits = Self.match(
+            TitleNumber.writingNumeralsAsDigits(in: titleWords),
+            TitleNumber.writingNumeralsAsDigits(in: typedWords)
+        )
+        self = withDigits.weight > asWritten.weight ? withDigits : asWritten
+    }
+
+    private static func match(_ titleWords: [String], _ typedWords: [String]) -> TitleMatch {
         guard !titleWords.isEmpty, !typedWords.isEmpty else {
-            self = .other
-            return
+            return .other
         }
         guard titleWords.joined() != typedWords.joined() else {
-            self = .exact
-            return
+            return .exact
         }
 
-        let significantTitleWords = Self.droppingArticles(from: titleWords)
-        let typed = Self.droppingArticles(from: typedWords).joined()
+        let significantTitleWords = droppingArticles(from: titleWords)
+        let typed = droppingArticles(from: typedWords).joined()
         guard significantTitleWords.joined() != typed else {
-            self = .exactIgnoringArticles
-            return
+            return .exactIgnoringArticles
         }
 
         var leadingWords = ""
@@ -54,11 +64,10 @@ enum TitleMatch: Equatable {
                 break
             }
             if leadingWords == typed {
-                self = .startsWith
-                return
+                return .startsWith
             }
         }
-        self = .other
+        return .other
     }
 
     private static let articles: Set<String> = ["the", "a", "an"]

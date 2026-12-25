@@ -147,6 +147,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     results no longer win for being popular. Where a film and a series share a
     name, the one with more votes now wins, so "cast of It" is the 2017 film and
     "cast of the show It" is the 1990 series (#577).
+  - A sequel's number matches in digits or Roman numerals, so "cast of Rocky 2"
+    finds *Rocky II* and "cast of Die Hard II" finds *Die Hard 2*. When a title
+    with a number in it has no exact match, it is searched for once more with the
+    number in the other spelling (#596).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.

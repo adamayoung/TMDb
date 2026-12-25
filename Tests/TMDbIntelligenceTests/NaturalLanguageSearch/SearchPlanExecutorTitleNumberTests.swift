@@ -1,0 +1,97 @@
+//
+//  SearchPlanExecutorTitleNumberTests.swift
+//  TMDb
+//
+//  Copyright © 2026 Adam Young.
+//
+
+import Foundation
+import Testing
+@testable import TMDb
+@testable import TMDbIntelligence
+
+///
+/// Searching again with a title's number in its other spelling, because TMDb's
+/// search for "Die Hard II" does not return "Die Hard 2".
+///
+@Suite("SearchPlanExecutor title number")
+struct SearchPlanExecutorTitleNumberTests {
+
+    private let dataSource = MockNaturalLanguageSearchDataSource()
+
+    private func resolve(
+        _ title: String,
+        from moviesByQuery: [String: [MovieListItem]]
+    ) async throws -> SearchPlanExecutor.ResolvedShow? {
+        dataSource.searchMoviesHandler = { moviesByQuery[$0] ?? [] }
+        return try await SearchPlanExecutor(dataSource: dataSource).resolveShow(title: title, mediaType: .movie)
+    }
+
+    @Test("a title with no exact match is searched again with its number respelled", arguments: [
+        ("Die Hard II", "Die Hard 2"),
+        ("Halloween 2", "Halloween II"),
+        ("Friday the 13th part iii", "Friday the 13th part 3")
+    ])
+    func searchesOtherSpelling(_ title: String, respelled: String) async throws {
+        let show = try await resolve(title, from: [
+            title: [NLSFixture.movie(id: 1, title: "Something Else", votes: 7050)],
+            respelled: [NLSFixture.movie(id: 2, title: respelled, votes: 6797)]
+        ])
+
+        #expect(dataSource.searchMoviesQueries == [title, respelled])
+        #expect(show == .movie(2))
+    }
+
+    @Test("a title with an exact match is searched once")
+    func exactMatchIsSearchedOnce() async throws {
+        let show = try await resolve("Rocky 2", from: [
+            "Rocky 2": [NLSFixture.movie(id: 1, title: "Rocky II")]
+        ])
+
+        #expect(dataSource.searchMoviesQueries == ["Rocky 2"])
+        #expect(show == .movie(1))
+    }
+
+    @Test("a title without a number after its first word is searched once", arguments: [
+        "Jaws", "X", "10", "V for Vendetta", "Catch-22", "Super 40", "Ocean's Twelve"
+    ])
+    func titleWithoutNumberIsSearchedOnce(_ title: String) async throws {
+        let show = try await resolve(title, from: [:])
+
+        #expect(dataSource.searchMoviesQueries == [title])
+        #expect(show == nil)
+    }
+
+    @Test("the first search's pick stands when the other spelling has no exact match")
+    func firstPickStandsWithoutExactMatch() async throws {
+        let show = try await resolve("Alien 2", from: [
+            "Alien 2": [NLSFixture.movie(id: 1, title: "Alien 2: On Earth", votes: 83)],
+            "Alien II": [NLSFixture.movie(id: 2, title: "Aliens", votes: 11544)]
+        ])
+
+        #expect(show == .movie(1))
+    }
+
+    @Test("the other spelling's pick is used when the first search finds nothing")
+    func otherSpellingIsUsedWhenFirstFindsNothing() async throws {
+        let show = try await resolve("Avatar II", from: [
+            "Avatar 2": [NLSFixture.movie(id: 1, title: "Avatar: The Way of Water", votes: 15089)]
+        ])
+
+        #expect(show == .movie(1))
+    }
+
+    @Test("a year after the number still picks the release from that year")
+    func yearAfterNumberPicksRelease() async throws {
+        let show = try await resolve("Halloween 2 2009", from: [
+            "Halloween II": [
+                NLSFixture.movie(id: 11281, title: "Halloween II", year: 1981, votes: 2410),
+                NLSFixture.movie(id: 24150, title: "Halloween II", year: 2009, votes: 1627)
+            ]
+        ])
+
+        #expect(dataSource.searchMoviesQueries == ["Halloween 2 2009", "Halloween 2", "Halloween II"])
+        #expect(show == .movie(24150))
+    }
+
+}

@@ -346,6 +346,15 @@ pads thin result sets with unrelated titles: `search/tv?query=E.T` returned
 may therefore be the right one or noise, and nothing in the list item says
 which.
 
+### Search does not reliably equate "2" with "II"
+
+*2026-12-25 (issue #596).* `search/movie?query=Rocky 2` returns *Rocky II*, but
+`query=Die Hard II` returns three films without *Die Hard 2*, `query=Halloween 2`
+has no *Halloween II* in its top 8, and `query=Paddington II` returns no movies at
+all. *Die Hard 2* has no "II" among its alternative titles; *Halloween II* does
+have "Halloween 2" and still misses the top 8. To find a numbered title, search
+for both spellings.
+
 ## Discover
 
 ### `discover/movie` has *two* distinct release-date filters

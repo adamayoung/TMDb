@@ -79,12 +79,35 @@ struct NaturalLanguagePlannerIntegrationTests {
         ("who directed Wall-E", "Andrew Stanton"),
         ("cast of A.I.", "Haley Joel Osment"),
         ("cast of It", "Bill Skarsgård"),
-        ("cast of the show It", "Tim Curry")
+        ("cast of the show It", "Tim Curry"),
+        ("cast of Rocky 2", "Carl Weathers"),
+        ("cast of Evil Dead 2", "Bruce Campbell"),
+        ("cast of Die Hard II", "Bonnie Bedelia"),
+        ("cast of Halloween 2", "Jamie Lee Curtis"),
+        ("cast of Rocky 5", "Tommy Morrison"),
+        ("cast of Alien 3", "Charles S. Dutton"),
+        ("cast of Mad Max", "Mel Gibson"),
+        ("cast of I, Robot", "Will Smith"),
+        ("cast of X-Men", "Patrick Stewart"),
+        ("cast of V for Vendetta", "Natalie Portman"),
+        ("cast of Malcolm X", "Denzel Washington")
     ])
     func titleQuestion(_ prompt: String, person: String) async throws {
         let result = try await search(prompt)
 
         #expect(result.people.contains { $0.name == person })
+    }
+
+    @Test("a sequel typed with the other kind of numeral is not taken for a related film", arguments: [
+        ("cast of Rocky 2", "Michael B. Jordan"),
+        ("cast of Evil Dead 2", "Embeth Davidtz"),
+        ("cast of Die Hard II", "Jeremy Irons")
+    ])
+    func sequelIsNotRelatedFilm(_ prompt: String, person: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(!result.people.isEmpty)
+        #expect(!result.people.contains { $0.name == person })
     }
 
     @Test("a title ending in a year has recommendations")

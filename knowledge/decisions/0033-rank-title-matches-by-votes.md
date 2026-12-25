@@ -42,6 +42,11 @@ folding case, accents, punctuation and spacing (`TitleMatch`):
 
 Equal scores keep TMDb's order, and a movie wins a tie with a series.
 
+A number from 1 to 39 matches in digits or Roman numerals ("Rocky 2" is *Rocky
+II*), except as the first word, and a title also still matches as written. When a
+title with such a number has no exact match, it is searched for again in the other
+spelling, and an exact match there wins (issue #596).
+
 The numbers were chosen so that:
 
 - A longer title beats an exact one only when it has about 100 times the votes
@@ -68,8 +73,10 @@ The numbers were chosen so that:
   is taken at its word.
 - Still not resolved, because the right title is absent from TMDb's top 8 or
   only matches on a title the result does not carry: "Precious" (the 2009
-  film), "Seven" (*Se7en*), and numerals written differently, such as "Rocky 2"
-  and "Evil Dead 2" for *Rocky II* and *Evil Dead II*.
+  film) and "Seven" (*Se7en*).
+- A numbered title with no exact match costs one more search per media type. The
+  comparison alone was not enough: TMDb's search for "Die Hard II" does not
+  return *Die Hard 2*.
 - The weights are tuned on one day's data. `SearchPlanExecutorTitleRankingTests`
   pins each boundary with the live vote counts that set it, so a change that
   moves one fails a named test.
@@ -85,3 +92,9 @@ The numbers were chosen so that:
   inside a tier. One weighted score says the same thing with fewer rules.
 - **Weight TV votes up** to offset their lower counts. Nothing measured says by
   how much, so it would be a guess presented as a correction.
+- **Read Roman numerals from II up, leaving out I, V and X.** Loses *Rocky V*,
+  *Saw X* and *Fast X*. Skipping the first word instead keeps *X* and *10*, or
+  *V for Vendetta* and its letters, apart just as well.
+- **Always search both spellings and pool the results.** Doubles the requests
+  for every numbered title, and lets an unrelated well-known film from the
+  second search win.

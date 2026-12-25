@@ -66,30 +66,40 @@ extension SearchPlanExecutor {
         }
     }
 
-    /// Resolves a title to a movie or TV series.
-    ///
-    /// A year at the end can be part of the title ("Blade Runner 2049") or the
-    /// release year ("Dune 1984"), so the title is searched as written first. Unless
-    /// that finds an exact match, it is searched again without the year, and an
-    /// exact match there wins over whatever the first search turned up.
+    /// Resolves a title to a movie or TV series, trying each way of searching for it
+    /// until one finds an exact match. If none does, the earliest to find anything
+    /// decides.
     func resolveShow(title: String, mediaType: SearchPlan.MediaType?) async throws -> ResolvedShow? {
-        let asWritten = try await bestCandidate(title: title, year: nil, mediaType: mediaType)
-        let words = title.split(whereSeparator: \.isWhitespace).map(String.init)
-        guard asWritten?.isExact != true,
-              words.count > 1, let last = words.last, SearchPlanLexicon.isYear(last)
-        else {
-            return asWritten?.show
+        var closest: ResolvedShow?
+        for (title, year) in Self.searches(forTitle: title) {
+            guard let candidate = try await bestCandidate(title: title, year: year, mediaType: mediaType) else {
+                continue
+            }
+            if candidate.isExact {
+                return candidate.show
+            }
+            closest = closest ?? candidate.show
         }
+        return closest
+    }
 
-        let withoutYear = try await bestCandidate(
-            title: words.dropLast().joined(separator: " "),
-            year: Int(last),
-            mediaType: mediaType
-        )
-        if let withoutYear, withoutYear.isExact {
-            return withoutYear.show
+    /// The searches that could find a title, most literal first:
+    ///
+    /// - The title as written.
+    /// - Without a year at the end, which can be part of the title ("Blade Runner
+    ///   2049") or the release year ("Dune 1984").
+    /// - With its number in the other spelling, because TMDb's search for "Die Hard
+    ///   II" does not return "Die Hard 2".
+    private static func searches(forTitle title: String) -> [(title: String, year: Int?)] {
+        var searches: [(title: String, year: Int?)] = [(title, nil)]
+        let words = title.split(whereSeparator: \.isWhitespace).map(String.init)
+        if words.count > 1, let last = words.last, SearchPlanLexicon.isYear(last) {
+            searches.append((words.dropLast().joined(separator: " "), Int(last)))
         }
-        return (asWritten ?? withoutYear)?.show
+        if let (title, year) = searches.last, let respelled = TitleNumber.respelling(title) {
+            searches.append((respelled, year))
+        }
+        return searches
     }
 
     private struct Candidate {
