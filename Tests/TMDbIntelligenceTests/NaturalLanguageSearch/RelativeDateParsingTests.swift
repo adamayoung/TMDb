@@ -185,6 +185,14 @@ struct FilteredListTests {
         #expect(planner.confidentPlan(for: prompt)?.people == [name])
     }
 
+    @Test("a year in a title does not join the date after it into a range")
+    func titleYearIsNotARange() {
+        let plan = planner.confidentPlan(for: "who directed Blade Runner 2049 in 2017")
+
+        #expect(plan?.title == "Blade Runner 2049")
+        #expect(plan?.date == .exactYear(2017))
+    }
+
     @Test("a similar prompt keeps an open-ended date out of the title")
     func similarOpenEnded() {
         let plan = planner.confidentPlan(for: "movies like Heat after 2010")
