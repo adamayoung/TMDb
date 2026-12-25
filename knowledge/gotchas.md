@@ -1049,6 +1049,26 @@ The wording around the name changes the answer: "what has Michael B. Jordan been
 in" gives the whole name. See
 [ADR-0034](decisions/0034-prompt-shape-before-name-recognition.md).
 
+### `NLLanguageRecognizer` goes by the title or name, not the question around it
+
+*2026-12-25, macOS 27.3, from issue 617.* The recognizer weighs every word, so in
+a short prompt a foreign title outvotes the English. Some names do it alone, with
+no foreign word in the prompt:
+
+| Prompt | Language | Confidence |
+| --- | --- | --- |
+| cast of La vita è bella | Italian | 0.99 |
+| who directed Das Leben der Anderen | German | 1.00 |
+| Meg Ryan films | Hungarian | 0.87 |
+| Uma Thurman movies | Portuguese | 0.90 |
+| Jan de Bont films | Dutch | 0.98 |
+| Beste Nederlandse films | Dutch | 1.00 |
+| Les meilleurs films | French | 0.91 |
+
+No cut-off separates the names from the real Dutch and French, and running it on
+the words before "films" does not either. Check the words the prompt is built from
+(`SearchPlanLexicon+EnglishPhrasing.swift`) before believing it.
+
 ### `canImport` is not an availability test — and FoundationModels is unavailable per *symbol*
 
 *2026-08-13 (#449), from issue #416.* A framework can ship on a

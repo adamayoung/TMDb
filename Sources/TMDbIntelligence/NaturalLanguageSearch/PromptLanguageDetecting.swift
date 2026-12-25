@@ -46,6 +46,10 @@ protocol PromptLanguageDetecting: Sendable {
     /// A fresh `NLLanguageRecognizer` is created per call (it is stateful and not
     /// `Sendable`), keeping this type a safe `Sendable` value.
     ///
+    /// The recognizer weighs every word, so a foreign title or name outvotes the
+    /// English around it: "cast of La vita è bella" is Italian to it, and "Meg Ryan
+    /// films" Hungarian. The words around the title or name are checked as well.
+    ///
     @available(iOS 16.0, macOS 13.0, watchOS 9.0, tvOS 16.0, visionOS 1.0, *)
     struct NLLanguageRecognizerPromptDetector: PromptLanguageDetecting {
 
@@ -58,6 +62,11 @@ protocol PromptLanguageDetecting: Sendable {
         /// a confident non-English reading routes away from the English planner.
         private let minimumConfidence: Double
 
+        /// Languages other than English that have the word "films". "Beste Nederlandse
+        /// films" has the same shape as "Meg Ryan films", so for these the
+        /// recognizer is believed.
+        private static let languagesWithFilms: Set<NLLanguage> = [.french, .dutch, .catalan]
+
         init(minimumWordCount: Int = 3, minimumConfidence: Double = 0.85) {
             self.minimumWordCount = minimumWordCount
             self.minimumConfidence = minimumConfidence
@@ -65,7 +74,7 @@ protocol PromptLanguageDetecting: Sendable {
 
         func isConfidentlyNonEnglish(_ prompt: String) -> Bool {
             let wordCount = prompt.split(whereSeparator: \.isWhitespace).count
-            guard wordCount >= minimumWordCount else {
+            guard wordCount >= minimumWordCount, !SearchPlanLexicon.hasEnglishLead(prompt) else {
                 return false
             }
 
@@ -79,7 +88,15 @@ protocol PromptLanguageDetecting: Sendable {
                 return false
             }
 
-            return language != .english && confidence >= minimumConfidence
+            guard language != .english, confidence >= minimumConfidence else {
+                return false
+            }
+
+            switch SearchPlanLexicon.pluralAfterName(prompt) {
+            case "movies": return false
+            case "films": return Self.languagesWithFilms.contains(language)
+            default: return true
+            }
         }
 
     }
