@@ -64,13 +64,21 @@ struct NaturalLanguagePlannerIntegrationTests {
 
     @Test("a title question finds the right people", arguments: [
         ("cast of Once Upon a Time in Hollywood", "Leonardo DiCaprio"),
-        ("cast of The Man from U.N.C.L.E.", "Robert Vaughn"),
+        ("cast of The Man from U.N.C.L.E.", "Henry Cavill"),
         ("Who’s in The Matrix?", "Keanu Reeves"),
         ("cast of Mamma Mia!", "Meryl Streep"),
         ("cast of The Truman Show", "Jim Carrey"),
         ("who directed Blade Runner 2049", "Denis Villeneuve"),
         ("who directed Dune 2021", "Denis Villeneuve"),
-        ("who directed Dune 1984", "David Lynch")
+        ("who directed Dune 1984", "David Lynch"),
+        ("cast of E.T.", "Drew Barrymore"),
+        ("cast of Birdman", "Michael Keaton"),
+        ("cast of Godfather", "Al Pacino"),
+        ("cast of Leon", "Jean Reno"),
+        ("cast of Shogun", "Hiroyuki Sanada"),
+        ("who directed Wall-E", "Andrew Stanton"),
+        ("cast of It", "Bill Skarsgård"),
+        ("cast of the show It", "Tim Curry")
     ])
     func titleQuestion(_ prompt: String, person: String) async throws {
         let result = try await search(prompt)

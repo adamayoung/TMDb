@@ -17,18 +17,29 @@ enum NLSFixture {
         return calendar.date(from: DateComponents(year: year, month: 6, day: 1)) ?? Date()
     }
 
-    static func movie(id: Int, title: String = "Movie", year: Int? = nil) -> MovieListItem {
+    static func movie(
+        id: Int,
+        title: String = "Movie",
+        year: Int? = nil,
+        votes: Int? = nil
+    ) -> MovieListItem {
         MovieListItem(
             id: id, title: title, originalTitle: title, originalLanguage: "en",
-            overview: "", genreIDs: [], releaseDate: year.map { date(year: $0) }
+            overview: "", genreIDs: [], releaseDate: year.map { date(year: $0) },
+            voteCount: votes
         )
     }
 
-    static func tvSeries(id: Int, name: String = "Series", year: Int? = nil) -> TVSeriesListItem {
+    static func tvSeries(
+        id: Int,
+        name: String = "Series",
+        year: Int? = nil,
+        votes: Int? = nil
+    ) -> TVSeriesListItem {
         TVSeriesListItem(
             id: id, name: name, originalName: name, originalLanguage: "en",
             overview: "", genreIDs: [], firstAirDate: year.map { date(year: $0) },
-            originCountries: []
+            originCountries: [], voteCount: votes
         )
     }
 

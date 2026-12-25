@@ -322,6 +322,30 @@ Consequences for this package:
   not pursued — inducing one means abusing the live API. If a real `429` is ever
   captured in the wild, record its headers here.
 
+## Search
+
+### `popularity` does not say how well known a title is; `vote_count` does
+
+*2026-12-25.* On `search/movie` and `search/tv`, `popularity` follows current
+interest, not standing. *The Fast and the Furious* (2001) had popularity 1.4
+with 11,465 votes, while *Avengers: Doomsday*, in cinemas that week, had 1,204
+with 1,308 votes. It also runs far higher for TV than for movies: *Game of
+Thrones* 280 and *Friends* 120, against *Titanic* 41 and *Avatar* 28. Comparing
+a movie with a series on `popularity` therefore favours the series. `vote_count`
+is steadier, though it runs somewhat lower for TV. Title resolution in
+`TMDbIntelligence` ranks on votes for this reason
+([ADR-0033](decisions/0033-rank-title-matches-by-votes.md)).
+
+### Search matches titles that the result does not carry
+
+*2026-12-25.* `search/movie?query=X-Men 2` returns *X2* third and
+`query=Evil Dead 2` returns *Evil Dead II* fifth: TMDb also matches alternative
+and translated titles, which a list item does not include. The same mechanism
+pads thin result sets with unrelated titles: `search/tv?query=E.T` returned
+*Game of Thrones* second. A result whose `title` does not resemble the query
+may therefore be the right one or noise, and nothing in the list item says
+which.
+
 ## Discover
 
 ### `discover/movie` has *two* distinct release-date filters
