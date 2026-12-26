@@ -279,8 +279,7 @@ extension SearchPlanExecutor {
                 break
             }
         }
-        let isSubstitute = inputs.crewFilms?.isSubstitute == true && !chosen.isEmpty
-        if relaxed || isSubstitute { degradations.append(.relaxedConstraints) }
+        if relaxed, !degradations.contains(.relaxedConstraints) { degradations.append(.relaxedConstraints) }
         let movies = applyExclusions(chosen, plan: plan, name: { $0.title }, into: &degradations)
         return NaturalLanguageSearchResult(
             interpretation: plan.interpretationText,

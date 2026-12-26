@@ -80,14 +80,15 @@ struct SearchPlanExecutorCrewJobTests {
         #expect(try await films(crewRole: "Writer") == [1, 3, 4])
     }
 
-    @Test("music by somebody is what they composed")
+    /// Elton John composed for *The Muse*, and wrote songs for *The Lion King*.
+    @Test("music by somebody is what they composed, then the films with their songs")
     func musicBy() async throws {
         stubPerson(knownFor: "Sound", credits: [
             (1, "Original Music Composer", "Sound"), (2, "Executive Music Producer", "Sound"),
             (3, "Music", "Sound"), (4, "Songs", "Sound"), (5, "Thanks", "Crew")
         ])
 
-        #expect(try await films(crewRole: "Original Music Composer") == [1, 3])
+        #expect(try await films(crewRole: "Original Music Composer") == [1, 3, 4])
     }
 
     @Test("music by somebody who only wrote songs is the films with those")
@@ -100,6 +101,20 @@ struct SearchPlanExecutorCrewJobTests {
     @Test("a job the person never had gives the rest of their work, and says so")
     func neverHadJob() async throws {
         stubPerson(knownFor: "Acting", credits: [(1, "Thanks", "Crew"), (2, "Producer", "Production")])
+
+        let result = try await executor.execute(
+            SearchPlan(intent: .byPerson, people: ["Ann Maker"], crewRole: "Director")
+        )
+
+        #expect(result.movies.map(\.id) == [2])
+        #expect(result.degradations == [.relaxedConstraints])
+    }
+
+    /// Discover leaves out some credited films, such as recordings of concerts.
+    @Test("when discover has none of the films in that job, the rest of their work stands in")
+    func jobOnlyOnUndiscoverableFilm() async throws {
+        stubPerson(knownFor: "Acting", credits: [(1, "Director", "Directing"), (2, "Producer", "Production")])
+        dataSource.discoverMoviesResult = [NLSFixture.movie(id: 2)]
 
         let result = try await executor.execute(
             SearchPlan(intent: .byPerson, people: ["Ann Maker"], crewRole: "Director")
@@ -211,6 +226,16 @@ struct SearchPlanExecutorCrewJobTests {
 
         #expect(try await films(crewRole: "Director") == [21, 22, 23])
         #expect(dataSource.discoverMoviesPageNumbers == [1, 2])
+    }
+
+    /// Popularity moves between two requests, and a film moves with it.
+    @Test("a film on two pages counts once")
+    func repeatedFilm() async throws {
+        stubPages(directed: 20 ... 21)
+        dataSource.discoverMoviesPages?[2] = (20 ... 39).map { $0 == 21 ? 40 : $0 }.map { NLSFixture.movie(id: $0) }
+        dataSource.discoverMoviesPages?[3] = [21, 41].map { NLSFixture.movie(id: $0) }
+
+        #expect(try await films(crewRole: "Director") == [20, 21])
     }
 
     @Test("no page is read once the result is full")

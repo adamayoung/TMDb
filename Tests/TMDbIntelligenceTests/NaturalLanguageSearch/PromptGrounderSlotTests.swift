@@ -70,6 +70,15 @@ struct PromptGrounderSlotTests {
         #expect(grounded.moodTerm == nil)
     }
 
+    @Test("the model's director for \"movies by\" is only implied", arguments: [
+        ("horror movies by Stephen King", true), ("horror movies directed by Stephen King", false)
+    ])
+    func impliedCrewRole(_ prompt: String, isImplied: Bool) {
+        let raw = SearchPlan(intent: .byPerson, people: ["Stephen King"], crewRole: "Director", genres: ["Horror"])
+
+        #expect(PromptGrounder.ground(raw, prompt: prompt).isCrewRoleImplied == isImplied)
+    }
+
     @Test("takes the years from the prompt, whatever date the model gave", arguments: [
         ("horror movies from the 80s", .decade(1980)),
         ("best thrillers of 2020", .exactYear(2020)),

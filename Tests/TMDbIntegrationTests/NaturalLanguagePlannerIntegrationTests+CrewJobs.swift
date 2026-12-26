@@ -38,6 +38,13 @@ extension NaturalLanguagePlannerIntegrationTests {
         #expect(result.movies.contains { $0.title == "The Shawshank Redemption" })
     }
 
+    @Test("music by a songwriter includes the films with their songs")
+    func filmsBySongwriter() async throws {
+        let result = try await search("music by Elton John")
+
+        #expect(result.movies.contains { $0.title == "The Lion King" })
+    }
+
     @Test("a date narrows the films somebody directed")
     func filmsByJobAndDate() async throws {
         let years = 2000 ... 2009

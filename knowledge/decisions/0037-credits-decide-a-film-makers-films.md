@@ -24,15 +24,16 @@ movies" had *Avengers: Age of Ultron*, which thanks him (issue #609).
   | --- | --- |
   | "directed by X" | a `Director` or `Co-Director` credit |
   | "written by X" | any credit in the Writing department, so novels count |
-  | "music by X" | composed by X, or failing that with X's songs |
+  | "music by X" | composed by X, then those with X's songs |
   | "X movies" | X's known department first, then X's other work |
   | "movies by X" | directed by X, or X's known department if X is known for another job behind the camera |
 
 - `Thanks` and `In Memory Of` are never work.
 - Of two film-makers, one needs the job and both must have worked on the film. TMDb
   credits *Fargo* to Joel Coen as director and to Ethan as writer.
-- When nobody named has ever done the job, their other work is returned with
-  `relaxedConstraints`.
+- When nobody named has done the job, or only on films discover does not have,
+  their other work is returned with `relaxedConstraints`. The job is the last thing
+  to give way, after dates and genres.
 
 ## Consequences
 

@@ -23,6 +23,9 @@ extension SearchPlanExecutor {
         var crewIDs: [Person.ID] = []
         /// Which films of the people in `crewIDs` count.
         var crewFilms: CrewFilms?
+        /// What stands in for `crewFilms` when none of those can be found. Nil when
+        /// they are not narrowed to a job.
+        var crewFilmsInAnyJob: CrewFilms?
         var originalLanguage: String?
         var originCountry: String?
         var bounds: (from: Int, to: Int)?
@@ -94,19 +97,30 @@ extension SearchPlanExecutor {
         let cast = plan.crewRole == nil ? people.filter(\.isActor) : []
         let crew = plan.crewRole == nil ? people.filter { !$0.isActor } : people
 
-        var inputs = try await ResolvedInputs(
+        var inputs = ResolvedInputs(
             genreIDs: genreIDs,
             companyIDs: companyIDs,
             studioIDs: studioIDs,
             castIDs: cast.map(\.id),
             crewIDs: crew.map(\.id),
-            crewFilms: plan.mediaType == .tv ? nil : crewFilms(of: crew, for: plan),
             originalLanguage: Self.nonBlank(plan.originalLanguage),
             originCountry: Self.nonBlank(plan.originCountry),
             bounds: bounds(for: plan),
             runtimeMax: Self.sanitizedRuntime(plan.runtimeMaxMinutes),
             minRating: Self.sanitizedRating(minRating)
         )
+        if plan.mediaType != .tv {
+            let films = try await crewFilms(of: crew, for: plan)
+            if let inJob = films.inJob, !inJob.isEmpty {
+                inputs.crewFilms = inJob
+                inputs.crewFilmsInAnyJob = films.inAnyJob
+            } else {
+                inputs.crewFilms = films.inAnyJob
+                if films.inJob != nil, films.inAnyJob?.isEmpty == false {
+                    degradations.append(.relaxedConstraints)
+                }
+            }
+        }
         if inputs.hasSubject {
             inputs.releaseWindow = releaseWindow(for: plan)
         }
@@ -115,7 +129,8 @@ extension SearchPlanExecutor {
 
     ///
     /// Builds progressively relaxed inputs: full, then dropping companies, the
-    /// date window, genres, the rating floor, and finally the runtime ceiling.
+    /// date window, genres, the rating floor, the runtime ceiling, and finally the
+    /// job a film-maker is asked for by.
     /// Only adds a step when it actually drops something, so legitimate
     /// single-constraint queries aren't re-run. Genre, rating, and runtime — the
     /// constraints closest to user intent — are relaxed last.
@@ -142,6 +157,11 @@ extension SearchPlanExecutor {
         }
         if current.runtimeMax != nil {
             current = current.dropping(runtime: true)
+            ladder.append(current)
+        }
+        if current.crewFilmsInAnyJob != nil {
+            current.crewFilms = current.crewFilmsInAnyJob
+            current.crewFilmsInAnyJob = nil
             ladder.append(current)
         }
 
