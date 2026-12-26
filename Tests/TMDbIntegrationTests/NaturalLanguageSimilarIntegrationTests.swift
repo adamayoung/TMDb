@@ -132,4 +132,45 @@ struct NaturalLanguageSimilarIntegrationTests {
         }
     }
 
+    @Test("popular in front of or after a similar prompt orders what is like the title", arguments: [
+        "popular movies like Inception", "movies like Inception that are popular"
+    ])
+    func popularSimilar(_ prompt: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(result.interpretation == "Inception")
+        #expect(!result.movies.isEmpty)
+        #expect(result.degradations.isEmpty)
+        let popularity = result.movies.map { $0.popularity ?? 0 }
+        #expect(popularity == popularity.sorted(by: >))
+    }
+
+    @Test("top rated shows like a series are rated 7 or more")
+    func topRatedSimilar() async throws {
+        let result = try await search("top rated shows like Breaking Bad")
+
+        #expect(!result.tvSeries.isEmpty)
+        #expect(result.tvSeries.allSatisfy { ($0.voteAverage ?? 0) >= 7 })
+    }
+
+    @Test("upcoming movies like a title are not out yet")
+    func upcomingSimilar() async throws {
+        let result = try await search("upcoming movies like Dune")
+
+        #expect(!result.movies.isEmpty)
+        #expect(result.degradations == [.similarityApproximated])
+        let today = Date()
+        for movie in result.movies {
+            #expect(try #require(movie.releaseDate) > today.addingTimeInterval(-24 * 60 * 60))
+        }
+    }
+
+    @Test("a list word in the title does not ask for a list")
+    func listWordInSimilarTitle() async throws {
+        let result = try await search("shows like Popular Mechanics for Kids")
+
+        #expect(result.interpretation == "Popular Mechanics for Kids")
+        #expect(!result.tvSeries.isEmpty)
+    }
+
 }
