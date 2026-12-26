@@ -277,6 +277,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - "popular movies people love" returns movies instead of people (#607).
   - A minimum rating now applies to a person's TV series, as it does to their
     films (#607).
+  - On Apple platforms, an English prompt with a foreign title or name is no
+    longer taken for another language. "cast of La vita è bella", "movies like
+    Cidade de Deus" and "Meg Ryan films" found nothing without the on-device
+    model (#617).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.
