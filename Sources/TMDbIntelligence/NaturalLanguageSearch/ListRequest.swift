@@ -84,7 +84,8 @@ enum ListRequest {
         "really", "very", "super", "so", "quite", "pretty"
     ]
 
-    private static func isRequestWord(_ word: String) -> Bool {
+    /// Whether a word only asks for titles or joins the words that do: "show me", "the".
+    static func isRequestWord(_ word: String) -> Bool {
         connectives.contains(word) || questionWords.contains(word) || mediaWords.contains(word)
             || TitleExtractor.requestWords.contains(word)
             || !word.contains { $0.isLetter || $0.isNumber }

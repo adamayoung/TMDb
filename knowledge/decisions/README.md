@@ -60,6 +60,7 @@ paragraph is what sanctions them.
 | [0034](0034-prompt-shape-before-name-recognition.md) | Read a name from the prompt's shape before using name recognition | 2026-12-25 | Accepted (in 21.0.0, unreleased) |
 | [0035](0035-similar-titles-across-kinds.md) | Answer "shows like Inception" with a discover query | 2026-12-25 | Accepted (in 21.0.0, unreleased) |
 | [0036](0036-weigh-person-title-and-studio.md) | Weigh a person, a title and a studio against each other by how well known they are | 2026-12-25 | Accepted (in 21.0.0, unreleased) |
+| [0038](0038-genre-prompts-without-a-model.md) | Plan genre prompts by rule when every word is understood | 2026-12-26 | Accepted (in 21.0.0, unreleased) |
 
 > **Keep the Status column true.** "In X, unreleased" becomes "shipped in X" when
 > X is **tagged** — a `CHANGELOG.md` section is not a release. For breaking changes

@@ -73,11 +73,12 @@ extension SearchPlanExecutor {
         }
     }
 
-    func resolveInputs(
+    /// The genres and minimum rating a plan asks for, with those its mood stands for.
+    func genresAndRating(
         for plan: SearchPlan,
-        reading: NameReading?,
+        mediaType: SearchPlan.MediaType?,
         into degradations: inout [SearchDegradation]
-    ) async throws -> ResolvedInputs {
+    ) async throws -> (genreIDs: [Genre.ID], minRating: Double?) {
         var genreNames = plan.genres
         var minRating = plan.minRating
         if let term = plan.moodTerm, let mapping = MoodLexicon.mapping(for: term) {
@@ -85,9 +86,17 @@ extension SearchPlanExecutor {
             minRating = minRating ?? mapping.minRating
             degradations.append(.moodApproximated(term))
         }
+        let genreIDs = try await resolveGenres(genreNames, mediaType: mediaType, into: &degradations)
+        return (genreIDs, minRating)
+    }
 
-        let genreIDs = try await resolveGenres(
-            genreNames,
+    func resolveInputs(
+        for plan: SearchPlan,
+        reading: NameReading?,
+        into degradations: inout [SearchDegradation]
+    ) async throws -> ResolvedInputs {
+        let (genreIDs, minRating) = try await genresAndRating(
+            for: plan,
             mediaType: plan.mediaType,
             into: &degradations
         )
@@ -115,7 +124,7 @@ extension SearchPlanExecutor {
             runtimeMax: Self.sanitizedRuntime(plan.runtimeMaxMinutes),
             minRating: Self.sanitizedRating(minRating)
         )
-        if inputs.hasSubject || plan.intent == .browse {
+        if inputs.hasSubject || plan.intent == .browse || !genreIDs.isEmpty {
             inputs.releaseWindow = releaseWindow(for: plan)
         }
         return inputs

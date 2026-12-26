@@ -16,13 +16,25 @@ struct TitleTraits: Equatable {
 
 }
 
-/// A discover result or search result that lists its genres.
-protocol GenreListed: Identifiable, Sendable {
+/// A movie or TV series in a list, with what a prompt can filter it by.
+protocol ListedShow: Identifiable, Sendable {
     var genreIDs: [Genre.ID] { get }
+    var voteAverage: Double? { get }
+    var voteCount: Int? { get }
+    var firstShown: Date? { get }
 }
 
-extension MovieListItem: GenreListed {}
-extension TVSeriesListItem: GenreListed {}
+extension MovieListItem: ListedShow {
+    var firstShown: Date? {
+        releaseDate
+    }
+}
+
+extension TVSeriesListItem: ListedShow {
+    var firstShown: Date? {
+        firstAirDate
+    }
+}
 
 // MARK: - Similar
 
@@ -51,6 +63,13 @@ extension SearchPlanExecutor {
             return NaturalLanguageSearchResult(interpretation: plan.title)
         }
 
+        let (genreIDs, minRating) = try await genresAndRating(
+            for: plan,
+            mediaType: plan.mediaType ?? show.mediaType,
+            into: &degradations
+        )
+        let filter = SimilarFilter(bounds: bounds, genreIDs: genreIDs, minRating: Self.sanitizedRating(minRating))
+
         var movies: [MovieListItem] = []
         var tvSeries: [TVSeriesListItem] = []
         switch (show, plan.mediaType) {
@@ -63,16 +82,18 @@ extension SearchPlanExecutor {
             degradations.append(.similarityApproximated)
 
         case (.movie(let id), _):
-            movies = try await recommendations(bounds: bounds, date: \.releaseDate) {
+            movies = try await recommendations(filter) {
                 try await dataSource.recommendedMovies(forMovie: id, page: $0)
             }
 
         case (.tvSeries(let id), _):
-            tvSeries = try await recommendations(bounds: bounds, date: \.firstAirDate) {
+            tvSeries = try await recommendations(filter) {
                 try await dataSource.recommendedTVSeries(forTVSeries: id, page: $0)
             }
         }
 
+        movies = narrowed(movies, by: filter, into: &degradations)
+        tvSeries = narrowed(tvSeries, by: filter, into: &degradations)
         movies = applyExclusions(movies, plan: plan, name: { $0.title }, into: &degradations)
         tvSeries = applyExclusions(tvSeries, plan: plan, name: { $0.name }, into: &degradations)
         return NaturalLanguageSearchResult(
@@ -83,22 +104,58 @@ extension SearchPlanExecutor {
         )
     }
 
-    /// TMDb's recommendations cannot be filtered by date, so with one more pages are
-    /// read until there are enough results.
-    private func recommendations<Item: Identifiable>(
-        bounds: (from: Int, to: Int)?,
-        date: (Item) -> Date?,
+    /// TMDb's recommendations cannot be filtered, so with a filter more pages are read
+    /// until there are enough results that pass it. Those from other years are left
+    /// out, and those that only fail the rest are for the caller to drop.
+    private func recommendations<Item: ListedShow>(
+        _ filter: SimilarFilter,
         page: (Int) async throws -> [Item]
     ) async throws -> [Item] {
         var matching: [Item] = []
-        for number in 1 ... (bounds == nil ? 1 : Self.similarPageLimit) {
+        for number in 1 ... (filter.isEmpty ? 1 : Self.similarPageLimit) {
             let items = try await page(number)
-            matching = dedupe(matching + filterByYear(items, bounds: bounds, date: date))
-            guard !items.isEmpty, matching.count < resultLimit else {
+            matching = dedupe(matching + filterByYear(items, bounds: filter.bounds, date: \.firstShown))
+            guard !items.isEmpty, matching.filter(filter.isAsked).count < resultLimit else {
                 break
             }
         }
         return matching
+    }
+
+    private func narrowed<Item: ListedShow>(
+        _ items: [Item],
+        by filter: SimilarFilter,
+        into degradations: inout [SearchDegradation]
+    ) -> [Item] {
+        narrowed(
+            items,
+            minRating: filter.minRating,
+            rating: { ($0.voteCount ?? 0) >= $1 ? $0.voteAverage : nil },
+            into: &degradations,
+            isAsked: filter.hasGenres
+        )
+    }
+
+}
+
+/// What a prompt asks of the titles like another one: "90s comedies like Superbad".
+private struct SimilarFilter {
+
+    let bounds: (from: Int, to: Int)?
+    let genreIDs: [Genre.ID]
+    let minRating: Double?
+
+    var isEmpty: Bool {
+        bounds == nil && genreIDs.isEmpty && minRating == nil
+    }
+
+    func hasGenres(_ item: some ListedShow) -> Bool {
+        genreIDs.allSatisfy(item.genreIDs.contains)
+    }
+
+    func isAsked(_ item: some ListedShow) -> Bool {
+        let hasVotes = minRating == nil || (item.voteCount ?? 0) >= SearchPlanExecutor.ratedVoteCount
+        return hasGenres(item) && hasVotes && (item.voteAverage ?? 0) >= (minRating ?? 0)
     }
 
 }
@@ -156,7 +213,7 @@ extension SearchPlanExecutor {
     /// Finds titles of one kind that share a genre and a keyword with a title of the
     /// other, or only a genre when none share both. Those sharing the most genres
     /// come first, and the best known first among those.
-    private func titlesSharing<Item: GenreListed>(
+    private func titlesSharing<Item: ListedShow>(
         _ traits: TitleTraits,
         mediaType: SearchPlan.MediaType,
         discover: @escaping @Sendable ([Genre.ID]?, [Keyword.ID]?, Int) async throws -> [Item]

@@ -66,6 +66,16 @@ struct TitleSearch {
 
 }
 
+extension SearchPlan {
+
+    /// Whether the plan asks for enough to answer without the name in it: the popular
+    /// list in "popular X movies", or every comedy in "X comedies".
+    var isAnswerableWithoutName: Bool {
+        list != nil || !genres.isEmpty || moodTerm != nil
+    }
+
+}
+
 // MARK: - By person
 
 extension SearchPlanExecutor {
@@ -79,7 +89,9 @@ extension SearchPlanExecutor {
     ) async throws -> NaturalLanguageSearchResult {
         // "popular movies from the 90s with X" says so once the list word is out.
         let request = prompt.map { ListRequest.personPrompt(in: $0) ?? $0 }
-        guard let name = plan.people.first, request.map(SearchPlanLexicon.saysNameIsPersons) != true else {
+        let isPersons = request.map(SearchPlanLexicon.saysNameIsPersons) == true
+            || prompt.flatMap(GenreRequest.init)?.saysNameIsPersons == true
+        guard let name = plan.people.first, !isPersons else {
             return try await executeDiscover(plan, degradations: &degradations)
         }
 
@@ -119,13 +131,13 @@ extension SearchPlanExecutor {
         mayBeStudio: Bool
     ) async throws -> NameReading? {
         let mediaType = plan.mediaType
-        let minimum = plan.list == nil ? 0 : NameEvidence.minimumBesideListWord(for: mediaType)
+        let minimum = !plan.isAnswerableWithoutName ? 0 : NameEvidence.minimumBesideListWord(for: mediaType)
         async let namedPerson = person(named: name, crewRole: nil)
         async let namedTitles = searchTitles(name, mediaType: mediaType)
         let (person, titles) = try await (namedPerson, namedTitles)
 
         var best: (reading: NameReading, evidence: Double)?
-        if let person, plan.list == nil || Self.isKnownPerson(person, named: name) {
+        if let person, !plan.isAnswerableWithoutName || Self.isKnownPerson(person, named: name) {
             best = (.person(person), NameEvidence.person(person, name: name, mediaType: mediaType))
         }
         if let evidence = NameEvidence.titles(titles, name: name), evidence > best?.evidence ?? -1 {

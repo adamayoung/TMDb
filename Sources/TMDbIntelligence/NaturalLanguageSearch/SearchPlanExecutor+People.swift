@@ -42,21 +42,21 @@ extension SearchPlanExecutor {
     ///     of one name.
     ///   - mediaType: The kind of title the plan asks for, which is where a name
     ///     that may be a title is looked up.
-    ///   - list: The list word beside the names. With one, a word that finds only
-    ///     somebody obscure is not taken for a name.
+    ///   - mustBeKnown: Whether a word that finds only somebody obscure is not taken
+    ///     for a name.
     ///   - degradations: Receives a note for each name nobody has.
     ///
     func resolvePeople(
         _ names: [String],
         crewRole: String? = nil,
         mediaType: SearchPlan.MediaType? = nil,
-        list: SearchPlan.ListKind? = nil,
+        mustBeKnown: Bool = false,
         into degradations: inout [SearchDegradation]
     ) async throws -> [PersonListItem] {
         var people: [PersonListItem] = []
         for name in names {
             let found = try await self.people(named: name, crewRole: crewRole, mediaType: mediaType)
-            if list != nil, found.people.count == 1, !Self.isKnownPerson(found.people[0], named: name) {
+            if mustBeKnown, found.people.count == 1, !Self.isKnownPerson(found.people[0], named: name) {
                 degradations.append(.unresolvedPerson(name))
                 continue
             }
@@ -81,7 +81,7 @@ extension SearchPlanExecutor {
             plan.people,
             crewRole: plan.crewRole,
             mediaType: plan.mediaType,
-            list: plan.list,
+            mustBeKnown: plan.isAnswerableWithoutName,
             into: &degradations
         )
     }
@@ -271,13 +271,11 @@ extension SearchPlanExecutor {
 
         let bounds = bounds(for: plan)
         series = filterByYear(series, bounds: bounds, date: { $0.firstAirDate })
-        series = try await narrowed(
-            series,
-            minRating: plan.minRating,
-            rating: Self.rating,
-            into: &degradations,
-            isAsked: isTVSeriesAsked(for: plan)
-        )
+        let (genreIDs, minRating) = try await genresAndRating(for: plan, mediaType: .tv, into: &degradations)
+        let isAsked = try await isTVSeriesAsked(for: plan)
+        series = narrowed(series, minRating: minRating, rating: Self.rating, into: &degradations) {
+            isAsked($0) && genreIDs.allSatisfy($0.genreIDs.contains)
+        }
         series = applyExclusions(series, plan: plan, name: { $0.name }, into: &degradations)
         return NaturalLanguageSearchResult(
             interpretation: plan.interpretationText,

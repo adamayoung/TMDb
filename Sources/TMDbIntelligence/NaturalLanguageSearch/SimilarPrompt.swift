@@ -64,7 +64,8 @@ struct SimilarPrompt: Equatable {
             intent: .similar,
             mediaType: mediaType,
             title: title,
-            date: RelativeDateParser.parse(context)
+            date: RelativeDateParser.parse(context),
+            minRating: RuntimeRatingParser.minRating(context)
         )
         plan.titleMediaType = titleMediaType
         return plan

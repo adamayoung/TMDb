@@ -70,16 +70,66 @@ extension SearchPlanLexicon {
             || !RuntimeRatingParser.runtime(text).isEmpty
     }
 
+    private static let ratingPhrases = [
+        "highly rated", "top rated", "well rated", "acclaimed", "critically acclaimed",
+        "best rated", "high rating", "good ratings", "well reviewed"
+    ]
+
     static func hasRatingCue(_ text: String) -> Bool {
-        contains(text, anyOf: [
-            "highly rated", "top rated", "well rated", "acclaimed", "critically acclaimed",
-            "best rated", "high rating", "good ratings", "well reviewed"
-        ]) || RuntimeRatingParser.numericRating(text) != nil
+        contains(text, anyOf: ratingPhrases) || RuntimeRatingParser.numericRating(text) != nil
     }
 
     static func hasDiscoverCue(_ text: String) -> Bool {
         hasGenre(text) || hasMood(text) || hasDateCue(text) || hasRuntimeCue(text) || hasRatingCue(text)
     }
+
+    // MARK: - Words of a filter
+
+    /// Words that ask for a date, whether or not the parsers can read it.
+    static func isDateWord(_ word: String) -> Bool {
+        isYear(word) || isDecade(word) || spelledDecades[word] != nil || dateWords.contains(word)
+    }
+
+    /// Words that ask for a runtime or a numeric rating, or are a number.
+    static func isAmountWord(_ word: String) -> Bool {
+        // "2h" and "90min" are one word.
+        let unit = String(word.drop { $0.isNumber || $0 == "." })
+        return amountWords
+            .contains(unit) || (Double(word.hasSuffix("+") ? String(word.dropLast()) : word) != nil && !isYear(word))
+            || (RuntimeRatingParser.number(word) != nil && !articles.contains(word) && !isYear(word))
+    }
+
+    /// Whether a word can be part of a date, runtime or rating.
+    static func isFilterWord(_ word: String) -> Bool {
+        isDateWord(word) || isAmountWord(word) || filterConnectives.contains(word)
+    }
+
+    /// Phrases that a list or a rating is asked for with, whose words mean something
+    /// else apart.
+    static let understoodPhrases = listPhrases + comparisonPhrases
+        + ratingPhrases.map { $0.split(separator: " ").map(String.init) }
+
+    private static let dateWords: Set = [
+        "year", "years", "year's", "decade", "decades", "recent", "recently", "last", "past", "early", "mid", "late",
+        "since", "before", "after", "until", "till", "older", "newer", "later", "earlier", "onwards", "onward"
+    ]
+
+    private static let amountWords: Set = [
+        "hour", "hours", "hr", "hrs", "h", "minute", "minutes", "min", "mins", "half", "long", "under", "over",
+        "below", "above", "less", "than", "shorter", "longer", "least", "max", "maximum", "minimum", "rated", "rating",
+        "ratings", "score", "scores", "star", "stars", "higher"
+    ]
+
+    private static let filterConnectives: Set = [
+        "from", "to", "between", "through", "released", "during", "couple", "few", "up", "greatest", "with"
+    ]
+
+    /// "Or" and "no" by themselves join or exclude genres: "horror or comedy movies".
+    private static let comparisonPhrases = ["less", "more", "under", "over", "longer", "shorter", "later", "newer",
+                                            "earlier", "older", "higher", "above", "better"].flatMap { [
+        ["or", $0],
+        ["no", $0]
+    ] }
 
     // MARK: - Courtesy
 

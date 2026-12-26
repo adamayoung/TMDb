@@ -251,7 +251,7 @@ public struct SearchPlan: Sendable, Equatable {
     ///
     /// Genre names mentioned in the prompt.
     ///
-    public let genres: [String]
+    public internal(set) var genres: [String]
 
     ///
     /// Titles or franchises to exclude from results.
@@ -281,12 +281,12 @@ public struct SearchPlan: Sendable, Equatable {
     ///
     /// A subjective mood term mapped to genres during execution.
     ///
-    public let moodTerm: String?
+    public internal(set) var moodTerm: String?
 
     ///
     /// A symbolic date constraint.
     ///
-    public let date: RelativeDate?
+    public internal(set) var date: RelativeDate?
 
     ///
     /// A minimum runtime in minutes.
@@ -304,7 +304,7 @@ public struct SearchPlan: Sendable, Equatable {
     ///
     /// A minimum average rating, from `0` to `10`.
     ///
-    public let minRating: Double?
+    public internal(set) var minRating: Double?
 
     ///
     /// The curated list requested, when `intent` is ``Intent/list``.
@@ -312,8 +312,8 @@ public struct SearchPlan: Sendable, Equatable {
     /// For ``Intent/byPerson`` it is the list word the prompt used beside the
     /// person, as in "upcoming Tom Hanks movies". ``ListKind/upcoming`` and
     /// ``ListKind/nowPlaying`` narrow that person's titles by release date. For
-    /// ``Intent/browse`` they do the same for movies with a runtime or rating, as in
-    /// "upcoming movies over 2 hours".
+    /// ``Intent/browse`` they do the same for movies with a genre, runtime or rating,
+    /// as in "upcoming movies over 2 hours".
     ///
     public let list: ListKind?
 

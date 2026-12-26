@@ -92,6 +92,67 @@ enum GenreLexicon {
 
 }
 
+// MARK: - Genres in prompts
+
+extension GenreLexicon {
+
+    /// The words prompts use for genres, normalized, with TMDb's names for them.
+    static let promptTerms: [String: [String]] = [
+        "action": ["Action"],
+        "adventure": ["Adventure"],
+        "animated": ["Animation"], "animation": ["Animation"],
+        "comedies": ["Comedy"], "comedy": ["Comedy"],
+        "crime": ["Crime"],
+        "docs": ["Documentary"], "documentaries": ["Documentary"], "documentary": ["Documentary"],
+        "drama": ["Drama"], "dramas": ["Drama"],
+        "family": ["Family"],
+        "fantasy": ["Fantasy"],
+        "historical": ["History"], "history": ["History"],
+        "horror": ["Horror"],
+        "musical": ["Music"], "musicals": ["Music"],
+        "mysteries": ["Mystery"], "mystery": ["Mystery"],
+        "rom com": ["Romance", "Comedy"], "rom coms": ["Romance", "Comedy"],
+        "romantic comedies": ["Romance", "Comedy"], "romantic comedy": ["Romance", "Comedy"],
+        "romance": ["Romance"], "romances": ["Romance"], "romantic": ["Romance"],
+        "romcom": ["Romance", "Comedy"], "romcoms": ["Romance", "Comedy"],
+        "sci fi": ["Science Fiction"], "science fiction": ["Science Fiction"], "scifi": ["Science Fiction"],
+        "thriller": ["Thriller"], "thrillers": ["Thriller"],
+        "war": ["War"],
+        "western": ["Western"], "westerns": ["Western"]
+    ]
+
+    /// Words that are genres of TV series only: "reality shows".
+    static let tvSeriesTerms: [String: [String]] = [
+        "kids": ["Kids"], "reality": ["Reality"], "talk": ["Talk"]
+    ]
+
+    /// The genres that also name a title of theirs: "a comedy", "comedies". The
+    /// singulars by their plurals, which are the last words of the terms they are in.
+    static let nouns = [
+        "comedies": "comedy", "coms": "com", "docs": "documentary", "documentaries": "documentary",
+        "dramas": "drama", "musicals": "musical", "mysteries": "mystery", "romances": "romance",
+        "romcoms": "romcom", "thrillers": "thriller", "westerns": "western"
+    ]
+
+    /// TMDb's names for a genre as a prompt or the language model words it: two for
+    /// "romantic comedies", and the word itself when it is not one of these.
+    static func names(for word: String) -> [String] {
+        let term = SearchPlanLexicon.normalize(word)
+        return promptTerms[term] ?? [word]
+    }
+
+    /// The genres a prompt names at the start of some normalized words, and how many
+    /// of the words do.
+    static func promptGenres(at words: ArraySlice<String>, isTVSeries: Bool) -> (names: [String], length: Int)? {
+        [2, 1].lazy.filter { $0 <= words.count }.compactMap { length in
+            let term = words.prefix(length).joined(separator: " ")
+            let names = promptTerms[term] ?? (isTVSeries ? tvSeriesTerms[term] : nil)
+            return names.map { ($0, length) }
+        }.first
+    }
+
+}
+
 // MARK: - Movie genres and TV genres
 
 extension GenreLexicon {

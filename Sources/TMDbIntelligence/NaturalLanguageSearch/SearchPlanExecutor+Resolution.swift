@@ -24,6 +24,13 @@ extension SearchPlanExecutor {
     enum ResolvedShow: Equatable {
         case movie(Movie.ID)
         case tvSeries(TVSeries.ID)
+
+        var mediaType: SearchPlan.MediaType {
+            switch self {
+            case .movie: .movie
+            case .tvSeries: .tv
+            }
+        }
     }
 
     func credits(forTitle plan: SearchPlan) async throws -> ShowCredits? {

@@ -34,8 +34,8 @@ protocol IntentClassifying: Sendable {
 ///
 /// It detects each high-precision intent "family" from lexical cues. Exactly one
 /// family → that intent; more than one (mixed intent) → abstain; none → `find`
-/// for a bare query, or abstain when discover/mood cues are present (those
-/// intents are deferred to the language-model fallback).
+/// for a bare query, or abstain when discover/mood cues are present. A prompt whose
+/// genre or mood is understood never gets here: ``GenreRequest`` reads it first.
 ///
 struct RuleBasedIntentClassifier: IntentClassifying {
 
@@ -50,18 +50,14 @@ struct RuleBasedIntentClassifier: IntentClassifying {
         }
 
         var families: [SearchPlan.Intent] = []
-        // A list cue alongside a genre ("highly rated documentaries") is a browse
-        // query, not a curated list — defer it. Pure list cues fire `.list`, and
-        // one narrowed by a date or runtime ("popular movies from the 90s") fires
-        // `.browse`, because the curated lists cannot be filtered. Beside a person
-        // ("popular movies with Tom Hanks") the cue only describes their films.
-        if SearchPlanLexicon.listKind(in: text) != nil, !SearchPlanLexicon.hasGenre(text) {
-            guard ListRequest.personPrompt(in: prompt) == nil else {
-                return .byPerson
+        let isSimilar = SearchPlanLexicon.isSimilar(text) || SimilarPrompt.isComparison(prompt)
+        if let intent = listIntent(prompt: prompt, text: text, isSimilar: isSimilar) {
+            guard intent != .byPerson else {
+                return intent
             }
-            families.append(SearchPlanLexicon.isFilteredList(text) ? .browse : .list)
+            families.append(intent)
         }
-        if SearchPlanLexicon.isSimilar(text) || SimilarPrompt.isComparison(prompt) { families.append(.similar) }
+        if isSimilar { families.append(.similar) }
         if SearchPlanLexicon.isCastOf(text) { families.append(.castOf) }
         if SearchPlanLexicon.crewRoleJob(in: text) != nil { families.append(.crewRole) }
         if isByPerson(prompt: prompt, text: text) { families.append(.byPerson) }
@@ -75,8 +71,27 @@ struct RuleBasedIntentClassifier: IntentClassifying {
         }
 
         // No high-precision intent. A bare title/name is `find`; anything with
-        // discover/mood cues (genre, decade, runtime, rating, mood) is deferred.
+        // discover/mood cues (genre, decade, runtime, rating, mood) is not.
         return SearchPlanLexicon.hasDiscoverCue(text) ? nil : .find
+    }
+
+    /// What a list cue asks for. Alongside a genre ("highly rated documentaries") it is
+    /// a browse query, not a curated list, and ``GenreRequest`` reads it. Pure list cues fire
+    /// `.list`, and one narrowed by a date or runtime ("popular movies from the 90s")
+    /// fires `.browse`, because the curated lists cannot be filtered. Beside a person
+    /// ("popular movies with Tom Hanks") the cue only describes their films, and
+    /// "highly rated movies like Inception" only wants a high rating.
+    private func listIntent(prompt: String, text: String, isSimilar: Bool) -> SearchPlan.Intent? {
+        guard let kind = SearchPlanLexicon.listKind(in: text), !SearchPlanLexicon.hasGenre(text) else {
+            return nil
+        }
+        if ListRequest.personPrompt(in: prompt) != nil {
+            return .byPerson
+        }
+        if isSimilar, kind == .topRated {
+            return nil
+        }
+        return SearchPlanLexicon.isFilteredList(text) ? .browse : .list
     }
 
     /// Whether the prompt asks for a person's work, rather than ending in "movie"

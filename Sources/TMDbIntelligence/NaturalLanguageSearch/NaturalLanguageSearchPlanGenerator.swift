@@ -35,6 +35,13 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     }
 
     func confidentPlan(for prompt: String) -> SearchPlan? {
+        // Every word of a genre request but a name is English, so there is no
+        // language to detect.
+        if let request = GenreRequest(SearchPlanLexicon.droppingCourtesy(prompt)), request.isNameCertain,
+           let plan = genrePlan(request) {
+            return plan
+        }
+
         // The classifier and lexicon are English-only. A confidently non-English
         // prompt would be mis-parsed and silently emitted as a literal `find`, so
         // abstain and let the multilingual fallback (or a plain search) handle it.
@@ -82,6 +89,10 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     /// word is left out as it is mostly a description ("zombie movies").
     func tentativePlan(for prompt: String) -> SearchPlan? {
         let prompt = SearchPlanLexicon.droppingCourtesy(prompt)
+        if let plan = GenreRequest(prompt).flatMap(genrePlan) {
+            return plan
+        }
+
         let normalized = SearchPlanLexicon.normalize(prompt)
         guard !languageDetector.isConfidentlyNonEnglish(prompt), classifier.classify(prompt) == .byPerson,
               let name = Self.wordsBeforeSuffix(prompt: prompt, normalized: normalized)
@@ -144,6 +155,33 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         )
     }
 
+    /// Plans the prompt as it is without its genre, and adds the genre to that.
+    private func genrePlan(_ request: GenreRequest) -> SearchPlan? {
+        var plan: SearchPlan?
+        switch request.subject {
+        case .titles(let origin):
+            let intent: SearchPlan.Intent = request.moodTerm == nil ? .browse : .mood
+            var titles = filteredPlan(intent, origin: origin, normalized: request.filters)
+            titles.minRating = titles.minRating ?? request.minRating
+            if titles.date == nil, titles.list == nil {
+                titles.date = request.date
+            }
+            plan = titles
+
+        case .name(let name):
+            plan = filteredPlan(.byPerson, people: [name], normalized: request.filters)
+
+        case .person(let prompt):
+            plan = byPersonPlan(prompt: prompt, normalized: request.filters)
+
+        case .similar(let prompt):
+            plan = SimilarPrompt(prompt)?.plan
+        }
+        plan?.genres = request.genres
+        plan?.moodTerm = request.moodTerm
+        return plan.flatMap { request.isMet(by: $0) ? $0 : nil }
+    }
+
     private func crewRolePlan(prompt: String, normalized: String) -> SearchPlan? {
         guard let role = SearchPlanLexicon.crewRoleJob(in: normalized) else {
             return nil
@@ -181,12 +219,10 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             return nil
         }
         // byPerson runs through the discover path, which honours rating and
-        // runtime constraints (unlike the recommendations-based `similar` path),
-        // so a prompt like "movies with Tom Hanks that are critically acclaimed"
-        // keeps them. Genre is deferred to the fallback by the classifier (a
-        // leading genre cue abstains), so it is not extracted here. A directing or
-        // writing lead ("films directed by X") sets a crew role so the executor
-        // filters by crew rather than cast.
+        // runtime constraints, so a prompt like "movies with Tom Hanks that are
+        // critically acclaimed" keeps them. A directing or writing lead ("films
+        // directed by X") sets a crew role so the executor filters by crew
+        // rather than cast.
         return filteredPlan(
             .byPerson,
             people: people,
