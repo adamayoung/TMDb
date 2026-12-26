@@ -78,18 +78,30 @@ struct SearchPlanExecutor {
             return try await executeCrewRole(plan)
 
         case .similar where plan.title != nil:
-            return try await executeSimilar(plan, degradations: &degradations)
+            let names = try await weighNames(in: plan, prompt: prompt, into: &degradations)
+            if let titles = names.titles {
+                degradations.append(.relaxedConstraints)
+                return try await result(for: titles, names: names, degradations: &degradations)
+            }
+            return try await executeSimilar(names, degradations: &degradations)
 
         case .list:
             return try await executeList(plan)
 
         case .byPerson:
-            return try await executeByPerson(plan, prompt: prompt, degradations: &degradations)
+            var names = try await weighNames(in: plan, prompt: prompt, into: &degradations)
+            if let titles = names.titles {
+                return try await result(for: titles, names: names, degradations: &degradations)
+            }
+            if names.plan.people.isEmpty, names.plan.crew.isEmpty, names.studioIDs.isEmpty {
+                names.plan.intent = .browse
+            }
+            return try await executeDiscover(names, degradations: &degradations)
 
         // `.crewRole` / `.similar` without a title can't look up credits or
         // recommendations, so they deliberately fall through to the discover path.
         case .browse, .mood, .crewRole, .similar:
-            return try await executeDiscover(plan, degradations: &degradations)
+            return try await executeDiscover(WeighedNames(plan: plan), degradations: &degradations)
         }
     }
 
@@ -162,7 +174,7 @@ extension SearchPlanExecutor {
                TitleMatch(title: $0, query: query) != .other
            }) {
             var degradations: [SearchDegradation] = []
-            return try await executeSimilar(similar.plan, degradations: &degradations)
+            return try await executeSimilar(WeighedNames(plan: similar.plan), degradations: &degradations)
         }
 
         // Narrow to a single bucket when the model inferred a media type,
@@ -274,24 +286,25 @@ extension SearchPlanExecutor {
     /// Answers a plan from TMDb's discover queries.
     ///
     /// - Parameters:
-    ///   - plan: The plan to answer.
-    ///   - reading: What the plan's name was found to stand for, when that has been
-    ///     decided already.
+    ///   - names: The plan to answer, with what its names stand for.
     ///   - degradations: Receives a note for each part of the plan that was not met.
     ///
     func executeDiscover(
-        _ plan: SearchPlan,
-        reading: NameReading? = nil,
+        _ names: WeighedNames,
         degradations: inout [SearchDegradation]
     ) async throws -> NaturalLanguageSearchResult {
+        let plan = names.plan
         // TMDb's discover/tv cannot filter by person, so a "by person" TV query
         // (e.g. "shows with Pedro Pascal") is answered from the person's TV
         // credits instead of discover.
-        if plan.intent == .byPerson, plan.mediaType == .tv, reading?.studioIDs.isEmpty ?? true {
-            return try await executeByPersonTVSeries(plan, person: reading?.person, degradations: &degradations)
+        if plan.intent == .byPerson, plan.mediaType == .tv, !plan.people.isEmpty {
+            if !names.studioIDs.isEmpty {
+                degradations.append(.relaxedConstraints)
+            }
+            return try await executeByPersonTVSeries(plan, known: names.people, degradations: &degradations)
         }
 
-        let inputs = try await resolveInputs(for: plan, reading: reading, into: &degradations)
+        let inputs = try await resolveInputs(for: plan, names: names, into: &degradations)
 
         // When nothing resolved (including a `.byPerson` plan whose people all
         // failed to resolve), degrade rather than issuing an unconstrained
@@ -300,27 +313,8 @@ extension SearchPlanExecutor {
             return try await executeUnresolvedPerson(plan, degradations: &degradations)
         }
 
-        // The model often invents extra operands (companies, dates, genres) that
-        // AND-combine in discover and zero out the results. Try progressively
-        // relaxed filters and use the first that returns anything.
-        let ladder = Self.relaxationLadder(inputs)
-
         if plan.mediaType == .tv {
-            var chosen: [TVSeriesListItem] = []
-            var relaxed = false
-            for (level, variant) in ladder.enumerated() {
-                let filter = tvFilter(plan: plan, inputs: variant)
-                let window = plan.list == .upcoming ? variant.releaseWindow : nil
-                let series = try await dataSource.discoverTVSeries(filter: filter, sortedBy: nil).filter {
-                    window?.contains($0.firstAirDate) ?? true
-                }
-                if !series.isEmpty || level == ladder.count - 1 {
-                    chosen = series
-                    relaxed = level > 0 && !series.isEmpty
-                    break
-                }
-            }
-            if relaxed { degradations.append(.relaxedConstraints) }
+            let chosen = try await discoverTVSeries(for: plan, relaxing: inputs, into: &degradations)
             let series = applyExclusions(chosen, plan: plan, name: { $0.name }, into: &degradations)
             return NaturalLanguageSearchResult(
                 interpretation: plan.interpretationText,
@@ -329,23 +323,56 @@ extension SearchPlanExecutor {
             )
         }
 
-        var chosen: [MovieListItem] = []
-        var relaxed = false
-        for (level, variant) in ladder.enumerated() {
-            let movies = try await discoverMovies(for: plan, inputs: variant)
-            if !movies.isEmpty || level == ladder.count - 1 {
-                chosen = movies
-                relaxed = level > 0 && !movies.isEmpty
-                break
-            }
-        }
-        if relaxed, !degradations.contains(.relaxedConstraints) { degradations.append(.relaxedConstraints) }
+        let chosen = try await discoverMovies(for: plan, relaxing: inputs, into: &degradations)
         let movies = applyExclusions(chosen, plan: plan, name: { $0.title }, into: &degradations)
         return NaturalLanguageSearchResult(
             interpretation: plan.interpretationText,
             movies: cap(dedupe(movies)),
             degradations: degradations
         )
+    }
+
+    /// Finds movies with every filter, and then with fewer until there are some.
+    ///
+    /// The model often invents extra operands (companies, dates, genres) that
+    /// AND-combine in discover and zero out the results.
+    func discoverMovies(
+        for plan: SearchPlan,
+        relaxing inputs: ResolvedInputs,
+        into degradations: inout [SearchDegradation]
+    ) async throws -> [MovieListItem] {
+        try await firstFound(on: Self.relaxationLadder(inputs), into: &degradations) {
+            try await discoverMovies(for: plan, inputs: $0)
+        }
+    }
+
+    func discoverTVSeries(
+        for plan: SearchPlan,
+        relaxing inputs: ResolvedInputs,
+        into degradations: inout [SearchDegradation]
+    ) async throws -> [TVSeriesListItem] {
+        try await firstFound(on: Self.relaxationLadder(inputs), into: &degradations) { inputs in
+            let window = plan.list == .upcoming ? inputs.releaseWindow : nil
+            return try await dataSource.discoverTVSeries(filter: tvFilter(plan: plan, inputs: inputs), sortedBy: nil)
+                .filter { window?.contains($0.firstAirDate) ?? true }
+        }
+    }
+
+    private func firstFound<Item>(
+        on ladder: [ResolvedInputs],
+        into degradations: inout [SearchDegradation],
+        find: (ResolvedInputs) async throws -> [Item]
+    ) async throws -> [Item] {
+        for (level, inputs) in ladder.enumerated() {
+            let items = try await find(inputs)
+            guard items.isEmpty else {
+                if level > 0, !degradations.contains(.relaxedConstraints) {
+                    degradations.append(.relaxedConstraints)
+                }
+                return items
+            }
+        }
+        return []
     }
 
     /// Whether anything in a plan resolved to a filter.

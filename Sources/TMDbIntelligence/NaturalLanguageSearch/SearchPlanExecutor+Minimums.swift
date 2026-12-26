@@ -55,7 +55,7 @@ extension SearchPlanExecutor {
     /// Discover matches the runtime of any translation of a movie. *Sully* is 96
     /// minutes and its Slovak translation 125, so discover has it among the movies
     /// over 2 hours.
-    private func matchingRuntime(_ movies: [MovieListItem], inputs: ResolvedInputs) async throws -> [MovieListItem] {
+    func matchingRuntime(_ movies: [MovieListItem], inputs: ResolvedInputs) async throws -> [MovieListItem] {
         guard inputs.hasRuntime else {
             return movies
         }

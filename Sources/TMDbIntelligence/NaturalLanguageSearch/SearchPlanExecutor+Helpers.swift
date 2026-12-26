@@ -80,7 +80,7 @@ extension SearchPlanExecutor {
         return DiscoverMovieFilter(
             people: inputs.castOrCrewIDs.isEmpty ? nil : inputs.castOrCrewIDs,
             originalLanguage: inputs.originalLanguage,
-            genres: inputs.genreIDs.isEmpty ? nil : inputs.genreIDs,
+            genres: inputs.anyGenreIDs,
             primaryReleaseYear: inputs.bounds.map(primaryReleaseYear(for:))
                 ?? inputs.releaseWindow.map(primaryReleaseYear(touching:)),
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
@@ -97,6 +97,7 @@ extension SearchPlanExecutor {
             // released again, which the caller drops.
             releaseDateMin: inputs.releaseWindow?.start,
             releaseDateMax: inputs.releaseWindow?.end,
+            genresJoin: inputs.genresJoin,
             companiesJoin: inputs.studioIDs.isEmpty ? nil : .or
         )
     }
@@ -125,7 +126,7 @@ extension SearchPlanExecutor {
         let companies = inputs.studioIDs.isEmpty ? inputs.companyIDs : inputs.studioIDs
         return DiscoverTVSeriesFilter(
             originalLanguage: inputs.originalLanguage,
-            genres: inputs.genreIDs.isEmpty ? nil : inputs.genreIDs,
+            genres: inputs.anyGenreIDs,
             firstAirDateYear: firstAirDateYear,
             firstAirDateMin: firstAirDateMin,
             firstAirDateMax: firstAirDateMax,
@@ -139,6 +140,7 @@ extension SearchPlanExecutor {
             includeAdult: false,
             withOriginCountry: inputs.originCountry,
             withPeople: inputs.personIDs.isEmpty ? nil : inputs.personIDs,
+            genresJoin: inputs.genresJoin,
             companiesJoin: inputs.studioIDs.isEmpty ? nil : .or
         )
     }

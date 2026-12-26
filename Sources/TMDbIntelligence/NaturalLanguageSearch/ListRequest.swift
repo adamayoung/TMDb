@@ -73,7 +73,7 @@ enum ListRequest {
 
     /// Phrases in which "with" says who likes something, not who is in it: "movies
     /// popular with teenagers".
-    private static let audiencePhrases = ["popular with", "popular among", "trending with", "trending among"]
+    static let audiencePhrases = ["popular with", "popular among", "trending with", "trending among"]
 
     /// Words that join a list word to the rest of a prompt or say when.
     private static let connectives: Set = [

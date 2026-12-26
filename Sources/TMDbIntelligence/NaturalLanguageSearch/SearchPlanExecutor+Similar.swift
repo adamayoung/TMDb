@@ -49,9 +49,10 @@ extension SearchPlanExecutor {
     /// The plan's media type is the kind to return. The title is looked up among
     /// movies and TV series alike, because "shows like Inception" names a movie.
     func executeSimilar(
-        _ plan: SearchPlan,
+        _ names: WeighedNames,
         degradations: inout [SearchDegradation]
     ) async throws -> NaturalLanguageSearchResult {
+        let plan = names.plan
         guard let title = plan.title,
               let show = try await resolveShow(
                   title: title,
@@ -62,6 +63,10 @@ extension SearchPlanExecutor {
             return NaturalLanguageSearchResult(interpretation: plan.title)
         }
 
+        if names.needsDiscover {
+            return try await executeSimilar(to: show, among: names, degradations: &degradations)
+        }
+
         var taste = try await taste(for: plan, mediaType: plan.mediaType ?? show.mediaType, into: &degradations)
         taste.minRating = Self.sanitizedRating(taste.minRating)
         let filter = SimilarFilter(bounds: plan.date.map(yearBounds(for:)), taste: taste)
@@ -69,7 +74,11 @@ extension SearchPlanExecutor {
 
         movies = narrowed(movies, by: filter, into: &degradations)
         tvSeries = narrowed(tvSeries, by: filter, into: &degradations)
-        movies = applyExclusions(movies, plan: plan, name: { $0.title }, into: &degradations)
+        var found = TitleSearch(movies: movies, tvSeries: tvSeries)
+        if try await !narrowRuntime(of: &found, by: plan), !degradations.contains(.relaxedConstraints) {
+            degradations.append(.relaxedConstraints)
+        }
+        movies = applyExclusions(found.movies, plan: plan, name: { $0.title }, into: &degradations)
         tvSeries = applyExclusions(tvSeries, plan: plan, name: { $0.name }, into: &degradations)
         return NaturalLanguageSearchResult(
             interpretation: plan.title,
@@ -308,10 +317,7 @@ extension SearchPlanExecutor {
             async let third = discover(genres, keywords.isEmpty ? nil : keywords, Self.similarPageLimit)
             let items = try await dedupe(first + second + third)
             guard items.isEmpty else {
-                return items.enumerated()
-                    .map { (item: $1, offset: $0, shared: GenreLexicon.sharedCount($1.genreIDs, traits.genreIDs)) }
-                    .sorted { ($1.shared, $0.offset) < ($0.shared, $1.offset) }
-                    .map(\.item)
+                return ranked(items, byGenresOf: traits.genreIDs)
             }
         }
         return []

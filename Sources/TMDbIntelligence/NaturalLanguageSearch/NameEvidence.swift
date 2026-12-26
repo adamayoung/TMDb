@@ -50,22 +50,22 @@ enum NameEvidence {
     ///
     /// A title that only begins with the name counts for a third of its votes,
     /// which is what keeps "Prince" from being *Prince of Persia*.
-    static func titles(_ titles: TitleSearch, name: String) -> Double? {
+    static func titles(_ titles: TitleSearch, name: String, wholeOnly: Bool = false) -> Double? {
         let movies = titles.movies.compactMap {
-            votes($0.voteCount, titles: [$0.title, $0.originalTitle], name: name)
+            votes($0.voteCount, titles: [$0.title, $0.originalTitle], name: name, wholeOnly: wholeOnly)
         }
         let tvSeries = titles.tvSeries.compactMap {
-            votes($0.voteCount, titles: [$0.name, $0.originalName], name: name)
+            votes($0.voteCount, titles: [$0.name, $0.originalName], name: name, wholeOnly: wholeOnly)
         }
         return (movies + tvSeries).max()
     }
 
-    private static func votes(_ voteCount: Int?, titles: [String], name: String) -> Double? {
+    private static func votes(_ voteCount: Int?, titles: [String], name: String, wholeOnly: Bool) -> Double? {
         let votes = Double(voteCount ?? 0)
         return titles.compactMap { title in
             switch TitleMatch(title: title, query: name) {
             case .exact, .exactIgnoringArticles: votes
-            case .startsWith: votes / 3
+            case .startsWith: wholeOnly ? nil : votes / 3
             case .other: nil
             }
         }
@@ -115,5 +115,34 @@ enum NameEvidence {
     }
 
     private static let collectionWords: Set = ["collection", "trilogy", "saga", "series"]
+
+}
+
+// MARK: - One word beside a genre
+
+/// "Dark comedies" is written like "Hitchcock thrillers", and TMDb has somebody for
+/// nearly every word.
+extension NameEvidence {
+
+    /// Whether a word is the name or surname of somebody well known. Rob Zombie has a
+    /// popularity of 1.6, and Alfred Hitchcock of 3.9.
+    static func isKnownByOneWord(_ person: PersonListItem, word: String) -> Bool {
+        let names = [person.name, person.originalName].map(TitleMatch.words)
+        let word = TitleMatch.words(in: word)
+        return (person.popularity ?? 0) >= 2 && names.contains { $0.suffix(1) == word[...] }
+    }
+
+    /// Whether a company is called this and nothing else but what companies are called:
+    /// "Walt Disney Pictures" for "Disney", and not "Dark Castle Entertainment" for
+    /// "Dark".
+    static func isWholeStudioName(_ name: String, of company: String) -> Bool {
+        TitleMatch.words(in: company).filter { !companyWords.contains($0) } == TitleMatch.words(in: name)
+    }
+
+    private static let companyWords: Set = [
+        "studio", "studios", "picture", "pictures", "film", "films", "entertainment", "production", "productions",
+        "animation", "television", "tv", "company", "corporation", "international", "group", "media", "bros",
+        "home", "network", "originals", "walt", "the", "inc", "llc", "ltd"
+    ]
 
 }

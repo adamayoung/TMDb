@@ -35,10 +35,10 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     }
 
     func confidentPlan(for prompt: String) -> SearchPlan? {
-        // Every word of a genre request but a name is English, so there is no
-        // language to detect.
-        if let request = GenreRequest(SearchPlanLexicon.droppingCourtesy(prompt)), request.isNameCertain,
-           let plan = genrePlan(request) {
+        // Every word of a request but a name is English, so there is no language to
+        // detect.
+        let request = TitleRequest(prompt)
+        if let request, request.isCertain || request.similar != nil, let plan = request.plan {
             return plan
         }
 
@@ -94,10 +94,10 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     /// which the fallback answers better, so neither is a confident plan. A single
     /// word is left out as it is mostly a description ("zombie movies").
     func tentativePlan(for prompt: String) -> SearchPlan? {
-        let prompt = SearchPlanLexicon.droppingCourtesy(prompt)
-        if let plan = GenreRequest(prompt).flatMap(genrePlan) {
-            return plan
+        if let request = TitleRequest(prompt), !request.isCertain, !languageDetector.isConfidentlyNonEnglish(prompt) {
+            return request.plan
         }
+        let prompt = SearchPlanLexicon.droppingCourtesy(prompt)
 
         let normalized = SearchPlanLexicon.normalize(prompt)
         guard !languageDetector.isConfidentlyNonEnglish(prompt), classifier.classify(prompt) == .byPerson else {

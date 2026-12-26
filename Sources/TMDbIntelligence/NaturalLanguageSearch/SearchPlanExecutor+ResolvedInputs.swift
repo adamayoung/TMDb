@@ -15,6 +15,9 @@ extension SearchPlanExecutor {
         /// Those of `genreIDs` that only a mood stands for, beside a genre that the
         /// plan names.
         var moodGenreIDs: [Genre.ID] = []
+        /// The genres of the title that the results should be like, any of which will
+        /// do. Used only when the plan names no genre.
+        var similarGenreIDs: [Genre.ID] = []
         var companyIDs: [Company.ID] = []
         /// The companies of the studio the plan's name stands for, any of which
         /// will do. Unlike `companyIDs` they are what the prompt is about, so they
@@ -44,6 +47,16 @@ extension SearchPlanExecutor {
 
         var personIDs: [Person.ID] {
             castIDs + crewIDs + castOrCrewIDs
+        }
+
+        /// The genres to ask discover for, or nil for none.
+        var anyGenreIDs: [Genre.ID]? {
+            let ids = genreIDs.isEmpty ? similarGenreIDs : genreIDs
+            return ids.isEmpty ? nil : ids
+        }
+
+        var genresJoin: DiscoverFilterJoin? {
+            genreIDs.isEmpty && !similarGenreIDs.isEmpty ? .or : nil
         }
 
         var hasRuntime: Bool {
@@ -84,6 +97,7 @@ extension SearchPlanExecutor {
             }
             if genres {
                 inputs.genreIDs = []
+                inputs.similarGenreIDs = []
                 inputs.moodGenreIDs = []
             }
             if runtime {
@@ -142,14 +156,14 @@ extension SearchPlanExecutor {
 
     func resolveInputs(
         for plan: SearchPlan,
-        reading: NameReading?,
+        names: WeighedNames,
         into degradations: inout [SearchDegradation]
     ) async throws -> ResolvedInputs {
         let taste = try await taste(for: plan, mediaType: plan.mediaType, into: &degradations)
-        let studioIDs = reading?.studioIDs ?? []
+        let studioIDs = names.studioIDs
         // A plan that has a studio names no company but the studio itself.
         let companyIDs = studioIDs.isEmpty ? try await resolveCompanies(plan.companies, into: &degradations) : []
-        let named = try await namedPeople(in: plan, known: reading?.person, into: &degradations)
+        let named = try await namedPeople(in: plan, known: names.people, into: &degradations)
 
         var inputs = ResolvedInputs(
             genreIDs: taste.genreIDs,
@@ -178,7 +192,7 @@ extension SearchPlanExecutor {
                 }
             }
         }
-        if inputs.hasSubject || plan.intent == .browse || !taste.genreIDs.isEmpty {
+        if inputs.hasSubject || plan.intent == .browse || plan.intent == .similar || !taste.genreIDs.isEmpty {
             inputs.releaseWindow = releaseWindow(for: plan)
         }
         return inputs
@@ -214,7 +228,7 @@ extension SearchPlanExecutor {
             current = current.dropping(bounds: true)
             ladder.append(current)
         }
-        if !current.genreIDs.isEmpty {
+        if !current.genreIDs.isEmpty || !current.similarGenreIDs.isEmpty {
             current = current.dropping(genres: true)
             ladder.append(current)
         }
