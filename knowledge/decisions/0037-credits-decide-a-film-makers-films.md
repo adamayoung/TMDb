@@ -38,7 +38,8 @@ movies" had *Avengers: Age of Ultron*, which thanks him (issue #609).
 ## Consequences
 
 - One request more for each film-maker, and one for every 20 films read. "movies
-  written by Steven Spielberg" is the worst seen, at nine pages.
+  written by Steven Spielberg" reads nine pages. Of the 13 film-makers measured,
+  Roger Corman's writing credits need the most, at 14.
 - Date, genre, company, runtime and rating filters work as they do for any other
   search, because discover still applies them.
 - "movies by Tom Hanks" is the two films he directed.
