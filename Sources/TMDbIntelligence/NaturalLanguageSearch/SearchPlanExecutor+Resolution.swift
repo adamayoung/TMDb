@@ -27,22 +27,28 @@ extension SearchPlanExecutor {
     }
 
     func credits(forTitle plan: SearchPlan) async throws -> ShowCredits? {
-        // A date on a cast or crew question says which release is meant ("who
-        // directed Dune in 1984").
-        guard let title = plan.title,
-              let show = try await resolveShow(
-                  title: title,
-                  mediaType: plan.mediaType,
-                  released: plan.date.map(yearBounds(for:))
-              )
-        else {
+        switch try await show(for: plan) {
+        case .movie(let id): try await dataSource.movieCredits(forMovie: id)
+        case .tvSeries(let id): try await dataSource.tvSeriesCredits(forTVSeries: id)
+        case nil: nil
+        }
+    }
+
+    /// The title a cast or crew question is about. A date in the question says which
+    /// release is meant ("who directed Dune in 1984").
+    func show(
+        for plan: SearchPlan,
+        preferring preferredType: SearchPlan.MediaType? = nil
+    ) async throws -> ResolvedShow? {
+        guard let title = plan.title else {
             return nil
         }
-
-        switch show {
-        case .movie(let id): return try await dataSource.movieCredits(forMovie: id)
-        case .tvSeries(let id): return try await dataSource.tvSeriesCredits(forTVSeries: id)
-        }
+        return try await resolveShow(
+            title: title,
+            mediaType: plan.mediaType,
+            preferring: preferredType,
+            released: plan.date.map(yearBounds(for:))
+        )
     }
 
     /// Resolves a title to a movie or TV series.

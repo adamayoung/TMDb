@@ -166,4 +166,60 @@ struct SearchPlanTitleQuestionTests {
         #expect(plan?.crewRole == "Original Music Composer")
     }
 
+    @Test("more ways to ask who made a title", arguments: [
+        ("which director made Vertigo", "Vertigo", "Director"),
+        ("what director made Jaws", "Jaws", "Director"),
+        ("who shot Blade Runner 2049", "Blade Runner 2049", "Director of Photography"),
+        ("tell me who shot The Revenant", "The Revenant", "Director of Photography"),
+        ("who created Breaking Bad", "Breaking Bad", "Creator"),
+        ("who created The Truman Show", "The Truman Show", "Creator"),
+        ("creator of Fleabag", "Fleabag", "Creator"),
+        ("creators of Stranger Things", "Stranger Things", "Creator")
+    ])
+    func crewLeads(_ prompt: String, title: String, job: String) {
+        let plan = planner.confidentPlan(for: prompt)
+
+        #expect(plan?.intent == .crewRole)
+        #expect(plan?.title == title)
+        #expect(plan?.crewRole == job)
+    }
+
+    @Test("\"who shot\" and \"who created\" inside a title are not questions", arguments: [
+        "The Man Who Shot Liberty Valance", "the man who shot liberty valance", "The Man Who Created Heroes"
+    ])
+    func whoInsideTitle(_ title: String) {
+        #expect(planner.confidentPlan(for: title) == SearchPlan(intent: .find, title: title))
+
+        let castPlan = planner.confidentPlan(for: "cast of \(title)")
+        #expect(castPlan?.intent == .castOf)
+        #expect(castPlan?.title == title)
+
+        #expect(planner.confidentPlan(for: "movies like \(title)")?.title == title)
+    }
+
+    @Test("a question that is also the start of a title keeps the whole prompt", arguments: [
+        "Who Shot Pat?", "who shot jaws", "More Like Paul"
+    ])
+    func questionThatMayBeTitle(_ prompt: String) {
+        #expect(planner.confidentPlan(for: prompt)?.promptAsTitle == prompt)
+    }
+
+    @Test("\"more like\" asks for similar titles", arguments: [
+        ("more like The Office", "The Office", nil),
+        ("something more like Heat", "Heat", nil),
+        ("shows more like Dark", "Dark", SearchPlan.MediaType.tv)
+    ])
+    func moreLike(_ prompt: String, title: String, mediaType: SearchPlan.MediaType?) {
+        let plan = planner.confidentPlan(for: prompt)
+
+        #expect(plan?.intent == .similar)
+        #expect(plan?.title == title)
+        #expect(plan?.mediaType == mediaType)
+    }
+
+    @Test("\"more like that\" names no title")
+    func moreLikePronoun() {
+        #expect(planner.confidentPlan(for: "more like that") == nil)
+    }
+
 }

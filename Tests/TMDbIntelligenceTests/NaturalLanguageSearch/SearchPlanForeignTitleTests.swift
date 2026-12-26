@@ -38,7 +38,9 @@
             "who directed Das Leben der Anderen",
             "who directed Y tu mamá también",
             "who composed the music for Il buono, il brutto, il cattivo",
-            "movies like Cidade de Deus"
+            "movies like Cidade de Deus",
+            "La vita è bella cast",
+            "Das Leben der Anderen director"
         ])
         func englishQuestion(_ prompt: String) throws {
             let plan = try #require(planner.confidentPlan(for: prompt))

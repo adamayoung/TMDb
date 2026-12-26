@@ -103,7 +103,7 @@ enum SearchPlanLexicon {
     static let similarLeads = [
         "movies like", "movie like", "films like", "film like", "shows like", "show like",
         "tv shows like", "tv series like", "series like", "something like", "stuff like",
-        "similar to", "in the vein of", "reminds me of", "recommendations based on"
+        "similar to", "in the vein of", "reminds me of", "recommendations based on", "more like"
     ]
 
     static func isSimilar(_ text: String) -> Bool {
@@ -281,6 +281,14 @@ enum SearchPlanLexicon {
 
     static func hasMood(_ text: String) -> Bool {
         contains(text, anyOf: moodTerms)
+    }
+
+    /// Removes every genre and mood from normalized text.
+    static func droppingGenresAndMoods(_ text: String) -> String {
+        (genreTerms.flatMap(\.self) + moodTerms).reduce(" \(text) ") { words, term in
+            words.replacingOccurrences(of: " \(term) ", with: " ")
+        }
+        .trimmingCharacters(in: .whitespaces)
     }
 
 }

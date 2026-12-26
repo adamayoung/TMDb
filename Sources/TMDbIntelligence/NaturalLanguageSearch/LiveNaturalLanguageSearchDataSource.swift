@@ -196,6 +196,10 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
         try await ShowCredits(tvSeries.aggregateCredits(forTVSeries: id))
     }
 
+    func creators(ofTVSeries id: TVSeries.ID) async throws -> [Creator] {
+        try await tvSeries.details(forTVSeries: id).createdBy ?? []
+    }
+
     func curatedMovies(_ listKind: SearchPlan.ListKind) async throws -> [MovieListItem] {
         switch listKind.kind {
         case .trending: try await trending.movies().results

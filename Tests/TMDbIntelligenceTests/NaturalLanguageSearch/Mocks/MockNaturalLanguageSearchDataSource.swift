@@ -73,6 +73,8 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
         var searchAllQueries: [String] = []
         var discoverMoviesCallCount = 0
         var personTVCreditsIDs: [Person.ID] = []
+        var creatorsResult: [Creator] = []
+        var creatorsIDs: [TVSeries.ID] = []
     }
 
     func withLock<R>(_ body: (inout Storage) -> R) -> R {

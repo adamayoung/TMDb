@@ -299,6 +299,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     longer taken for another language. "cast of La vita è bella", "movies like
     Cidade de Deus" and "Meg Ryan films" found nothing without the on-device
     model (#617).
+  - A question can come after the title: "Jaws cast", "Inception's cast",
+    "Succession cast list", "Jaws director" and "Interstellar composer" were
+    searched for word for word and found nothing. When the whole prompt is a
+    title, such as *The Ghost Writer*, the search still finds that title, though
+    its plan is now the question (#605).
+  - "who created Breaking Bad" and "creator of Fleabag" return a series'
+    creators. For a film they return the director. The plan's `crewRole` is
+    `Creator` (#605).
+  - "which director made Vertigo", "who shot Blade Runner 2049" and "more like
+    The Office" are understood (#605).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.

@@ -79,6 +79,9 @@ protocol NaturalLanguageSearchDataSource: Sendable {
     /// most episodes first, and the crew in each job with the most episodes first.
     func tvSeriesCredits(forTVSeries id: TVSeries.ID) async throws -> ShowCredits
 
+    /// The people TMDb lists as a TV series' creators. They are not in its credits.
+    func creators(ofTVSeries id: TVSeries.ID) async throws -> [Creator]
+
     /// A curated movie list.
     func curatedMovies(_ kind: SearchPlan.ListKind) async throws -> [MovieListItem]
 
