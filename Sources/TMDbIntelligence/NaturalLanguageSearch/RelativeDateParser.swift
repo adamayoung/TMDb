@@ -31,8 +31,8 @@ enum RelativeDateParser {
         if let date = bounded(terms, in: words) {
             return date
         }
-        if SearchPlanLexicon.contains(normalized, "this year") {
-            return .thisYear
+        if let date = thisYear(words) {
+            return date
         }
         if let date = lastYear(words) {
             return date
@@ -143,16 +143,25 @@ extension RelativeDateParser {
 
 }
 
-// MARK: - The years before this one
+// MARK: - This year and the ones before it
 
 extension RelativeDateParser {
 
     private static let lastWords: Set = ["last", "past"]
+    private static let yearWords: Set = ["year", "year's"]
     private static let vagueCounts = ["couple": 2, "few": 3]
 
     /// Words after which "last year" at the start of a prompt is a title:
     /// "Last Year at Marienbad", "The Last Year of Darkness".
     private static let titleJoins: Set = ["at", "in", "of"]
+
+    /// Whether a normalized prompt names this year.
+    ///
+    /// True as well for "before this year", which ``parse(_:)`` cannot express, and
+    /// false for the opening of a title.
+    static func hasThisYear(_ normalized: String) -> Bool {
+        thisYearIndex(in: normalized.split(separator: " ").map(String.init)) != nil
+    }
 
     /// Whether a normalized prompt names last year or the last few years.
     ///
@@ -167,6 +176,13 @@ extension RelativeDateParser {
             return false
         }
         return !isOpening(index, in: words)
+    }
+
+    private static func thisYear(_ words: [String]) -> SearchPlan.RelativeDate? {
+        guard let index = thisYearIndex(in: words), !isOutside(index, in: words) else {
+            return nil
+        }
+        return .thisYear
     }
 
     private static func lastYear(_ words: [String]) -> SearchPlan.RelativeDate? {
@@ -198,9 +214,26 @@ extension RelativeDateParser {
         words[..<index].allSatisfy(SearchPlanLexicon.articles.contains)
     }
 
+    private static func thisYearIndex(in words: [String]) -> Int? {
+        words.indices.dropLast().first { index in
+            words[index] == "this" && yearWords.contains(words[index + 1])
+                && !(index == 0 && isTitleAfterThisYears(words))
+        }
+    }
+
+    /// Whether a prompt is "this year's" and one word that asks for nothing, as in
+    /// the film "This Year's Love".
+    private static func isTitleAfterThisYears(_ words: [String]) -> Bool {
+        guard words.count == 3, words[1] == "year's" else {
+            return false
+        }
+        return SearchPlanLexicon.mediaType(in: words[2]) == nil && !SearchPlanLexicon.hasGenre(words[2])
+            && SearchPlanLexicon.listKind(in: words[2]) == nil
+    }
+
     private static func lastYearIndex(in words: [String]) -> Int? {
         words.indices.dropLast().first { index in
-            lastWords.contains(words[index]) && ["year", "year's"].contains(words[index + 1])
+            lastWords.contains(words[index]) && yearWords.contains(words[index + 1])
                 && !(isOpening(index, in: words) && isTitle(followedBy: words.dropFirst(index + 2)))
         }
     }

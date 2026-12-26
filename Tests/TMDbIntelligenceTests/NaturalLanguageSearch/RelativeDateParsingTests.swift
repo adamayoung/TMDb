@@ -105,6 +105,15 @@ struct RelativeDateParsingTests {
         #expect(parse(prompt) == .lastYear)
     }
 
+    @Test("this year, also as a possessive", arguments: [
+        "popular movies this year", "movies from this year", "popular movies since this year",
+        "this year's popular movies", "This year’s popular movies", "this year's most popular",
+        "this year's horror movies", "what are this year's biggest hits", "this year's biggest hits"
+    ])
+    func thisYear(_ prompt: String) {
+        #expect(parse(prompt) == .thisYear)
+    }
+
     @Test("a few years is three and a couple is two", arguments: [
         ("popular movies from the last few years", 3),
         ("horror movies from the past few years", 3),
@@ -126,7 +135,7 @@ struct RelativeDateParsingTests {
     @Test("the years before a recent period are not that period", arguments: [
         "popular movies before last year", "popular movies before the last year",
         "popular movies before the last few years", "horror movies older than the last couple of years",
-        "popular movies before the last 5 years"
+        "popular movies before the last 5 years", "popular movies before this year", "Tom Hanks movies until this year"
     ])
     func beforeLastYears(_ prompt: String) {
         #expect(parse(prompt) == nil)
@@ -135,7 +144,7 @@ struct RelativeDateParsingTests {
     @Test("words that only look like a date are not one", arguments: [
         "After Hours", "Before Sunrise", "Since You Went Away", "The Roaring Twenties",
         "Up to No Good", "Last Christmas", "The Past", "Last Year at Marienbad", "The Last Year of Darkness",
-        "popular movies last month"
+        "This Year's Love", "popular movies last month"
     ])
     func notADate(_ prompt: String) {
         #expect(parse(prompt) == nil)
@@ -187,6 +196,9 @@ struct FilteredListTests {
         ("popular movies from last year", .lastYear),
         ("last year's top rated movies", .lastYear),
         ("trending movies last year", .lastYear),
+        ("this year's popular movies", .thisYear),
+        ("This year’s most popular movies", .thisYear),
+        ("this year's top rated movies", .thisYear),
         ("top rated shows from the last few years", .lastNYears(3)),
         ("popular movies from the last couple of years", .lastNYears(2))
     ])

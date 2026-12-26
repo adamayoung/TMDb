@@ -198,7 +198,7 @@ enum TitleExtractor {
         for index in words.indices.dropFirst() {
             let clause = words[index...].joined(separator: " ")
             let normalized = SearchPlanLexicon.normalize(clause)
-            guard TrailingSlotClause.begins(normalized) || isLastYear(clause),
+            guard TrailingSlotClause.begins(normalized) || isRelativeYear(clause),
                   !(keepsClosingDecade && SearchPlanLexicon.isDecade(normalized))
             else {
                 continue
@@ -211,10 +211,12 @@ enum TitleExtractor {
         return (text, "")
     }
 
-    /// Whether a prompt closes with "last year" and no marker word before it. The
-    /// small letters tell "movies like Heat last year" from the title "My Last Year".
-    private static func isLastYear(_ clause: String) -> Bool {
-        ["last year", "past year"].contains(clause.trimmingCharacters(in: SearchPlanLexicon.edgePunctuation))
+    /// Whether a prompt closes with "this year" or "last year" and no marker word
+    /// before it. The small letters tell "movies like Heat last year" from the title
+    /// "My Last Year".
+    private static func isRelativeYear(_ clause: String) -> Bool {
+        ["this year", "last year", "past year"]
+            .contains(clause.trimmingCharacters(in: SearchPlanLexicon.edgePunctuation))
     }
 
 }

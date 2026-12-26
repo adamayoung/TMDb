@@ -246,6 +246,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     movies from last year" no longer returns every year. "the last few years"
     counts back three years and "the last couple of years" two. "Last Year at
     Marienbad" is still a title (#619).
+  - "this year" is read wherever "last year" is. "this year's popular movies"
+    returned the popular list with no date, "Tom Hanks movies this year" was not
+    understood, and "movies with Zendaya this year" looked for a person called
+    "Zendaya this year". "this year's Tom Hanks movies" and "last year's French
+    movies" work too, "before this year" is no longer read as "this year", and
+    "This Year's Love" is still a title (#622).
   - More ways of giving a maximum runtime are read: "under 2 hrs", "under 90
     mins", "shorter than 2 hours", "under an hour and a half" (which was read as
     an hour), "under 2 hours 30 minutes" (which was read as 2 hours) and "under
