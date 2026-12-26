@@ -99,16 +99,22 @@ public extension DiscoverTVSeriesFilter {
     ///
     /// Returns a copy of the filter restricted to the given companies.
     ///
-    /// - Parameter companies: A list of production company identifiers.
+    /// - Parameters:
+    ///   - companies: A list of production company identifiers.
+    ///   - join: The logical operator used to combine the companies. Defaults
+    ///     to ``DiscoverFilterJoin/and``.
     ///
     /// - Returns: A new filter with the companies applied. An empty
     ///   `companies` array is ignored and the filter is returned unchanged.
     ///
-    func withCompanies(_ companies: [Company.ID]) -> Self {
+    func withCompanies(
+        _ companies: [Company.ID],
+        joinedBy join: DiscoverFilterJoin = .and
+    ) -> Self {
         guard !companies.isEmpty else {
             return self
         }
-        return copy(companies: companies)
+        return copy(companies: companies, companiesJoin: join)
     }
 
     ///
@@ -225,7 +231,8 @@ extension DiscoverTVSeriesFilter {
         watchProviders: [WatchProvider.ID]? = nil,
         watchRegion: String? = nil,
         genresJoin: DiscoverFilterJoin? = nil,
-        keywordsJoin: DiscoverFilterJoin? = nil
+        keywordsJoin: DiscoverFilterJoin? = nil,
+        companiesJoin: DiscoverFilterJoin? = nil
     ) -> Self {
         DiscoverTVSeriesFilter(
             originalLanguage: originalLanguage ?? self.originalLanguage,
@@ -259,7 +266,8 @@ extension DiscoverTVSeriesFilter {
             withoutWatchProviders: withoutWatchProviders,
             includeNullFirstAirDates: includeNullFirstAirDates,
             genresJoin: genresJoin ?? self.genresJoin,
-            keywordsJoin: keywordsJoin ?? self.keywordsJoin
+            keywordsJoin: keywordsJoin ?? self.keywordsJoin,
+            companiesJoin: companiesJoin ?? self.companiesJoin
         )
     }
 

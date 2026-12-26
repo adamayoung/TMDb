@@ -53,6 +53,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   hours" gives `121`. A plan can hold a minimum and a maximum, as in "between 90
   minutes and 2 hours" (#610).
 
+- `DiscoverMovieFilter.companiesJoin` and `DiscoverTVSeriesFilter.companiesJoin`
+  — match titles by any of the `companies` (`.or`) instead of all of them, as
+  `genresJoin` and `keywordsJoin` already do. Also available as
+  `withCompanies(_:joinedBy:)` (#606).
+
+- `SearchPlan.originalLanguage` and `SearchPlan.originCountry` (in
+  `TMDbIntelligence`) — where a prompt such as "French films" or "British tv
+  shows" asks for titles to come from (#606).
+
 ### Changed
 
 - **Breaking:** `HTTPRequest.Method` is now a struct with static members
@@ -185,6 +194,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     searched for in digits and then in Roman numerals. A title that is only a
     number still matches as typed, because *Nine* and *9* are different films
     (#603).
+  - A sequel with no number in its own title is found by its number, so "cast of
+    Avengers 3" is *Avengers: Infinity War* and "cast of Thor 3" is *Thor:
+    Ragnarok*. They found the first film, which has more votes. "cast of Halloween
+    3" finds *Halloween III: Season of the Witch* (#614).
   - A question about a title ending in "Movie" now finds that title, such as "cast
     of Bee Movie", "who directed The LEGO Movie" or "movies like Bee Movie". It
     needs the capital, as "Bee Movie" on its own does (#597).
@@ -252,6 +265,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Two names are two people: "movies with Tom Hanks and Meg Ryan", "Brad Pitt &
     George Clooney movies". They were searched for as one name, found nobody,
     and returned the popular list.
+  - "Marvel movies", "Star Wars films" and "Harry Potter movies" no longer return
+    the films of an unknown person of that name. The name is looked up as a
+    person, a title and a studio, and the best known of them wins, so "Tom Hanks
+    movies" and "Cher movies" are still theirs (#606).
+  - "French films", "Korean movies" and "British tv shows" return titles in that
+    language or from that country. They were read as a person's name (#606).
+  - Both work beside a list word: "popular Marvel movies", "upcoming French
+    films" (#606).
+  - "tom hanks movies" returns the same films as "Tom Hanks movies" on a device
+    without the on-device model. It was searched for as a title (#606).
   - Words around a name are no longer part of it: "Show me Tom Hanks movies",
     "Best Tom Hanks movies", "movies with Tom Hanks that are critically
     acclaimed". "Best movies" and "New movies" no longer search for a person

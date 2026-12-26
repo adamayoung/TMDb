@@ -78,7 +78,8 @@ private extension APIRequestQueryItems {
         self[ifPresent: .voteCountLessThan] = filter.voteCountMax
 
         if let companies = filter.companies {
-            self[.withCompanies] = Self.idsQueryItemValue(for: companies)
+            self[.withCompanies] = (filter.companiesJoin ?? .and)
+                .queryValue(for: companies)
         }
 
         if let keywords = filter.keywords {

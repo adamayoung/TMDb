@@ -63,6 +63,15 @@ struct DiscoverMovieFilterFluentTests {
         let filter = DiscoverMovieFilter().withCompanies([5, 6, 7])
 
         #expect(filter.companies == [5, 6, 7])
+        #expect(filter.companiesJoin == .and)
+    }
+
+    @Test("withCompanies joined by or sets the companies join")
+    func withCompaniesJoinedByOrSetsCompaniesJoin() {
+        let filter = DiscoverMovieFilter().withCompanies([5, 6], joinedBy: .or)
+
+        #expect(filter.companies == [5, 6])
+        #expect(filter.companiesJoin == .or)
     }
 
     @Test("originalLanguage sets original language")
@@ -210,7 +219,8 @@ struct DiscoverMovieFilterFluentTests {
             withoutWatchProviders: [9],
             genresJoin: .or,
             keywordsJoin: .or,
-            country: "FR"
+            country: "FR",
+            companiesJoin: .or
         )
     }
 

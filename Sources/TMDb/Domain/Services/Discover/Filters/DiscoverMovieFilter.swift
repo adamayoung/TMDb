@@ -192,6 +192,14 @@ public struct DiscoverMovieFilter: Equatable, Hashable, Sendable {
     public let keywordsJoin: DiscoverFilterJoin?
 
     ///
+    /// The logical operator used to join ``companies``.
+    ///
+    /// When `nil`, companies are combined using a logical AND (comma), matching
+    /// the default TMDb behaviour.
+    ///
+    public let companiesJoin: DiscoverFilterJoin?
+
+    ///
     /// The country whose release date each movie is returned with
     /// (ISO-3166-1).
     ///
@@ -253,6 +261,7 @@ public struct DiscoverMovieFilter: Equatable, Hashable, Sendable {
     ///   - keywordsJoin: The logical operator used to join ``keywords``.
     ///   - country: The country whose release date each movie is returned
     ///     with (ISO-3166-1).
+    ///   - companiesJoin: The logical operator used to join ``companies``.
     ///
     public init(
         people: [Person.ID]? = nil,
@@ -288,7 +297,8 @@ public struct DiscoverMovieFilter: Equatable, Hashable, Sendable {
         withoutWatchProviders: [WatchProvider.ID]? = nil,
         genresJoin: DiscoverFilterJoin? = nil,
         keywordsJoin: DiscoverFilterJoin? = nil,
-        country: String? = nil
+        country: String? = nil,
+        companiesJoin: DiscoverFilterJoin? = nil
     ) {
         self.people = people
         self.originalLanguage = originalLanguage
@@ -324,6 +334,7 @@ public struct DiscoverMovieFilter: Equatable, Hashable, Sendable {
         self.genresJoin = genresJoin
         self.keywordsJoin = keywordsJoin
         self.country = country
+        self.companiesJoin = companiesJoin
     }
 
 }

@@ -44,6 +44,13 @@ struct SearchPlanMinimumFilterTests {
         #expect(plan.minRating == minRating)
     }
 
+    @Test("films from a country take a minimum runtime and rating")
+    func origin() {
+        let plan = planner.confidentPlan(for: "French films over 2 hours rated over 7")
+
+        #expect(plan == SearchPlan(intent: .browse, originalLanguage: "fr", runtimeMinMinutes: 121, minRating: 7))
+    }
+
     @Test("a list takes a minimum runtime or rating", arguments: [
         ("popular movies over 2 hours", SearchPlan(intent: .browse, mediaType: .movie, runtimeMinMinutes: 121)),
         ("popular movies longer than 3 hours", SearchPlan(intent: .browse, mediaType: .movie, runtimeMinMinutes: 181)),

@@ -195,6 +195,14 @@ public struct DiscoverTVSeriesFilter: Equatable, Hashable, Sendable {
     public let keywordsJoin: DiscoverFilterJoin?
 
     ///
+    /// The logical operator used to join ``companies``.
+    ///
+    /// When `nil`, companies are combined using a logical AND (comma), matching
+    /// the default TMDb behaviour.
+    ///
+    public let companiesJoin: DiscoverFilterJoin?
+
+    ///
     /// Creates a discover TV series filter.
     ///
     /// - Parameters:
@@ -233,6 +241,7 @@ public struct DiscoverTVSeriesFilter: Equatable, Hashable, Sendable {
     ///     first air date.
     ///   - genresJoin: The logical operator used to join ``genres``.
     ///   - keywordsJoin: The logical operator used to join ``keywords``.
+    ///   - companiesJoin: The logical operator used to join ``companies``.
     ///
     public init(
         originalLanguage: String? = nil,
@@ -266,7 +275,8 @@ public struct DiscoverTVSeriesFilter: Equatable, Hashable, Sendable {
         withoutWatchProviders: [WatchProvider.ID]? = nil,
         includeNullFirstAirDates: Bool? = nil,
         genresJoin: DiscoverFilterJoin? = nil,
-        keywordsJoin: DiscoverFilterJoin? = nil
+        keywordsJoin: DiscoverFilterJoin? = nil,
+        companiesJoin: DiscoverFilterJoin? = nil
     ) {
         self.originalLanguage = originalLanguage
         self.genres = genres
@@ -300,6 +310,7 @@ public struct DiscoverTVSeriesFilter: Equatable, Hashable, Sendable {
         self.includeNullFirstAirDates = includeNullFirstAirDates
         self.genresJoin = genresJoin
         self.keywordsJoin = keywordsJoin
+        self.companiesJoin = companiesJoin
     }
 
 }

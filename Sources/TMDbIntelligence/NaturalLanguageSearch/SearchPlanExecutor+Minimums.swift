@@ -36,12 +36,20 @@ extension SearchPlanExecutor {
         (inputs.runtimeMin ?? inputs.runtimeMax.map { _ in 1 }).map(RuntimeMinutes.duration(fromMinutes:))
     }
 
+    /// Finds movies with discover, and drops those it lets through that the release
+    /// window and runtime rule out.
+    func discoverMovies(for plan: SearchPlan, inputs: ResolvedInputs) async throws -> [MovieListItem] {
+        let movies = try await dataSource.discoverMovies(filter: movieFilter(plan: plan, inputs: inputs), sortedBy: nil)
+            .filter { inputs.releaseWindow?.contains($0.releaseDate) ?? true }
+        return try await matchingRuntime(movies, inputs: inputs)
+    }
+
     /// Keeps the movies whose own runtime is one the plan asks for.
     ///
     /// Discover matches the runtime of any translation of a movie. *Sully* is 96
     /// minutes and its Slovak translation 125, so discover has it among the movies
     /// over 2 hours.
-    func matchingRuntime(_ movies: [MovieListItem], inputs: ResolvedInputs) async throws -> [MovieListItem] {
+    private func matchingRuntime(_ movies: [MovieListItem], inputs: ResolvedInputs) async throws -> [MovieListItem] {
         guard inputs.hasRuntime else {
             return movies
         }

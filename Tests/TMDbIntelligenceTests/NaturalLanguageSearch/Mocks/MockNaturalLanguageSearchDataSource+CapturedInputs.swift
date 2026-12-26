@@ -69,6 +69,10 @@ extension MockNaturalLanguageSearchDataSource {
         withLock { $0.searchAllQueries }
     }
 
+    var discoverMoviesSorts: [MovieSort?] {
+        withLock { $0.discoverMoviesSorts }
+    }
+
     var discoverMoviesCallCount: Int {
         withLock { $0.discoverMoviesCallCount }
     }
