@@ -57,13 +57,19 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             return listPlan(prompt: prompt, normalized: normalized)
 
         case .castOf:
-            return titlePlan(.castOf, prompt: prompt, leads: SearchPlanLexicon.castLeads)
+            return closingQuestionPlan(prompt: prompt)
+                ?? titlePlan(.castOf, extraction: Self.titleExtraction(
+                    from: prompt,
+                    strippingLeads: SearchPlanLexicon.castLeads
+                ))
 
         case .crewRole:
-            return crewRolePlan(prompt: prompt, normalized: normalized)
+            return closingQuestionPlan(prompt: prompt) ?? crewRolePlan(prompt: prompt, normalized: normalized)
 
         case .similar:
-            return SimilarPrompt(prompt)?.plan
+            var plan = SimilarPrompt(prompt)?.plan
+            plan?.promptAsTitle = promptAsTitle(prompt, normalized: normalized)
+            return plan
 
         case .byPerson:
             return byPersonPlan(prompt: prompt, normalized: normalized)
@@ -117,7 +123,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         )
     }
 
-    /// A curated list narrowed by a date or runtime, answered by a discover query.
+    /// A curated list narrowed by a date, runtime or rating, answered by a discover query.
     /// Discover sorts by popularity, and "top rated" becomes a minimum rating.
     ///
     /// Abstains when the filter is one the parsers cannot express ("classic"),
@@ -125,16 +131,22 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     private func filteredListPlan(normalized: String) -> SearchPlan? {
         let mediaType = SearchPlanLexicon.mediaType(in: normalized)
         let date = RelativeDateParser.parse(normalized)
-        let runtime = RuntimeRatingParser.runtimeMaxMinutes(normalized)
-        guard mediaType != .person, date != nil || runtime != nil else {
+        let runtime = RuntimeRatingParser.runtime(normalized)
+        let hasFilter = date != nil || !runtime.isEmpty || RuntimeRatingParser.numericRating(normalized) != nil
+        // A date takes the place of "upcoming" or "now playing".
+        let list = SearchPlanLexicon.listKind(in: normalized)
+            .flatMap { date == nil && SearchPlanLexicon.isAboutReleaseDates($0) ? $0 : nil }
+        guard mediaType != .person, hasFilter, list == nil || mediaType != .tv else {
             return nil
         }
         return SearchPlan(
             intent: .browse,
             mediaType: mediaType,
             date: date,
-            runtimeMaxMinutes: runtime,
-            minRating: RuntimeRatingParser.minRating(normalized)
+            runtimeMinMinutes: runtime.min,
+            runtimeMaxMinutes: runtime.max,
+            minRating: RuntimeRatingParser.minRating(normalized),
+            list: list
         )
     }
 
@@ -142,12 +154,27 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         guard let role = SearchPlanLexicon.crewRoleJob(in: normalized) else {
             return nil
         }
-        return titlePlan(
+        var plan = titlePlan(
             .crewRole,
-            prompt: prompt,
-            leads: [role.lead],
+            extraction: Self.titleExtraction(from: prompt, strippingLeads: [role.lead]),
             crewRole: role.job
         )
+        plan?.promptAsTitle = promptAsTitle(prompt, normalized: normalized)
+        return plan
+    }
+
+    private func closingQuestionPlan(prompt: String) -> SearchPlan? {
+        guard let question = ClosingQuestion(prompt) else {
+            return nil
+        }
+        var plan = titlePlan(question.intent, extraction: question.title, crewRole: question.crewRole)
+        plan?.promptAsTitle = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        return plan
+    }
+
+    /// The prompt, when the phrase it begins with also begins titles.
+    private func promptAsTitle(_ prompt: String, normalized: String) -> String? {
+        SearchPlanLexicon.beginsLikeTitle(normalized) ? prompt.trimmingCharacters(in: .whitespacesAndNewlines) : nil
     }
 
     private func byPersonPlan(prompt: String, normalized: String) -> SearchPlan? {
@@ -202,6 +229,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         case .country(let code): originCountry = code
         case nil: break
         }
+        let runtime = RuntimeRatingParser.runtime(normalized)
         return SearchPlan(
             intent: intent,
             mediaType: titleMediaType(normalized),
@@ -210,7 +238,8 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             originalLanguage: originalLanguage,
             originCountry: originCountry,
             date: RelativeDateParser.parse(normalized),
-            runtimeMaxMinutes: RuntimeRatingParser.runtimeMaxMinutes(normalized),
+            runtimeMinMinutes: runtime.min,
+            runtimeMaxMinutes: runtime.max,
             minRating: RuntimeRatingParser.minRating(normalized),
             list: SearchPlanLexicon.listKind(in: normalized)
         )
@@ -267,13 +296,20 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         return nil
     }
 
+    /// A decade can only say which release is meant here, so it is left in the title
+    /// for the executor to look for "I Love the 80s" first.
+    private static func titleExtraction(
+        from prompt: String,
+        strippingLeads leads: [String]
+    ) -> TitleExtractor.Extraction {
+        TitleExtractor.extract(from: prompt, strippingLeads: leads, keepingClosingDecade: true)
+    }
+
     private func titlePlan(
         _ intent: SearchPlan.Intent,
-        prompt: String,
-        leads: [String],
+        extraction: TitleExtractor.Extraction,
         crewRole: String? = nil
     ) -> SearchPlan? {
-        let extraction = TitleExtractor.extract(from: prompt, strippingLeads: leads)
         guard !extraction.title.isEmpty else {
             return nil
         }

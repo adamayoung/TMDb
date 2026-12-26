@@ -48,6 +48,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an episode is credited in `"Directing"` and known for `"Acting"`. The
   natural-language search now reports this department for a series' crew.
 
+- `SearchPlan.runtimeMinMinutes` (in `TMDbIntelligence`) — the shortest runtime
+  a natural-language search asks for. "at least 2 hours" gives `120` and "over 2
+  hours" gives `121`. A plan can hold a minimum and a maximum, as in "between 90
+  minutes and 2 hours" (#610).
+
 - `DiscoverMovieFilter.companiesJoin` and `DiscoverTVSeriesFilter.companiesJoin`
   — match titles by any of the `companies` (`.or`) instead of all of them, as
   `genresJoin` and `keywordsJoin` already do. Also available as
@@ -318,17 +323,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - "popular movies people love" returns movies instead of people (#607).
   - A minimum rating now applies to a person's TV series, as it does to their
     films (#607).
+  - "over 2 hours", "longer than", "at least" and "between 90 minutes and 2
+    hours" are read as a minimum runtime. "Tom Hanks movies over 2 hours" used to
+    return all his films, and the on-device model took "over 2 hours" for a
+    maximum (#610).
+  - "rated over 8", "rated 7 or higher" and "with a rating above 7.5" set that
+    minimum rating (#610).
+  - A movie search with a runtime returns only movies of that length. TMDb also
+    matches the runtime of a movie's translations, so films well outside it were
+    returned. The check takes one request for each movie found (#610).
+  - A minimum rating, "highly rated" included, leaves out titles with fewer than
+    200 votes, as TMDb's own top rated lists do. If that finds nothing, 20 votes
+    are enough (#610).
+  - Films in cinemas or coming soon are narrowed by a runtime or a rating
+    ("movies now playing rated over 7") and keep to those release dates (#610).
+  - Words that describe a title rather than name it no longer hide it: "who
+    directed the 1984 Dune", "the original Suspiria", "the new Nosferatu", "the
+    Netflix show Dark", "cast of Fargo the series", "who directed Alien again?".
+    TMDb is searched for the title as typed first, so "The New Mutants" is still
+    that film. "The original" is the earliest release of the name that is known
+    well enough, and "the new" or "the remake of" the latest (#611).
+  - "cast of the office tv show" and "who directed the Chernobyl series" get a
+    plan, and "cast of I Love the 80s" finds that series (#611).
   - On Apple platforms, an English prompt with a foreign title or name is no
     longer taken for another language. "cast of La vita è bella", "movies like
     Cidade de Deus" and "Meg Ryan films" found nothing without the on-device
     model (#617).
+  - A question can come after the title: "Jaws cast", "Inception's cast",
+    "Succession cast list", "Jaws director" and "Interstellar composer" were
+    searched for word for word and found nothing. When the whole prompt is a
+    title, such as *The Ghost Writer*, the search still finds that title, though
+    its plan is now the question (#605).
+  - "who created Breaking Bad" and "creator of Fleabag" return a series'
+    creators. For a film they return the director. The plan's `crewRole` is
+    `Creator` (#605).
+  - "which director made Vertigo", "who shot Blade Runner 2049" and "more like
+    The Office" are understood (#605).
   - "movies directed by Steven Spielberg" returns the films he directed, "movies
     written by Aaron Sorkin" those with a writing credit and "music by Hans Zimmer"
-    those he composed for, before any that only have a song of his. Any crew job counted, so films he had only produced came
-    first. "Hayao Miyazaki movies" starts with the films he directed and leaves out
-    those that only thank him. "movies by" somebody known for another job behind the
-    camera, such as Stephen King, returns their work in that job. A job the person
-    never did gives their other films, with `relaxedConstraints` (#609).
+    those he composed for, before any that only have a song of his. Any crew job
+    counted, so films Spielberg had only produced came first. "Hayao Miyazaki
+    movies" starts with the films he directed and leaves out those that only thank
+    him. "movies by" somebody known for another job behind the camera, such as
+    Stephen King, returns their work in that job. A job the person never did gives
+    their other films, with `relaxedConstraints` (#609).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.

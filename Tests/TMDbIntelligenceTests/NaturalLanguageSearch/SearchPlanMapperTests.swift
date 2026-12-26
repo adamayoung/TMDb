@@ -30,6 +30,7 @@
             decade: Int? = nil,
             yearFrom: Int? = nil,
             yearTo: Int? = nil,
+            runtimeMinMinutes: Int? = nil,
             runtimeMaxMinutes: Int? = nil,
             minRating: Double? = nil,
             list: GeneratedListKind? = nil
@@ -49,6 +50,7 @@
                 decade: decade,
                 yearFrom: yearFrom,
                 yearTo: yearTo,
+                runtimeMinMinutes: runtimeMinMinutes,
                 runtimeMaxMinutes: runtimeMaxMinutes,
                 minRating: minRating,
                 list: list
@@ -150,6 +152,7 @@
                     excludeTitles: ["Star Trek"],
                     companies: ["Pixar"],
                     moodTerm: "feel-good",
+                    runtimeMinMinutes: 90,
                     runtimeMaxMinutes: 120,
                     minRating: 7.5
                 )
@@ -160,6 +163,7 @@
             #expect(plan.excludeTitles == ["Star Trek"])
             #expect(plan.companies == ["Pixar"])
             #expect(plan.moodTerm == "feel-good")
+            #expect(plan.runtimeMinMinutes == 90)
             #expect(plan.runtimeMaxMinutes == 120)
             #expect(plan.minRating == 7.5)
         }

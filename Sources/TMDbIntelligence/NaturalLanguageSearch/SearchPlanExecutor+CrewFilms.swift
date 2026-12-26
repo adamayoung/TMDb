@@ -91,19 +91,17 @@ extension SearchPlanExecutor {
         return (plan.crewRole == nil ? nil : inJob, inAnyJob)
     }
 
-    /// Discovers movies, keeping those the people named have the right credit on.
+    /// Discovers movies released in the plan's window, keeping those the people named
+    /// have the right credit on.
     ///
     /// Discover sorts by popularity, not by job, so the films asked for can be on any
     /// page.
-    func discoverMovies(for plan: SearchPlan, inputs: ResolvedInputs) async throws -> [MovieListItem] {
-        let filter = movieFilter(plan: plan, inputs: inputs)
-        let isReleased = { (movie: MovieListItem) in
-            inputs.releaseWindow?.contains(movie.releaseDate) ?? true
-        }
-        guard let films = inputs.crewFilms else {
-            return try await dataSource.discoverMovies(filter: filter, sortedBy: nil).filter(isReleased)
-        }
-
+    func discoverMovies(
+        filter: DiscoverMovieFilter,
+        among films: CrewFilms,
+        releasedIn window: ReleaseWindow?
+    ) async throws -> [MovieListItem] {
+        let isReleased = { (movie: MovieListItem) in window?.contains(movie.releaseDate) ?? true }
         var asked: [MovieListItem] = []
         var others: [MovieListItem] = []
         let pageCount = max(1, (films.count + Self.pageSize - 1) / Self.pageSize)

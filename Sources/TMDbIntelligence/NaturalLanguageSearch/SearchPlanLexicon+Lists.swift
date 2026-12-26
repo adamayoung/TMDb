@@ -36,9 +36,9 @@ extension SearchPlanLexicon {
 
     /// Whether a list prompt also asks for something a curated list cannot do.
     ///
-    /// TMDb's curated lists take no date or runtime, so "popular movies from the
-    /// 90s" has to be answered another way. The trending, now-playing, upcoming and
-    /// airing-today lists are already about the present, so "this year" adds
+    /// TMDb's curated lists take no date, runtime or rating, so "popular movies from
+    /// the 90s" has to be answered another way. The trending, now-playing, upcoming
+    /// and airing-today lists are already about the present, so "this year" adds
     /// nothing to them and only an explicit date counts.
     static func isFilteredList(_ text: String) -> Bool {
         guard let kind = listKind(in: text) else {
@@ -46,6 +46,9 @@ extension SearchPlanLexicon {
         }
         if hasRuntimeCue(text) {
             return true
+        }
+        if RuntimeRatingParser.numericRating(text) != nil {
+            return !isAboutReleaseDates(kind) || mediaType(in: text) != .tv
         }
         let date = RelativeDateParser.parse(text)
         if kind == .popular || kind == .topRated {
@@ -55,6 +58,12 @@ extension SearchPlanLexicon {
         case .decade, .exactYear, .between, .lastYear, .lastNYears, .since, .upTo: return true
         case .thisYear, .recent, .none: return false
         }
+    }
+
+    /// Whether a list is of what is out now or soon. Discover can only stand in for
+    /// one by release date, which says nothing about a series that is on now.
+    static func isAboutReleaseDates(_ kind: SearchPlan.ListKind) -> Bool {
+        [.nowPlaying, .upcoming, .airingToday].contains(kind)
     }
 
 }

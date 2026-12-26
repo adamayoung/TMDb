@@ -29,10 +29,17 @@ extension SearchPlanExecutor {
         var originalLanguage: String?
         var originCountry: String?
         var bounds: (from: Int, to: Int)?
-        /// The release dates a list word beside a name or nationality asks for.
+        /// The release dates a list word beside a name, nationality or filter asks for.
         var releaseWindow: ReleaseWindow?
+        var runtimeMin: Int?
         var runtimeMax: Int?
         var minRating: Double?
+        /// How many votes a title needs for `minRating` to be compared with its rating.
+        var ratedVoteCount = SearchPlanExecutor.ratedVoteCount
+
+        var hasRuntime: Bool {
+            runtimeMin != nil || runtimeMax != nil
+        }
 
         /// Whether the plan says whose titles, or where from, a list word narrows.
         var hasSubject: Bool {
@@ -43,7 +50,7 @@ extension SearchPlanExecutor {
         /// Whether there is nothing to filter by.
         var isEmpty: Bool {
             genreIDs.isEmpty && companyIDs.isEmpty && studioIDs.isEmpty && castIDs.isEmpty && crewIDs.isEmpty
-                && originalLanguage == nil && originCountry == nil && bounds == nil && runtimeMax == nil
+                && originalLanguage == nil && originCountry == nil && bounds == nil && !hasRuntime
                 && minRating == nil
         }
 
@@ -62,7 +69,10 @@ extension SearchPlanExecutor {
                 inputs.releaseWindow = nil
             }
             if genres { inputs.genreIDs = [] }
-            if runtime { inputs.runtimeMax = nil }
+            if runtime {
+                inputs.runtimeMin = nil
+                inputs.runtimeMax = nil
+            }
             if rating { inputs.minRating = nil }
             return inputs
         }
@@ -106,6 +116,7 @@ extension SearchPlanExecutor {
             originalLanguage: Self.nonBlank(plan.originalLanguage),
             originCountry: Self.nonBlank(plan.originCountry),
             bounds: bounds(for: plan),
+            runtimeMin: Self.sanitizedRuntime(plan.runtimeMinMinutes),
             runtimeMax: Self.sanitizedRuntime(plan.runtimeMaxMinutes),
             minRating: Self.sanitizedRating(minRating)
         )
@@ -121,24 +132,30 @@ extension SearchPlanExecutor {
                 }
             }
         }
-        if inputs.hasSubject {
+        if inputs.hasSubject || plan.intent == .browse {
             inputs.releaseWindow = releaseWindow(for: plan)
         }
         return inputs
     }
 
     ///
-    /// Builds progressively relaxed inputs: full, then dropping companies, the
-    /// date window, genres, the rating floor, the runtime ceiling, and finally the
-    /// job a film-maker is asked for by.
+    /// Builds progressively relaxed inputs: full, then with fewer votes behind a
+    /// rating, which nobody asked for by name, then dropping companies, the date
+    /// window, genres, the rating floor, the runtime, and finally the job a
+    /// film-maker is asked for by.
+    ///
     /// Only adds a step when it actually drops something, so legitimate
-    /// single-constraint queries aren't re-run. Genre, rating, and runtime — the
-    /// constraints closest to user intent — are relaxed last.
+    /// single-constraint queries aren't re-run. The constraints closest to user
+    /// intent are relaxed last.
     ///
     static func relaxationLadder(_ inputs: ResolvedInputs) -> [ResolvedInputs] {
         var ladder = [inputs]
         var current = inputs
 
+        if current.minRating != nil {
+            current.ratedVoteCount = fewestRatedVotes
+            ladder.append(current)
+        }
         if !current.companyIDs.isEmpty {
             current = current.dropping(companies: true)
             ladder.append(current)
@@ -155,7 +172,7 @@ extension SearchPlanExecutor {
             current = current.dropping(rating: true)
             ladder.append(current)
         }
-        if current.runtimeMax != nil {
+        if current.hasRuntime {
             current = current.dropping(runtime: true)
             ladder.append(current)
         }

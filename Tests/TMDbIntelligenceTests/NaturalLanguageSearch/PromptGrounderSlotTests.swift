@@ -52,7 +52,8 @@ struct PromptGrounderSlotTests {
     @Test("takes a minimum rating from the prompt, not from the model", arguments: [
         ("scary movies", nil),
         ("highly rated documentaries", 7.0),
-        ("well reviewed thrillers", 6.5)
+        ("well reviewed thrillers", 6.5),
+        ("horror movies rated above 8", 8)
     ] as [(String, Double?)])
     func rating(_ prompt: String, expected: Double?) {
         let raw = SearchPlan(intent: .browse, minRating: 9)
@@ -118,10 +119,7 @@ struct PromptGrounderSlotTests {
     }
 
     @Test("keeps the model's rating when the prompt gives that number", arguments: [
-        ("horror movies rated above 8", 8.0, 8.0),
-        ("sci-fi movies rated at least 7.5", 7.5, 7.5),
         ("thrillers with at least 8 stars", 8.0, 8.0),
-        ("horror movies rated above 8", 6.0, nil),
         ("movies like Apollo 13", 7.0, nil)
     ] as [(String, Double, Double?)])
     func ratingInPrompt(_ prompt: String, generated: Double, expected: Double?) {

@@ -27,6 +27,7 @@ public extension SearchPlan {
             originCountry: nil,
             moodTerm: nil,
             date: nil,
+            runtimeMinMinutes: nil,
             runtimeMaxMinutes: nil,
             minRating: nil,
             list: nil

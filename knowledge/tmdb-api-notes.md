@@ -430,10 +430,19 @@ codes are ISO 639-1, except that Cantonese is `cn`.
 `/discover/movie?with_runtime.lte=90` returns every title with no runtime yet,
 and sorted by popularity those are the most anticipated unreleased films
 (*Avengers: Secret Wars* was second for "under 90 minutes"). Send
-`with_runtime.gte=1` with it. The filter is also loose at the top: *Avengers:
-Doomsday* (152 minutes on its details page) matched `with_runtime.lte=150`, so
-do not assert an exact ceiling in a live test. Natural-language search adds the
-floor in `SearchPlanExecutor+Helpers.swift` (PR #602).
+`with_runtime.gte=1` with it. Natural-language search adds the floor in
+`SearchPlanExecutor+Helpers.swift` (PR #602).
+
+### `with_runtime` on `discover/movie` matches the runtime of any translation
+
+*2026-12-26.* A film's translations each have a `runtime`, and one that is in
+range is enough. *Sully* is 96 minutes and matches `with_runtime.gte=121`
+because its Slovak translation says 125. For Tom Hanks and that floor, 7 of 36
+results were 120 minutes or less, and 12 of the 60 most popular films for 90 to
+120 minutes were outside it. `language`, `region` and `with_original_language`
+make no difference. Where the range has to hold, read `runtime` from each
+film's details, as natural-language search does in
+`SearchPlanExecutor+Minimums.swift` (issue #610).
 
 ### `region` on `discover/movie` swaps the release date, and narrows only with a date window
 
@@ -570,7 +579,10 @@ cinematographers and editors are not series-level crew. `GET
 /tv/{id}/aggregate_credits` covers every season: 686 cast for The Office, sorted
 by `total_episode_count`, and each crew member's `jobs[]` with an
 `episode_count` per job. Its crew is in no useful order, so sort by episode
-count. Creators are in neither; they are `created_by` on `GET /tv/{id}`.
+count. Creators are in neither; they are `created_by` on `GET /tv/{id}`. That
+is empty for 46 of the 300 series with the most votes (2026-12-26), mostly
+anime. Their author is an aggregate crew member instead, with the job "Comic
+Book", "Original Concept", "Original Story" or "Author".
 An aggregate crew entry is one person in one `department`, so a person who
 worked in two departments appears twice, and `department` differs from
 `known_for_department` for about a quarter of Breaking Bad's crew.

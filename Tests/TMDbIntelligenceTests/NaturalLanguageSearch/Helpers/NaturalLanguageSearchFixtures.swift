@@ -79,6 +79,10 @@ enum NLSFixture {
         )
     }
 
+    static func creator(id: Int, name: String) -> Creator {
+        Creator(id: id, creditID: "r\(id)", name: name, originalName: name)
+    }
+
     static func crewMember(id: Int, name: String, job: String) -> CrewMember {
         CrewMember(id: id, creditID: "w\(id)", name: name, job: job, department: job)
     }

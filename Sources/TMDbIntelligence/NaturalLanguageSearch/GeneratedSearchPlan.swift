@@ -64,6 +64,9 @@
         @Guide(description: "The latest explicit year mentioned.")
         let yearTo: Int?
 
+        @Guide(description: "A minimum runtime in minutes, such as 120 for over 2 hours.")
+        let runtimeMinMinutes: Int?
+
         @Guide(description: "A maximum runtime in minutes.")
         let runtimeMaxMinutes: Int?
 

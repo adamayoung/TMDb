@@ -274,7 +274,7 @@ extension SearchPlanExecutor {
         series = try await narrowed(
             series,
             minRating: plan.minRating,
-            rating: \.voteAverage,
+            rating: Self.rating,
             into: &degradations,
             isAsked: isTVSeriesAsked(for: plan)
         )

@@ -74,8 +74,16 @@ struct RuleBasedIntentClassifier: IntentClassifying {
             return nil
         }
 
-        // No high-precision intent. A bare title/name is `find`; anything with
-        // discover/mood cues (genre, decade, runtime, rating, mood) is deferred.
+        return intentWithoutCue(prompt: prompt, text: text)
+    }
+
+    /// The intent of a prompt no family matches. A bare title/name is `find`;
+    /// anything with discover/mood cues (genre, decade, runtime, rating, mood) is
+    /// deferred, unless it is a title with a question after it ("Family Guy cast").
+    private func intentWithoutCue(prompt: String, text: String) -> SearchPlan.Intent? {
+        if let question = ClosingQuestion(prompt) {
+            return question.intent
+        }
         return SearchPlanLexicon.hasDiscoverCue(text) ? nil : .find
     }
 
@@ -99,6 +107,7 @@ struct RuleBasedIntentClassifier: IntentClassifying {
         let title = TitleExtractor.title(from: prompt, strippingLeads: titleLeads)
         let normalizedTitle = SearchPlanLexicon.normalize(title)
         return !SearchPlanLexicon.isMovieTitleAfterLead(title)
+            && !SearchPlanLexicon.isSeriesTitleAfterLead(title)
             && (SearchPlanLexicon.endsLikePersonsWork(normalizedTitle)
                 || SearchPlanLexicon.isOnlyMediaWord(normalizedTitle))
     }

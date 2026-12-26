@@ -259,6 +259,7 @@ struct SearchPlanExecutorCrewJobTests {
     @Test("the plan's other filters still apply")
     func filters() async throws {
         stubPerson(knownFor: "Directing", credits: [(1, "Director", "Directing")])
+        dataSource.movieRuntimes = [1: .seconds(100 * 60)]
 
         _ = try await executor.execute(SearchPlan(
             intent: .byPerson, people: ["Ann Maker"], crewRole: "Director", date: .decade(2000),
@@ -270,6 +271,27 @@ struct SearchPlanExecutorCrewJobTests {
         #expect(filter.primaryReleaseYear == .between(start: 2000, end: 2009))
         #expect(filter.runtimeMax == .seconds(120 * 60))
         #expect(filter.voteAverageMin == 7)
+    }
+
+    /// Each runtime is a request of its own.
+    @Test("runtimes are read only for the films that can be in the result")
+    func runtimes() async throws {
+        stubPages(directed: 20 ... 23)
+        dataSource.movieRuntimes = [
+            1: .seconds(90 * 60), 19: .seconds(90 * 60), 20: .seconds(90 * 60), 21: .seconds(150 * 60)
+        ]
+
+        let directed = try await executor.execute(SearchPlan(
+            intent: .byPerson, people: ["Ann Maker"], crewRole: "Director", runtimeMaxMinutes: 100
+        ))
+        #expect(directed.movies.map(\.id) == [20])
+        #expect(dataSource.movieRuntimeIDs.sorted() == [20, 21, 22, 23])
+
+        let all = try await executor.execute(SearchPlan(
+            intent: .byPerson, people: ["Ann Maker"], runtimeMaxMinutes: 100
+        ))
+        #expect(all.movies.map(\.id) == [20, 1])
+        #expect(dataSource.movieRuntimeIDs.count == 4 + 20)
     }
 
     @Test("when they directed nothing in those years, the years give way and not the job")

@@ -38,7 +38,9 @@
             "who directed Das Leben der Anderen",
             "who directed Y tu mamá también",
             "who composed the music for Il buono, il brutto, il cattivo",
-            "movies like Cidade de Deus"
+            "movies like Cidade de Deus",
+            "La vita è bella cast",
+            "Das Leben der Anderen director"
         ])
         func englishQuestion(_ prompt: String) throws {
             let plan = try #require(planner.confidentPlan(for: prompt))
@@ -77,7 +79,8 @@
             "chi ha diretto La vita è bella",
             "Die besten Disney Movies",
             "Beste Nederlandse movies",
-            "Schauspieler des neuen Disney Films"
+            "Schauspieler des neuen Disney Films",
+            "películas del mismo director"
         ])
         func foreignPrompt(_ prompt: String) {
             #expect(planner.confidentPlan(for: prompt) == nil)

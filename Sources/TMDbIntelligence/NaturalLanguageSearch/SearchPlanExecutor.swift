@@ -57,6 +57,9 @@ struct SearchPlanExecutor {
         }
 
         let plan = Self.normalize(rawPlan)
+        if let prompt = plan.promptAsTitle {
+            return try await executeQuestion(plan, unlessTitled: prompt)
+        }
         var degradations: [SearchDegradation] = []
 
         // Switched over the internal representation, not the public `Intent`, so
@@ -67,6 +70,9 @@ struct SearchPlanExecutor {
 
         case .castOf:
             return try await executeCastOf(plan)
+
+        case .crewRole where plan.title != nil && plan.crewRole?.lowercased() == "creator":
+            return try await executeCreators(plan)
 
         case .crewRole where plan.title != nil:
             return try await executeCrewRole(plan)
@@ -128,6 +134,7 @@ struct SearchPlanExecutor {
             originCountry: plan.originCountry,
             moodTerm: plan.moodTerm,
             date: plan.date,
+            runtimeMinMinutes: plan.runtimeMinMinutes,
             runtimeMaxMinutes: plan.runtimeMaxMinutes,
             minRating: plan.minRating,
             list: plan.list
@@ -173,6 +180,58 @@ extension SearchPlanExecutor {
 
     private static func names(of movies: [MovieListItem], _ tvSeries: [TVSeriesListItem]) -> [String] {
         movies.flatMap { [$0.title, $0.originalTitle] } + tvSeries.flatMap { [$0.name, $0.originalName] }
+    }
+
+}
+
+// MARK: - A question that may be a title
+
+extension SearchPlanExecutor {
+
+    /// Answers "Jaws cast", unless the whole prompt is a title, as "Death Cast" is.
+    /// The titles found for the prompt also stand in for a question that finds
+    /// nothing.
+    private func executeQuestion(
+        _ plan: SearchPlan,
+        unlessTitled prompt: String
+    ) async throws -> NaturalLanguageSearchResult {
+        let found = try await dataSource.searchAll(query: prompt)
+        let titles = NaturalLanguageSearchResult(
+            interpretation: prompt,
+            movies: cap(found.movies),
+            tvSeries: cap(found.tvSeries),
+            people: cap(found.people)
+        )
+        let isTitle = Self.names(of: found.movies, found.tvSeries).contains {
+            TitleMatch(title: $0, query: prompt).isExact
+        }
+        guard !isTitle else {
+            return titles
+        }
+
+        if let person = try await filmMaker(namedIn: plan, prompt: prompt) {
+            return NaturalLanguageSearchResult(interpretation: plan.title, people: [person])
+        }
+
+        var question = plan
+        question.promptAsTitle = nil
+        let answer = try await execute(question)
+        let isAnswered = !answer.people.isEmpty || !answer.movies.isEmpty || !answer.tvSeries.isEmpty
+        return isAnswered ? answer : titles
+    }
+
+    /// The person in "Greta Gerwig director", whose name would otherwise find a
+    /// documentary about them. Only somebody known for work behind the camera counts,
+    /// because film characters share their full names with actors.
+    private func filmMaker(namedIn plan: SearchPlan, prompt: String) async throws -> PersonListItem? {
+        // The planner writes a title with single spaces.
+        let prompt = prompt.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard plan.intent == .crewRole, let name = plan.title, name.contains(" "), prompt.hasPrefix(name) else {
+            return nil
+        }
+        return try await dataSource.searchPeople(query: name).first {
+            !$0.isActor && ($0.popularity ?? 0) >= 1 && TitleMatch(title: $0.name, query: name) == .exact
+        }
     }
 
 }
