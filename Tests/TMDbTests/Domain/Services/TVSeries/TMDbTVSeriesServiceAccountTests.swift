@@ -35,7 +35,7 @@ struct TMDbTVSeriesServiceAccountTests {
     }
 
     @Test("accountStates when errors throws error")
-    func accountStatesWhenErrorsThrowsError() async throws {
+    func accountStatesWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         let session = Session.mock()
         apiClient.addResponse(.failure(.unknown))
@@ -63,7 +63,7 @@ struct TMDbTVSeriesServiceAccountTests {
     }
 
     @Test("addRating with rating too low throws invalidRating error")
-    func addRatingWithRatingTooLowThrowsInvalidRatingError() async throws {
+    func addRatingWithRatingTooLowThrowsInvalidRatingError() async {
         let tvSeriesID = 1
         let session = Session.mock()
         let rating = 0.0
@@ -74,7 +74,7 @@ struct TMDbTVSeriesServiceAccountTests {
     }
 
     @Test("addRating with rating too high throws invalidRating error")
-    func addRatingWithRatingTooHighThrowsInvalidRatingError() async throws {
+    func addRatingWithRatingTooHighThrowsInvalidRatingError() async {
         let tvSeriesID = 1
         let session = Session.mock()
         let rating = 10.5
@@ -85,7 +85,7 @@ struct TMDbTVSeriesServiceAccountTests {
     }
 
     @Test("addRating with rating not multiple of 0.5 throws invalidRating error")
-    func addRatingWithRatingNotMultipleOfHalfThrowsInvalidRatingError() async throws {
+    func addRatingWithRatingNotMultipleOfHalfThrowsInvalidRatingError() async {
         let tvSeriesID = 1
         let session = Session.mock()
         let rating = 8.3
@@ -96,7 +96,7 @@ struct TMDbTVSeriesServiceAccountTests {
     }
 
     @Test("addRating when errors throws error")
-    func addRatingWhenErrorsThrowsError() async throws {
+    func addRatingWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         let session = Session.mock()
         let rating = 8.5
@@ -123,7 +123,7 @@ struct TMDbTVSeriesServiceAccountTests {
     }
 
     @Test("deleteRating when errors throws error")
-    func deleteRatingWhenErrorsThrowsError() async throws {
+    func deleteRatingWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         let session = Session.mock()
         apiClient.addResponse(.failure(.unknown))

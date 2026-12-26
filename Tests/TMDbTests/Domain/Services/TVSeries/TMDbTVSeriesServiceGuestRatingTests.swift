@@ -40,7 +40,7 @@ struct TMDbTVSeriesServiceGuestRatingTests {
         "addRating with guest session and invalid rating throws invalidRating and performs no request",
         arguments: [0.0, 10.5, 8.3]
     )
-    func addRatingWithGuestSessionAndInvalidRatingThrows(rating: Double) async throws {
+    func addRatingWithGuestSessionAndInvalidRatingThrows(rating: Double) async {
         await #expect(throws: TMDbError.invalidRating) {
             try await service.addRating(rating, toTVSeries: 1399, guestSession: GuestSession.mock())
         }
@@ -52,7 +52,7 @@ struct TMDbTVSeriesServiceGuestRatingTests {
         "addRating with empty guest session ID throws bad request and performs no request",
         arguments: ["", "  \n "]
     )
-    func addRatingWithEmptyGuestSessionIDThrows(guestSessionID: String) async throws {
+    func addRatingWithEmptyGuestSessionIDThrows(guestSessionID: String) async {
         let guestSession = GuestSession.mock(guestSessionID: guestSessionID)
 
         await #expect(throws: Self.emptyGuestSessionIDError) {
@@ -63,7 +63,7 @@ struct TMDbTVSeriesServiceGuestRatingTests {
     }
 
     @Test("addRating with guest session when errors throws error")
-    func addRatingWithGuestSessionWhenErrorsThrowsError() async throws {
+    func addRatingWithGuestSessionWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -90,7 +90,7 @@ struct TMDbTVSeriesServiceGuestRatingTests {
         "deleteRating with empty guest session ID throws bad request and performs no request",
         arguments: ["", "  \n "]
     )
-    func deleteRatingWithEmptyGuestSessionIDThrows(guestSessionID: String) async throws {
+    func deleteRatingWithEmptyGuestSessionIDThrows(guestSessionID: String) async {
         let guestSession = GuestSession.mock(guestSessionID: guestSessionID)
 
         await #expect(throws: Self.emptyGuestSessionIDError) {
@@ -101,7 +101,7 @@ struct TMDbTVSeriesServiceGuestRatingTests {
     }
 
     @Test("deleteRating with guest session when errors throws error")
-    func deleteRatingWithGuestSessionWhenErrorsThrowsError() async throws {
+    func deleteRatingWithGuestSessionWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {

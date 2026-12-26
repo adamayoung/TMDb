@@ -17,7 +17,7 @@ import Foundation
 /// failing the whole page.
 ///
 public enum TaggedImageMedia: Identifiable, Codable, Equatable, Hashable,
-Sendable {
+                              Sendable {
 
     ///
     /// Media's identifier.

@@ -35,7 +35,7 @@ struct TMDbCompanyServiceTests {
     }
 
     @Test("details when errors throws error")
-    func detailsWhenErrorsThrowsError() async throws {
+    func detailsWhenErrorsThrowsError() async {
         let companyID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -62,7 +62,7 @@ struct TMDbCompanyServiceTests {
     }
 
     @Test("alternativeNames when errors throws error")
-    func alternativeNamesWhenErrorsThrowsError() async throws {
+    func alternativeNamesWhenErrorsThrowsError() async {
         let companyID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -89,7 +89,7 @@ struct TMDbCompanyServiceTests {
     }
 
     @Test("images when errors throws error")
-    func imagesWhenErrorsThrowsError() async throws {
+    func imagesWhenErrorsThrowsError() async {
         let companyID = 1
         apiClient.addResponse(.failure(.unknown))
 

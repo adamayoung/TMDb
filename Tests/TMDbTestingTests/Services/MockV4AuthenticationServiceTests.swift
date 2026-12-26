@@ -37,7 +37,7 @@ struct MockV4AuthenticationServiceTests {
     }
 
     @Test("requestToken throws the injected failure")
-    func requestTokenThrowsInjectedFailure() async throws {
+    func requestTokenThrowsInjectedFailure() async {
         service.requestTokenResult = .failure(.unknown)
 
         await #expect(throws: TMDbError.unknown) {

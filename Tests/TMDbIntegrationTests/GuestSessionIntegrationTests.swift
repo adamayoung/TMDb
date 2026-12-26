@@ -177,7 +177,7 @@ struct GuestSessionIntegrationTests {
     /// would have re-pointed a credentialed request at another endpoint. Both of
     /// these are refused on-device, before any request is sent.
     @Test("ratedMovies with an empty guest session ID is refused")
-    func ratedMoviesWithEmptyGuestSessionIDIsRefused() async throws {
+    func ratedMoviesWithEmptyGuestSessionIDIsRefused() async {
         let client = CredentialHelper.shared.makeClient()
 
         await #expect(throws: TMDbError.self) {
@@ -186,7 +186,7 @@ struct GuestSessionIntegrationTests {
     }
 
     @Test("ratedMovies with a traversal guest session ID is refused")
-    func ratedMoviesWithTraversalGuestSessionIDIsRefused() async throws {
+    func ratedMoviesWithTraversalGuestSessionIDIsRefused() async {
         let client = CredentialHelper.shared.makeClient()
 
         await #expect(throws: TMDbError.self) {

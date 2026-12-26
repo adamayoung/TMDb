@@ -90,7 +90,7 @@ struct TMDbV4ListServiceReadTests {
     }
 
     @Test("details with an empty access token throws bad request without a call")
-    func detailsWithEmptyTokenThrows() async throws {
+    func detailsWithEmptyTokenThrows() async {
         await #expect(throws: TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Access token must not be empty")
         )) {
@@ -147,7 +147,7 @@ struct TMDbV4ListServiceReadTests {
     }
 
     @Test("itemStatus with an unknown media type throws bad request without a call")
-    func itemStatusWithUnknownMediaTypeThrows() async throws {
+    func itemStatusWithUnknownMediaTypeThrows() async {
         await #expect(throws: TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Media type must be a movie or a TV series")
         )) {
@@ -168,7 +168,7 @@ struct TMDbV4ListServiceReadTests {
     }
 
     @Test("itemStatus propagates errors other than not found")
-    func itemStatusPropagatesOtherErrors() async throws {
+    func itemStatusPropagatesOtherErrors() async {
         apiClient.addResponse(.failure(.unauthorised(TMDbErrorContext())))
 
         await #expect(throws: TMDbError.unauthorised(TMDbErrorContext())) {
@@ -219,7 +219,7 @@ struct TMDbV4ListServiceReadTests {
     }
 
     @Test("lists with an empty account object ID throws bad request without a call")
-    func listsWithEmptyAccountIDThrows() async throws {
+    func listsWithEmptyAccountIDThrows() async {
         await #expect(throws: TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Account object ID must not be empty")
         )) {

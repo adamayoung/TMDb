@@ -94,7 +94,7 @@ struct TMDbV4ListServiceWriteTests {
     }
 
     @Test("create with an empty name throws bad request without a call")
-    func createWithEmptyNameThrows() async throws {
+    func createWithEmptyNameThrows() async {
         await #expect(throws: TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "List name must not be empty")
         )) {
@@ -187,7 +187,7 @@ extension TMDbV4ListServiceWriteTests {
     /// string "unknown", so it has to be rejected here rather than left to the
     /// encoder to drop.
     @Test("addItems with an unknown media type throws bad request without a call")
-    func addItemsWithUnknownMediaTypeThrows() async throws {
+    func addItemsWithUnknownMediaTypeThrows() async {
         await #expect(throws: TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Media type must be a movie or a TV series")
         )) {
@@ -202,7 +202,7 @@ extension TMDbV4ListServiceWriteTests {
     }
 
     @Test("updateItems with an unknown media type throws bad request without a call")
-    func updateItemsWithUnknownMediaTypeThrows() async throws {
+    func updateItemsWithUnknownMediaTypeThrows() async {
         await #expect(throws: TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Media type must be a movie or a TV series")
         )) {
@@ -217,7 +217,7 @@ extension TMDbV4ListServiceWriteTests {
     }
 
     @Test("removeItems with an unknown media type throws bad request without a call")
-    func removeItemsWithUnknownMediaTypeThrows() async throws {
+    func removeItemsWithUnknownMediaTypeThrows() async {
         await #expect(throws: TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Media type must be a movie or a TV series")
         )) {
@@ -232,7 +232,7 @@ extension TMDbV4ListServiceWriteTests {
     }
 
     @Test("updateItems with no items throws bad request without a call")
-    func updateItemsWithNoItemsThrows() async throws {
+    func updateItemsWithNoItemsThrows() async {
         await #expect(throws: TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Items must not be empty")
         )) {
@@ -243,7 +243,7 @@ extension TMDbV4ListServiceWriteTests {
     }
 
     @Test("removeItems with no items throws bad request without a call")
-    func removeItemsWithNoItemsThrows() async throws {
+    func removeItemsWithNoItemsThrows() async {
         await #expect(throws: TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Items must not be empty")
         )) {
@@ -254,7 +254,7 @@ extension TMDbV4ListServiceWriteTests {
     }
 
     @Test("update with an empty name throws bad request without a call")
-    func updateWithEmptyNameThrows() async throws {
+    func updateWithEmptyNameThrows() async {
         await #expect(throws: TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "List name must not be empty")
         )) {
@@ -286,7 +286,7 @@ extension TMDbV4ListServiceWriteTests {
     }
 
     @Test("addItems with no items throws bad request without a call")
-    func addItemsWithNoItemsThrows() async throws {
+    func addItemsWithNoItemsThrows() async {
         await #expect(throws: TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Items must not be empty")
         )) {
@@ -380,7 +380,7 @@ extension TMDbV4ListServiceWriteTests {
     }
 
     @Test("a write with an empty access token throws bad request without a call")
-    func writeWithEmptyTokenThrows() async throws {
+    func writeWithEmptyTokenThrows() async {
         await #expect(throws: TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Access token must not be empty")
         )) {

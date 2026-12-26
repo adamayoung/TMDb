@@ -78,7 +78,7 @@ struct TMDbPersonServiceChangesTests {
     }
 
     @Test("changes when errors throws error")
-    func changesWhenErrorsThrowsError() async throws {
+    func changesWhenErrorsThrowsError() async {
         let personID = 500
         apiClient.addResponse(.failure(.unknown))
 
@@ -103,7 +103,7 @@ struct TMDbPersonServiceChangesTests {
     }
 
     @Test("latestPerson when errors throws error")
-    func latestPersonWhenErrorsThrowsError() async throws {
+    func latestPersonWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -164,7 +164,7 @@ struct TMDbPersonServiceChangesTests {
     }
 
     @Test("personChanges when errors throws error")
-    func personChangesWhenErrorsThrowsError() async throws {
+    func personChangesWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {

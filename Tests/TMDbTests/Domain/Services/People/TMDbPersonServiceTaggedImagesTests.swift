@@ -64,7 +64,7 @@ struct TMDbPersonServiceTaggedImagesTests {
     }
 
     @Test("taggedImages when errors throws error")
-    func taggedImagesWhenErrorsThrowsError() async throws {
+    func taggedImagesWhenErrorsThrowsError() async {
         let personID = 500
         apiClient.addResponse(.failure(.unknown))
 

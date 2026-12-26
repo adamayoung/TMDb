@@ -48,7 +48,7 @@ struct TMDbWatchProviderServiceTests {
     }
 
     @Test("countries when errors throws error")
-    func countriesWhenErrorsThrowsError() async throws {
+    func countriesWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -86,7 +86,7 @@ struct TMDbWatchProviderServiceTests {
     }
 
     @Test("movieWatchProviders when errors throws error")
-    func movieWatchProvidersWhenErrorsThrowsError() async throws {
+    func movieWatchProvidersWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -124,7 +124,7 @@ struct TMDbWatchProviderServiceTests {
     }
 
     @Test("tvSeriesWatchProviders when errors throws error")
-    func tvSeriesWatchProvidersWhenErrorsThrowsError() async throws {
+    func tvSeriesWatchProvidersWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {

@@ -75,7 +75,7 @@ struct TMDbTVSeasonServiceChangesTests {
     }
 
     @Test("changes when errors throws error")
-    func changesWhenErrorsThrowsError() async throws {
+    func changesWhenErrorsThrowsError() async {
         let seasonID = 3625
         apiClient.addResponse(.failure(.unknown))
 

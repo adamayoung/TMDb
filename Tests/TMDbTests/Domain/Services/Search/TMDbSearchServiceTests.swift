@@ -60,7 +60,7 @@ struct TMDbSearchServiceTests {
     }
 
     @Test("searchAll when errors throws error")
-    func searchAllWhenErrorsThrowsError() async throws {
+    func searchAllWhenErrorsThrowsError() async {
         let query = "media search"
         apiClient.addResponse(.failure(.unknown))
 
@@ -121,7 +121,7 @@ struct TMDbSearchServiceTests {
     }
 
     @Test("searchMovies when errors throws error")
-    func searchMoviesWhenErrorsThrowsError() async throws {
+    func searchMoviesWhenErrorsThrowsError() async {
         let query = "search movies"
         apiClient.addResponse(.failure(.unknown))
 
@@ -181,7 +181,7 @@ struct TMDbSearchServiceTests {
     }
 
     @Test("searchTVSeries when errors throws error")
-    func searchTVSeriesWhenErrorsThrowsError() async throws {
+    func searchTVSeriesWhenErrorsThrowsError() async {
         let query = "search tv series"
         apiClient.addResponse(.failure(.unknown))
 
@@ -230,7 +230,7 @@ struct TMDbSearchServiceTests {
     }
 
     @Test("searchPeople when errors throws error")
-    func searchPeopleWhenErrorsThrowsError() async throws {
+    func searchPeopleWhenErrorsThrowsError() async {
         let query = "search people"
         apiClient.addResponse(.failure(.unknown))
 

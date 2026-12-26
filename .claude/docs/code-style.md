@@ -8,7 +8,7 @@
 ## Enforcement and Pinned Versions
 
 Style is enforced via `swiftlint` and `swiftformat`, both on `PATH`.
-**Versions are pinned** — swiftlint `0.63.2` / swiftformat `0.61.1` — and CI
+**Versions are pinned** — swiftlint `0.65.1` / swiftformat `0.64.8` — and CI
 downloads the Linux builds of these exact versions, so keep local versions
 matched. A `superfluous_disable_command` error on *unchanged* files is almost always a
 version-drift artifact (a rule's behaviour changed between versions), not a

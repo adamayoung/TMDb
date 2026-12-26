@@ -100,7 +100,7 @@ struct FindIntegrationTests {
     }
 
     @Test("find with empty external ID throws bad request")
-    func findWithEmptyExternalIDThrowsBadRequest() async throws {
+    func findWithEmptyExternalIDThrowsBadRequest() async {
         await #expect(throws: TMDbError.self) {
             _ = try await findService.find(externalID: "", externalSource: .imdbID)
         }

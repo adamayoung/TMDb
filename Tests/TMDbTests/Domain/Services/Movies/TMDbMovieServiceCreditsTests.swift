@@ -48,7 +48,7 @@ struct TMDbMovieServiceCreditsTests {
     }
 
     @Test("credits when errors returns error")
-    func creditsWhenErrorsThrowsError() async throws {
+    func creditsWhenErrorsThrowsError() async {
         let movieID = 1
         apiClient.addResponse(.failure(.unknown))
 

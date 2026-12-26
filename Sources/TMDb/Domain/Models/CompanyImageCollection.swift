@@ -11,7 +11,7 @@ import Foundation
 /// A model representing a collection of images for a company.
 ///
 public struct CompanyImageCollection: Identifiable, Codable, Equatable,
-Hashable, Sendable {
+                                      Hashable, Sendable {
 
     ///
     /// Company identifier.
