@@ -47,6 +47,49 @@ extension SearchPlanExecutor {
 
     /// Resolves a title to a movie or TV series.
     ///
+    /// The title is looked up as typed. If TMDb has no title of that name that anyone
+    /// knows, the words that describe it are read instead: "the 1984 Dune", "the
+    /// Netflix show Dark". See `DescribedTitle`.
+    ///
+    /// - Parameters:
+    ///   - title: The title as typed.
+    ///   - mediaType: The kind of title asked for, if the prompt said.
+    ///   - preferredType: The kind to choose when both kinds have a known title of
+    ///     this name. Unlike `mediaType` it rules nothing out.
+    ///   - released: The years the title was released in, if the prompt said.
+    func resolveShow(
+        title: String,
+        mediaType: SearchPlan.MediaType?,
+        preferring preferredType: SearchPlan.MediaType? = nil,
+        released: (from: Int, to: Int)? = nil
+    ) async throws -> ResolvedShow? {
+        let typed = try await closestCandidate(
+            title: title,
+            mediaType: mediaType,
+            preferring: preferredType,
+            released: released
+        )
+        guard typed?.isKnownExactTitle != true, let description = DescribedTitle(title) else {
+            return typed?.show
+        }
+
+        let described = try await closestCandidate(
+            title: description.title,
+            mediaType: description.mediaType ?? mediaType,
+            preferring: preferredType,
+            released: description.years.map { (from: $0.lowerBound, to: $0.upperBound) } ?? released,
+            release: description.release
+        )
+        guard let typed, let described else {
+            return (typed ?? described)?.show
+        }
+        let isOnlyDescribedExact = described.isExact && !typed.isExact
+        let isFarBetterKnown = described.score > typed.score * Self.typedTitleAdvantage
+        return (isOnlyDescribedExact || isFarBetterKnown ? described : typed).show
+    }
+
+    /// Finds the result that comes closest to a title.
+    ///
     /// A year at the end can be part of the title ("Blade Runner 2049") or the
     /// release year ("Dune 1984", "Dune (1984)"), so the title is searched as
     /// written first. Unless that finds an exact match, it is searched again
@@ -65,18 +108,28 @@ extension SearchPlanExecutor {
     ///   - preferredType: The kind to choose when both kinds have a known title of
     ///     this name. Unlike `mediaType` it rules nothing out.
     ///   - released: The years the title was released in, if the prompt said.
-    func resolveShow(
+    ///   - release: Which of several releases of the same name is meant, if the prompt
+    ///     said.
+    private func closestCandidate(
         title: String,
         mediaType: SearchPlan.MediaType?,
-        preferring preferredType: SearchPlan.MediaType? = nil,
-        released: (from: Int, to: Int)? = nil
-    ) async throws -> ResolvedShow? {
+        preferring preferredType: SearchPlan.MediaType?,
+        released: (from: Int, to: Int)?,
+        release: DescribedTitle.Release? = nil
+    ) async throws -> Candidate? {
         var title = title
         var released = released
 
         func bestMatch(for title: String, released: (from: Int, to: Int)?) async throws -> Candidate? {
-            let best = try await bestCandidates(title: title, released: released, mediaType: mediaType)
-            return Self.choose(movie: best.movie, tvSeries: best.tvSeries, preferring: preferredType)
+            let (movies, tvSeries) = try await searchResults(title: title, released: released, mediaType: mediaType)
+            if let release, let known = Self.known(release, of: title, movies: movies, tvSeries: tvSeries) {
+                return known
+            }
+            return Self.choose(
+                movie: Self.best(movies, query: title),
+                tvSeries: Self.best(tvSeries, query: title),
+                preferring: preferredType
+            )
         }
 
         var closest = try await bestMatch(for: title, released: released)
@@ -93,7 +146,7 @@ extension SearchPlanExecutor {
             }
         }
 
-        let scoreToBeat = (closest?.score ?? 0) * Self.typedSpellingAdvantage
+        let scoreToBeat = (closest?.score ?? 0) * Self.typedTitleAdvantage
         for respelledTitle in TitleNumber.respellings(of: title) {
             guard closest?.isExact != true else {
                 break
@@ -103,36 +156,43 @@ extension SearchPlanExecutor {
                 closest = respelled
             }
         }
-        return closest?.show
+        return closest
     }
 
-    /// How many times the score of the typed spelling's result another spelling's
-    /// must have to replace it. TMDb can match a title the result does not carry, so
+    /// How many times the score of the typed title's result another reading's must
+    /// have to replace it. TMDb can match a title the result does not carry, so
     /// "Matrix 2" already finds "The Matrix Reloaded" (12,714 votes) and must not
     /// become the obscure "Matrix II" (0). "Die Hard 2" (6,797) still replaces "Die
     /// Hard: With a Vengeance" (7,050).
-    private static let typedSpellingAdvantage = 100.0
+    private static let typedTitleAdvantage = 100.0
 
     private struct Candidate {
         let show: ResolvedShow
         let match: TitleMatch
+        let voteCount: Int
         let score: Double
 
         var isExact: Bool {
             match.isExact
         }
+
+        /// Whether it has the typed title and is not one that nobody knows. TMDb has a
+        /// 2025 film called "The Barbie Movie" with one vote.
+        var isKnownExactTitle: Bool {
+            isExact && voteCount >= 10
+        }
     }
 
-    /// The best movie and the best TV series for a title, or only one of them when
-    /// the media type is known.
+    /// TMDb's movies and TV series for a title, or only one of them when the media
+    /// type is known.
     ///
     /// Results from the `released` years are preferred, but years that match none
     /// are ignored.
-    private func bestCandidates(
+    private func searchResults(
         title: String,
         released: (from: Int, to: Int)?,
         mediaType: SearchPlan.MediaType?
-    ) async throws -> (movie: Candidate?, tvSeries: Candidate?) {
+    ) async throws -> (movies: [MovieListItem], tvSeries: [TVSeriesListItem]) {
         async let movieResults = mediaType == .tv ? [] : dataSource.searchMovies(query: title)
         async let tvResults = mediaType == .movie ? [] : dataSource.searchTVSeries(query: title)
         var movies = try await movieResults
@@ -147,11 +207,7 @@ extension SearchPlanExecutor {
             }
         }
 
-        let movie = Self.best(movies, query: title, names: { [$0.title, $0.originalTitle] })
-            .map { Candidate(show: .movie($0.id), match: $0.match, score: $0.score) }
-        let tv = Self.best(tvSeries, query: title, names: { [$0.name, $0.originalName] })
-            .map { Candidate(show: .tvSeries($0.id), match: $0.match, score: $0.score) }
-        return (movie, tv)
+        return (movies, tvSeries)
     }
 
     /// Chooses between a movie and a TV series, so "Breaking Bad" resolves to the
@@ -185,22 +241,69 @@ extension SearchPlanExecutor {
     /// A result is scored on whichever of its names matches best, so a film typed
     /// by its original title ("La vita è bella") is as exact a match as an
     /// obscure film that has that as its only title.
-    private static func best<Item: Identifiable & VoteCounted>(
+    private static func best(_ movies: [MovieListItem], query: String) -> Candidate? {
+        best(movies, query: query, names: { [$0.title, $0.originalTitle] }, show: { .movie($0.id) })
+    }
+
+    private static func best(_ tvSeries: [TVSeriesListItem], query: String) -> Candidate? {
+        best(tvSeries, query: query, names: { [$0.name, $0.originalName] }, show: { .tvSeries($0.id) })
+    }
+
+    private static func best<Item: VoteCounted>(
         _ items: [Item],
         query: String,
-        names: (Item) -> [String]
-    ) -> (id: Item.ID, match: TitleMatch, score: Double)? {
-        var best: (id: Item.ID, match: TitleMatch, score: Double)?
-        for item in items.prefix(8) {
+        names: (Item) -> [String],
+        show: (Item) -> ResolvedShow
+    ) -> Candidate? {
+        var best: Candidate?
+        for item in items.prefix(searchDepth) {
             for name in names(item) {
                 let match = TitleMatch(title: name, query: query)
                 let score = match.score(voteCount: item.voteCount)
                 if best.map({ score > $0.score }) ?? true {
-                    best = (id: item.id, match: match, score: score)
+                    best = Candidate(show: show(item), match: match, voteCount: item.voteCount ?? 0, score: score)
                 }
             }
         }
         return best
+    }
+
+    /// How many of TMDb's results are considered.
+    private static let searchDepth = 8
+
+}
+
+// MARK: - The original and the remake
+
+extension SearchPlanExecutor {
+
+    /// The earliest or latest of the results that have the title, or nil when none do.
+    ///
+    /// TMDb has obscure namesakes older and newer than nearly every well-known title,
+    /// so one counts only with a fiftieth of the votes of the best known. That leaves
+    /// out a 2025 "Nosferatu" (1 vote, against 4,299) and keeps the 1937 "A Star Is
+    /// Born" (252, against 12,588).
+    private static func known(
+        _ release: DescribedTitle.Release,
+        of title: String,
+        movies: [MovieListItem],
+        tvSeries: [TVSeriesListItem]
+    ) -> Candidate? {
+        let datedMovies = movies.prefix(searchDepth).map { (date: $0.releaseDate, candidate: best([$0], query: title)) }
+        let datedSeries = tvSeries.prefix(searchDepth)
+            .map { (date: $0.firstAirDate, candidate: best([$0], query: title)) }
+
+        let namesakes = (datedMovies + datedSeries).compactMap { date, candidate in
+            candidate.flatMap { $0.isExact ? (date: date, candidate: $0) : nil }
+        }
+        let mostVotes = namesakes.map(\.candidate.voteCount).max() ?? 0
+        let known = namesakes.compactMap { date, candidate in
+            candidate.voteCount * 50 >= mostVotes ? date.map { (date: $0, candidate: candidate) } : nil
+        }
+        switch release {
+        case .earliest: return known.min { $0.date < $1.date }?.candidate
+        case .latest: return known.max { $0.date < $1.date }?.candidate
+        }
     }
 
 }

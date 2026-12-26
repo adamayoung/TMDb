@@ -55,7 +55,18 @@ enum TitleExtractor {
         extract(from: prompt, strippingLeads: leads).title
     }
 
-    static func extract(from prompt: String, strippingLeads leads: [String]) -> Extraction {
+    /// Finds the title in a prompt.
+    ///
+    /// - Parameters:
+    ///   - prompt: The prompt.
+    ///   - leads: The phrases that a title follows.
+    ///   - keepsClosingDecade: Whether a decade at the end with no word such as "from"
+    ///     before it stays in the title, as in "I Love the 80s".
+    static func extract(
+        from prompt: String,
+        strippingLeads leads: [String],
+        keepingClosingDecade keepsClosingDecade: Bool = false
+    ) -> Extraction {
         // Leads are written with single spaces, so "who  directed Jaws" would
         // otherwise hide its lead.
         let prompt = prompt.split(whereSeparator: \.isWhitespace).joined(separator: " ")
@@ -67,7 +78,7 @@ enum TitleExtractor {
         let (filler, unfilled) = splittingLeadingFiller(afterLead)
 
         // 3. Set aside a trailing slot clause.
-        let (title, clause) = splittingTrailingClause(unfilled)
+        let (title, clause) = splittingTrailingClause(unfilled, keepingClosingDecade: keepsClosingDecade)
 
         return Extraction(
             title: title.trimmingCharacters(in: titleEdges),
@@ -169,11 +180,17 @@ enum TitleExtractor {
 
     /// Splits at the first word that begins a slot clause, but never where that
     /// would leave no title (the film "1917") or only an article ("The 80s").
-    private static func splittingTrailingClause(_ text: String) -> (title: String, clause: String) {
+    private static func splittingTrailingClause(
+        _ text: String,
+        keepingClosingDecade keepsClosingDecade: Bool
+    ) -> (title: String, clause: String) {
         let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
         for index in words.indices.dropFirst() {
             let clause = words[index...].joined(separator: " ")
-            guard TrailingSlotClause.begins(SearchPlanLexicon.normalize(clause)) || isLastYear(clause) else {
+            let normalized = SearchPlanLexicon.normalize(clause)
+            guard TrailingSlotClause.begins(normalized) || isLastYear(clause),
+                  !(keepsClosingDecade && SearchPlanLexicon.isDecade(normalized))
+            else {
                 continue
             }
             let title = words[..<index].joined(separator: " ")

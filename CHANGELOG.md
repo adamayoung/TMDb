@@ -295,6 +295,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - "popular movies people love" returns movies instead of people (#607).
   - A minimum rating now applies to a person's TV series, as it does to their
     films (#607).
+  - Words that describe a title rather than name it no longer hide it: "who
+    directed the 1984 Dune", "the original Suspiria", "the new Nosferatu", "the
+    Netflix show Dark", "cast of Fargo the series", "who directed Alien again?".
+    TMDb is searched for the title as typed first, so "The New Mutants" is still
+    that film. "The original" is the earliest release of the name that is known
+    well enough, and "the new" or "the remake of" the latest (#611).
+  - "cast of the office tv show" and "who directed the Chernobyl series" get a
+    plan, and "cast of I Love the 80s" finds that series (#611).
   - On Apple platforms, an English prompt with a foreign title or name is no
     longer taken for another language. "cast of La vita è bella", "movies like
     Cidade de Deus" and "Meg Ryan films" found nothing without the on-device

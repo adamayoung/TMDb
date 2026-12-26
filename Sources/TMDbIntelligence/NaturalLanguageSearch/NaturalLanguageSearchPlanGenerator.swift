@@ -213,7 +213,13 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         leads: [String],
         crewRole: String? = nil
     ) -> SearchPlan? {
-        let extraction = TitleExtractor.extract(from: prompt, strippingLeads: leads)
+        // In a cast or crew question a decade can only say which release is meant, so the
+        // executor may look for "I Love the 80s" first. For `similar` it is a filter.
+        let extraction = TitleExtractor.extract(
+            from: prompt,
+            strippingLeads: leads,
+            keepingClosingDecade: intent != .similar
+        )
         guard !extraction.title.isEmpty else {
             return nil
         }

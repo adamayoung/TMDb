@@ -225,6 +225,20 @@ enum SearchPlanLexicon {
         return words.dropLast().contains { !articles.contains($0.lowercased()) }
     }
 
+    /// Whether what follows a title lead, normalized, is one title and a word for a
+    /// series: "the office tv show", "fargo the series".
+    ///
+    /// Unlike "movie" this needs no capital. "cast of Tom Hanks movie" is a common way
+    /// to ask for his films, and the plural "shows" is how the same is asked for TV.
+    static func isSeriesTitleAfterLead(_ text: String) -> Bool {
+        let words = trimmingTrailingSlots(text).split(separator: " ").map(String.init)
+        guard let last = words.last, ["series", "show"].contains(last) else {
+            return false
+        }
+        let title = words.dropLast().filter { !articles.contains($0) && !["tv", "television"].contains($0) }
+        return title.first.map { !["best", "top", "latest", "newest"].contains($0) } ?? false
+    }
+
     private static func isCapitalizedMovieWord(_ word: String) -> Bool {
         word.first?.isUppercase == true && ["movie", "film"].contains(word.lowercased())
     }

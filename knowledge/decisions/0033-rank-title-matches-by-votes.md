@@ -129,6 +129,32 @@ Of 313 titles tried live, 65 changed. The one that arguably got worse is
 Ghosts*. Of the 1,106 prompts used to verify the search in December 2026, only
 "movies like Ocean's 11" resolved differently.
 
+## Amendment, 2026-12-26: words that describe a title
+
+"the 1984 Dune", "the original Suspiria", "the Netflix show Dark" and "Alien again"
+found nothing or an unrelated title, because the describing words were searched
+for as part of the name (issue #611). `DescribedTitle` reads them, and the executor
+uses that reading only when TMDb has no known title of the name as typed. So "The
+New Mutants", "the truman show" and "I Love the 80s" stay whole with no list of
+exceptions. It runs in the executor, not the planner, because titles from the
+on-device model carry the same words.
+
+- **"Original", "new" and "remake of" pick by date, but only among namesakes with a
+  fiftieth of the votes of the best known.** Strict date order picks a 1914
+  *Cinderella* (27 votes) and a 2025 *Nosferatu* (1). A fiftieth is as high as the
+  floor can go: the 1937 *A Star Is Born* has 252 votes against 12,588, or 2.0%.
+  *Aladdin* (1986) has 1.9% of the 1992 film's, so a lower one picks that. Only the
+  top 8 results count, which leaves out the 1941 *Superman* short (133).
+- **An exact title with fewer than 10 votes can lose to the described one.** TMDb
+  has a 2025 "The Barbie Movie" with one vote. It takes 100 times the score, and
+  "The New Avengers" (1976, 53 votes) is not up for it.
+- **Known limits.** "The new Little Women" is the 2022 series, not the 2019 film. A
+  remake in its first days has too few votes to be "the new" one. "The new Fantastic
+  Four" is the 2015 film, because the 2025 one has a longer title.
+
+Of the 1,106 prompts used to verify the search in December 2026, 22 resolved
+differently, all of them described titles that were wrong or had no plan before.
+
 ## Alternatives considered
 
 - **Take TMDb's first result.** Right for "E.T." but wrong for "Alien 3",
