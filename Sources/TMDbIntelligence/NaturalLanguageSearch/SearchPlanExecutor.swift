@@ -128,6 +128,7 @@ struct SearchPlanExecutor {
             originCountry: plan.originCountry,
             moodTerm: plan.moodTerm,
             date: plan.date,
+            runtimeMinMinutes: plan.runtimeMinMinutes,
             runtimeMaxMinutes: plan.runtimeMaxMinutes,
             minRating: plan.minRating,
             list: plan.list
@@ -272,9 +273,7 @@ extension SearchPlanExecutor {
         var chosen: [MovieListItem] = []
         var relaxed = false
         for (level, variant) in ladder.enumerated() {
-            let filter = movieFilter(plan: plan, inputs: variant)
-            let movies = try await dataSource.discoverMovies(filter: filter, sortedBy: nil)
-                .filter { variant.releaseWindow?.contains($0.releaseDate) ?? true }
+            let movies = try await discoverMovies(for: plan, inputs: variant)
             if !movies.isEmpty || level == ladder.count - 1 {
                 chosen = movies
                 relaxed = level > 0 && !movies.isEmpty

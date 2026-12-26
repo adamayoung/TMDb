@@ -38,6 +38,7 @@ enum PromptGrounder {
         }
         let excludeTitles = plan.excludeTitles.filter(present)
         let filters = filterWords(in: haystack, titles: excludeTitles + [title].compactMap(\.self))
+        let runtime = RuntimeRatingParser.runtime(filters)
 
         return SearchPlan(
             intent: plan.intent,
@@ -56,7 +57,8 @@ enum PromptGrounder {
             companies: plan.companies.filter(present),
             moodTerm: plan.moodTerm.flatMap(nonBlank),
             date: RelativeDateParser.parse(filters),
-            runtimeMaxMinutes: RuntimeRatingParser.runtimeMaxMinutes(filters),
+            runtimeMinMinutes: runtime.min,
+            runtimeMaxMinutes: runtime.max,
             minRating: minRating(in: filters, generated: plan.minRating),
             // Beside a person a list narrows their films, so one the model filled in
             // unasked would hide most of them.
@@ -92,7 +94,7 @@ enum PromptGrounder {
     }
 
     /// A rating the parser reads, or the model's when the prompt gives that number
-    /// ("rated above 8"), which the parser cannot read.
+    /// some other way ("at least 8 stars").
     ///
     /// A runtime gets no such allowance: the model gives "over 90 minutes" as a
     /// maximum of 90.

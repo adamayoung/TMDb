@@ -49,7 +49,9 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
         var searchAllError: (any Error)?
         var discoverMoviesHandler: (@Sendable (DiscoverMovieFilter) -> [MovieListItem])?
         var searchMoviesHandler: (@Sendable (String) -> [MovieListItem])?
-        var lastMovieFilter: DiscoverMovieFilter?
+        var movieRuntimes: [Movie.ID: Duration] = [:]
+        var movieRuntimeIDs: [Movie.ID] = []
+        var movieFilters: [DiscoverMovieFilter] = []
         var lastTVFilter: DiscoverTVSeriesFilter?
         var lastCuratedMovieKind: SearchPlan.ListKind?
         var lastCuratedTVKind: SearchPlan.ListKind?
@@ -188,10 +190,6 @@ extension MockNaturalLanguageSearchDataSource {
         set { withLock { $0.searchPeopleHandler = newValue } }
     }
 
-    var searchTVSeriesQueries: [String] {
-        withLock { $0.searchTVSeriesQueries }
-    }
-
     /// Thrown from `curatedMovies(_:)`, for exercising failures raised by plan
     /// *execution* rather than by planning.
     var curatedMoviesError: (any Error)? {
@@ -217,6 +215,11 @@ extension MockNaturalLanguageSearchDataSource {
         set { withLock { $0.discoverMoviesHandler = newValue } }
     }
 
+    var movieRuntimes: [Movie.ID: Duration] {
+        get { withLock { $0.movieRuntimes } }
+        set { withLock { $0.movieRuntimes = newValue } }
+    }
+
     var searchMoviesHandler: (@Sendable (String) -> [MovieListItem])? {
         get { withLock { $0.searchMoviesHandler } }
         set { withLock { $0.searchMoviesHandler = newValue } }
@@ -238,7 +241,7 @@ extension MockNaturalLanguageSearchDataSource {
 
     func discoverMovies(filter: DiscoverMovieFilter, sortedBy: MovieSort?, page: Int?) async throws -> [MovieListItem] {
         let (handler, result) = withLock { storage in
-            storage.lastMovieFilter = filter
+            storage.movieFilters.append(filter)
             storage.lastMovieSort = sortedBy
             storage.discoverMoviesCallCount += 1
             storage.discoverMoviesSorts.append(sortedBy)
@@ -345,6 +348,13 @@ extension MockNaturalLanguageSearchDataSource {
         withLock { storage in
             storage.personTVCreditsIDs.append(id)
             return PersonTVSeries(cast: storage.personTVCreditsResult, crew: storage.personTVCrewCreditsResult)
+        }
+    }
+
+    func runtime(ofMovie id: Movie.ID) async throws -> Duration? {
+        withLock { storage in
+            storage.movieRuntimeIDs.append(id)
+            return storage.movieRuntimes[id]
         }
     }
 

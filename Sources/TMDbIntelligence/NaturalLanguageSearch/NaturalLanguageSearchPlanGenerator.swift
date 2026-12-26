@@ -117,7 +117,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         )
     }
 
-    /// A curated list narrowed by a date or runtime, answered by a discover query.
+    /// A curated list narrowed by a date, runtime or rating, answered by a discover query.
     /// Discover sorts by popularity, and "top rated" becomes a minimum rating.
     ///
     /// Abstains when the filter is one the parsers cannot express ("classic"),
@@ -125,16 +125,22 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     private func filteredListPlan(normalized: String) -> SearchPlan? {
         let mediaType = SearchPlanLexicon.mediaType(in: normalized)
         let date = RelativeDateParser.parse(normalized)
-        let runtime = RuntimeRatingParser.runtimeMaxMinutes(normalized)
-        guard mediaType != .person, date != nil || runtime != nil else {
+        let runtime = RuntimeRatingParser.runtime(normalized)
+        let hasFilter = date != nil || !runtime.isEmpty || RuntimeRatingParser.numericRating(normalized) != nil
+        // A date takes the place of "upcoming" or "now playing".
+        let list = SearchPlanLexicon.listKind(in: normalized)
+            .flatMap { date == nil && SearchPlanLexicon.isAboutReleaseDates($0) ? $0 : nil }
+        guard mediaType != .person, hasFilter, list == nil || mediaType != .tv else {
             return nil
         }
         return SearchPlan(
             intent: .browse,
             mediaType: mediaType,
             date: date,
-            runtimeMaxMinutes: runtime,
-            minRating: RuntimeRatingParser.minRating(normalized)
+            runtimeMinMinutes: runtime.min,
+            runtimeMaxMinutes: runtime.max,
+            minRating: RuntimeRatingParser.minRating(normalized),
+            list: list
         )
     }
 
@@ -204,6 +210,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         case .country(let code): originCountry = code
         case nil: break
         }
+        let runtime = RuntimeRatingParser.runtime(normalized)
         return SearchPlan(
             intent: intent,
             mediaType: titleMediaType(normalized),
@@ -212,7 +219,8 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             originalLanguage: originalLanguage,
             originCountry: originCountry,
             date: RelativeDateParser.parse(normalized),
-            runtimeMaxMinutes: RuntimeRatingParser.runtimeMaxMinutes(normalized),
+            runtimeMinMinutes: runtime.min,
+            runtimeMaxMinutes: runtime.max,
             minRating: RuntimeRatingParser.minRating(normalized),
             list: SearchPlanLexicon.listKind(in: normalized)
         )

@@ -83,8 +83,9 @@ extension SearchPlanExecutor {
             primaryReleaseYear: inputs.bounds.map(primaryReleaseYear(for:))
                 ?? inputs.releaseWindow.map(primaryReleaseYear(touching:)),
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
+            voteCountMin: inputs.minRating.map { _ in inputs.ratedVoteCount },
             companies: companies.isEmpty ? nil : companies,
-            runtimeMin: Self.runtimeFloor(below: inputs.runtimeMax),
+            runtimeMin: Self.runtimeFloor(for: inputs),
             runtimeMax: inputs.runtimeMax.map { RuntimeMinutes.duration(fromMinutes: $0) },
             includeAdult: false,
             withCast: inputs.castIDs.isEmpty ? nil : inputs.castIDs,
@@ -130,8 +131,9 @@ extension SearchPlanExecutor {
             airDateMin: episodes?.first,
             airDateMax: episodes?.last,
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
+            voteCountMin: inputs.minRating.map { _ in inputs.ratedVoteCount },
             companies: companies.isEmpty ? nil : companies,
-            runtimeMin: Self.runtimeFloor(below: inputs.runtimeMax),
+            runtimeMin: Self.runtimeFloor(for: inputs),
             runtimeMax: inputs.runtimeMax.map { RuntimeMinutes.duration(fromMinutes: $0) },
             includeAdult: false,
             withOriginCountry: inputs.originCountry,
@@ -150,12 +152,6 @@ extension SearchPlanExecutor {
             return nil
         }
         return (today, last)
-    }
-
-    /// A runtime ceiling on its own also matches every title whose runtime TMDb
-    /// does not know, which it stores as 0. One minute keeps those out.
-    static func runtimeFloor(below ceiling: Int?) -> Duration? {
-        ceiling == nil ? nil : RuntimeMinutes.duration(fromMinutes: 1)
     }
 
     /// Drops a nonsensical runtime the model sometimes invents (e.g. 0).

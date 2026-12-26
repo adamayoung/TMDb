@@ -58,7 +58,7 @@ let package = Package(
         ),
         .testTarget(
             name: "TMDbIntelligenceTests",
-            dependencies: ["TMDb", "TMDbIntelligence", "TMDbTestFixtures"]
+            dependencies: ["TMDb", "TMDbIntelligence", "TMDbTesting", "TMDbTestFixtures"]
         ),
         .testTarget(
             name: "TMDbIntelligenceTestingTests",

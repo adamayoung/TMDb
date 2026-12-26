@@ -48,6 +48,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an episode is credited in `"Directing"` and known for `"Acting"`. The
   natural-language search now reports this department for a series' crew.
 
+- `SearchPlan.runtimeMinMinutes` (in `TMDbIntelligence`) — the shortest runtime
+  a natural-language search asks for. "at least 2 hours" gives `120` and "over 2
+  hours" gives `121`. A plan can hold a minimum and a maximum, as in "between 90
+  minutes and 2 hours" (#610).
+
 - `DiscoverMovieFilter.companiesJoin` and `DiscoverTVSeriesFilter.companiesJoin`
   — match titles by any of the `companies` (`.or`) instead of all of them, as
   `genresJoin` and `keywordsJoin` already do. Also available as
@@ -318,6 +323,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - "popular movies people love" returns movies instead of people (#607).
   - A minimum rating now applies to a person's TV series, as it does to their
     films (#607).
+  - "over 2 hours", "longer than", "at least" and "between 90 minutes and 2
+    hours" are read as a minimum runtime. "Tom Hanks movies over 2 hours" used to
+    return all his films, and the on-device model took "over 2 hours" for a
+    maximum (#610).
+  - "rated over 8", "rated 7 or higher" and "with a rating above 7.5" set that
+    minimum rating (#610).
+  - A movie search with a runtime returns only movies of that length. TMDb also
+    matches the runtime of a movie's translations, so films well outside it were
+    returned. The check takes one request for each movie found (#610).
+  - A minimum rating, "highly rated" included, leaves out titles with fewer than
+    200 votes, as TMDb's own top rated lists do. If that finds nothing, 20 votes
+    are enough (#610).
+  - Films in cinemas or coming soon are narrowed by a runtime or a rating
+    ("movies now playing rated over 7") and keep to those release dates (#610).
   - On Apple platforms, an English prompt with a foreign title or name is no
     longer taken for another language. "cast of La vita è bella", "movies like
     Cidade de Deus" and "Meg Ryan films" found nothing without the on-device
