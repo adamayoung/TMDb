@@ -110,7 +110,8 @@ struct SearchPlanListWordNameTests {
         let start = try #require(filter.firstAirDateMin)
         let end = try #require(filter.firstAirDateMax)
         #expect(filter.firstAirDateYear == nil)
-        #expect(start > NLSFixture.date(year: 2026))
+        // "Now" is midnight in UTC, so west of it tomorrow is that same day.
+        #expect(start >= NLSFixture.date(year: 2026))
         #expect(end < NLSFixture.date(year: 2027))
     }
 
