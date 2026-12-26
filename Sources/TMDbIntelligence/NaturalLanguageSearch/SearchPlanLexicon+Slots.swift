@@ -134,6 +134,9 @@ extension SearchPlanLexicon {
                                             "earlier", "older", "higher", "above", "better"].flatMap { [
         ["or", $0],
         ["no", $0]
+    ] } + ["before", "after", "older", "newer", "earlier", "later"].map { [
+        "not",
+        $0
     ] }
 
     // MARK: - Courtesy

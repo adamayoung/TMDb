@@ -121,6 +121,7 @@ struct PromptGrounderSlotTests {
         ("recent thrillers", .recent),
         ("horror movies from this year", .thisYear),
         ("horror movies from last year", .lastYear),
+        ("horror movies before this year", .yearsFromNow(start: nil, end: -1)),
         ("horror movies from the last few years", .lastNYears(3)),
         ("thrillers from the last five years", .lastNYears(5))
     ] as [(String, SearchPlan.RelativeDate)])

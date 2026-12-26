@@ -51,6 +51,8 @@ weighing of ADR-0036 is kept, with the same numbers.
 - On 1,106 prompts against the live API, one lost its answer: "popular movies not
   from the 90s", which used to give films from the 90s. 29 gained one.
 - A new kind of part needs a label and a filter, not a rule for each combination.
+- A range from a named year to last year ("from 2010 to last year") has no case in
+  `RelativeDate`, so such a prompt is left to the model.
 - "trending" beside a date or a runtime sorts by popularity, because discover has no
   trending order.
 - "like X from Y" takes "from Y" as a part of the title, as in *Escape from New

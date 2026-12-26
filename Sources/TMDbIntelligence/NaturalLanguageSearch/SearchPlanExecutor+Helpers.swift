@@ -216,11 +216,18 @@ extension SearchPlanExecutor {
             return (year, max(year, current))
         case .upTo(let year):
             return (min(year, Self.firstFilmYear), year)
+        case .yearsFromNow(let start, let end):
+            let last = end.map { current + $0 } ?? Self.furthestYear
+            let first = start.map { current + $0 } ?? min(last, Self.firstFilmYear)
+            return (min(first, last), max(first, last))
         }
     }
 
     /// TMDb's oldest film is from this year: the floor for a date with no lower bound.
     private static let firstFilmYear = 1874
+
+    /// The last year a four-digit date can hold: the ceiling for a date with no upper bound.
+    private static let furthestYear = 9999
 
     /// "What year is it?" — a question about the *user's* wall clock, not about
     /// TMDb's data, so it is answered in the local zone. Someone in Los Angeles
@@ -236,6 +243,12 @@ extension SearchPlanExecutor {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
         return calendar.component(.year, from: now())
+    }
+
+    /// Whether a plan's date begins after the current year, so that hardly anything it
+    /// covers is out or has votes.
+    func isDatedAfterThisYear(_ plan: SearchPlan) -> Bool {
+        plan.date.map { yearBounds(for: $0).from > currentYear() } ?? false
     }
 
     func startOfYear(_ year: Int) -> Date? {

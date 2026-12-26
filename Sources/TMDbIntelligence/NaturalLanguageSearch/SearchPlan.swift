@@ -140,6 +140,17 @@ public struct SearchPlan: Sendable, Equatable {
 
         /// A year and every year before it.
         case upTo(Int)
+
+        /// An inclusive range of years counted from the current one, which is `0`.
+        ///
+        /// Last year is `-1` and next year is `1`. A `nil` start goes back to the
+        /// first films, and a `nil` end goes on to titles announced for any later
+        /// year, so "before this year" is `yearsFromNow(start: nil, end: -1)` and
+        /// "after this year" is `yearsFromNow(start: 1, end: nil)`.
+        ///
+        /// A prompt that another case can hold uses that case: "this year" is
+        /// ``thisYear`` and "the last five years" is ``lastNYears(_:)``.
+        case yearsFromNow(start: Int?, end: Int?)
     }
 
     ///

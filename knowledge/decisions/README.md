@@ -63,6 +63,7 @@ paragraph is what sanctions them.
 | [0037](0037-credits-decide-a-film-makers-films.md) | Check a film-maker's discover results against the jobs in their own credits | 2026-12-26 | Accepted (in 21.0.0, unreleased) |
 | [0038](0038-genre-prompts-without-a-model.md) | Plan genre prompts by rule when every word is understood | 2026-12-26 | Accepted (in 21.0.0, unreleased; amended by 0041) |
 | [0039](0039-a-job-for-each-person.md) | Name the people with a job in a list of their own on `SearchPlan` | 2026-12-26 | Accepted (in 21.0.0, unreleased; splitting superseded by 0041) |
+| [0040](0040-years-counted-from-the-current-one.md) | One date case for years counted from the current one | 2026-12-26 | Accepted (in 21.0.0, unreleased) |
 | [0041](0041-read-every-part-of-a-prompt.md) | Read every part of a search prompt with one reader | 2026-12-26 | Accepted (in 21.1.0, unreleased) |
 
 > **Keep the Status column true.** "In X, unreleased" becomes "shipped in X" when

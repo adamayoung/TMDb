@@ -357,3 +357,34 @@ extension NaturalLanguagePlannerIntegrationTests {
     }
 
 }
+
+extension NaturalLanguagePlannerIntegrationTests {
+
+    @Test("the years around this one leave it out", arguments: [
+        ("Tom Hanks movies before this year", nil, -1, []),
+        ("popular movies before last year", nil, -2, []),
+        ("popular movies no older than last year", -1, 0, []),
+        ("popular movies after this year", 1, nil, []),
+        ("best horror movies after this year", 1, nil, [.relaxedConstraints]),
+        ("movies like Dune after this year", 1, nil, [.similarityApproximated])
+    ] as [(String, Int?, Int?, [SearchDegradation])])
+    func aroundThisYear(
+        _ prompt: String,
+        first: Int?,
+        last: Int?,
+        degradations: [SearchDegradation]
+    ) async throws {
+        let result = try await search(prompt)
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let thisYear = Calendar(identifier: .gregorian).component(.year, from: .now)
+        let released = try result.movies.map {
+            try calendar.component(.year, from: #require($0.releaseDate)) - thisYear
+        }
+        #expect(released.count > 1)
+        #expect(released.allSatisfy { $0 >= first ?? .min && $0 <= last ?? .max })
+        #expect(result.degradations == degradations)
+    }
+
+}

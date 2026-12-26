@@ -57,9 +57,16 @@ extension SearchPlanLexicon {
         if kind == .popular || kind == .topRated {
             return date != nil || hasDateCue(text)
         }
+        return narrowsPresent(date)
+    }
+
+    /// Whether a date leaves out some of what is out now or soon.
+    static func narrowsPresent(_ date: SearchPlan.RelativeDate?) -> Bool {
         switch date {
-        case .decade, .exactYear, .between, .lastYear, .lastNYears, .since, .upTo: return true
-        case .thisYear, .recent, .none: return false
+        case .decade, .exactYear, .between, .lastYear, .lastNYears, .since, .upTo: true
+        // "Upcoming movies until this year" has nothing more to filter by.
+        case .yearsFromNow(let start, let end): start != nil || (end ?? 0) < 0
+        case .thisYear, .recent, .none: false
         }
     }
 

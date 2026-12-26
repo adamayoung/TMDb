@@ -209,7 +209,7 @@ extension LabelledPrompt {
             return !RuntimeRatingParser.beginsWithRating(texts(from: index))
                 && !(lead.words == ["with"] && isRatingPhrase(at: next))
         }
-        return !SearchPlanLexicon.isFilterWord(words[next].text)
+        return !SearchPlanLexicon.isFilterWord(words[next].text) && !beginsNextYear(at: next)
             && !["the", "this", "all", "around"].contains(words[next].text)
             && SearchPlanLexicon.country(texts(from: next)) == nil
     }
@@ -247,10 +247,19 @@ extension LabelledPrompt {
         if Self.unitWords.contains(word) {
             return isNearNumber(index) ? .filter : nil
         }
-        if SearchPlanLexicon.isFilterWord(word) {
+        if SearchPlanLexicon.isFilterWord(word) || beginsNextYear(at: index) || isAgo(index) {
             return .filter
         }
         return ListRequest.isRequestWord(word) || Self.auxiliaries.contains(word) ? .request : nil
+    }
+
+    /// "Next year" is a date, and "Next Friday" a film.
+    private func beginsNextYear(at index: Int) -> Bool {
+        words[index].text == "next" && index + 1 < words.count && ["year", "year's"].contains(words[index + 1].text)
+    }
+
+    private func isAgo(_ index: Int) -> Bool {
+        words[index].text == "ago" && index > 0 && words[index - 1].text.hasPrefix("year")
     }
 
     private func isShowVerb(at index: Int) -> Bool {

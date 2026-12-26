@@ -140,8 +140,14 @@ extension SearchPlanExecutor {
         into degradations: inout [SearchDegradation]
     ) async throws -> Taste {
         let named = try await resolveGenres(plan.genres, mediaType: mediaType, into: &degradations)
+        // Films that are not out yet have no votes.
+        let isUnrated = isDatedAfterThisYear(plan)
+        let minRating = isUnrated ? nil : plan.minRating
+        if minRating != plan.minRating {
+            degradations.append(.relaxedConstraints)
+        }
         guard let term = plan.moodTerm, let mapping = MoodLexicon.mapping(for: term) else {
-            return Taste(genreIDs: named, minRating: plan.minRating)
+            return Taste(genreIDs: named, minRating: minRating)
         }
         degradations.append(.moodApproximated(term))
         let mood = try await resolveGenres(mapping.genres, mediaType: mediaType, into: &degradations)
@@ -149,8 +155,7 @@ extension SearchPlanExecutor {
         return Taste(
             genreIDs: named + mood,
             moodGenreIDs: named.isEmpty ? [] : mood,
-            // Films that are not out yet have no votes.
-            minRating: plan.minRating ?? (plan.list == .upcoming ? nil : mapping.minRating)
+            minRating: minRating ?? (isUnrated || plan.list == .upcoming ? nil : mapping.minRating)
         )
     }
 
@@ -187,7 +192,8 @@ extension SearchPlanExecutor {
                 inputs.crewFilmsInAnyJob = films.inAnyJob
             } else {
                 inputs.crewFilms = films.inAnyJob
-                if films.inJob != nil, films.inAnyJob?.isEmpty == false {
+                if films.inJob != nil, films.inAnyJob?.isEmpty == false,
+                   !degradations.contains(.relaxedConstraints) {
                     degradations.append(.relaxedConstraints)
                 }
             }

@@ -25,7 +25,7 @@ A genre word is no proof of a request: "American Horror Story", "Family Guy" and
 - The genre is taken out and the rest is planned as it would be without one, so
   "Tom Hanks comedies" is read as "Tom Hanks movies". Dates, runtimes, ratings,
   list words, people and nationalities have one implementation.
-- A date or number the parsers cannot read ("before last year") leaves the whole
+- A date or number the parsers cannot read ("last month") leaves the whole
   prompt to the model, so that no filter is dropped without a word. A runtime
   after "like X" is still ignored, as it is without a genre.
 - "Korean War movies" and "Adventure Time series" are left to the model too: there

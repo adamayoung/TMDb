@@ -132,13 +132,51 @@ struct RelativeDateParsingTests {
         #expect(parse(prompt) == .lastNYears(1))
     }
 
-    @Test("the years before a recent period are not that period", arguments: [
-        "popular movies before last year", "popular movies before the last year",
-        "popular movies before the last few years", "horror movies older than the last couple of years",
-        "popular movies before the last 5 years", "popular movies before this year", "Tom Hanks movies until this year"
+    @Test("the years around a recent period are counted from the current one", arguments: [
+        ("popular movies before this year", nil, -1),
+        ("Tom Hanks movies prior to this year", nil, -1),
+        ("popular movies until last year", nil, -1),
+        ("popular movies up to the last year", nil, -1),
+        ("popular movies before last year", nil, -2),
+        ("popular movies before the past year", nil, -2),
+        ("Tom Hanks movies until this year", nil, 0),
+        ("popular movies before the last few years", nil, -4),
+        ("horror movies older than the last couple of years", nil, -3),
+        ("popular movies before the last 5 years", nil, -6),
+        ("popular movies until the last 5 years", nil, -6),
+        ("popular movies after this year", 1, nil),
+        ("popular movies after the last 5 years", 1, nil)
+    ] as [(String, Int?, Int?)])
+    func aroundRecentYears(_ prompt: String, start: Int?, end: Int?) {
+        #expect(parse(prompt) == .yearsFromNow(start: start, end: end))
+    }
+
+    @Test("after last year is this year")
+    func afterLastYear() {
+        #expect(parse("popular movies after last year") == .thisYear)
+    }
+
+    @Test("a comparison with no or not in front means the opposite", arguments: [
+        ("horror movies no older than last year", SearchPlan.RelativeDate.lastNYears(1)),
+        ("horror movies no older than the last 5 years", .lastNYears(5)),
+        ("popular movies no later than this year", .yearsFromNow(start: nil, end: 0)),
+        ("popular movies not after last year", .yearsFromNow(start: nil, end: -1)),
+        ("popular movies no older than 2010", .since(2010)),
+        ("popular movies no later than 2010", .upTo(2010)),
+        ("popular movies not before the 90s", .since(1990)),
+        ("Dr. No before 1970", .upTo(1969))
     ])
-    func beforeLastYears(_ prompt: String) {
-        #expect(parse(prompt) == nil)
+    func negated(_ prompt: String, date: SearchPlan.RelativeDate) {
+        #expect(parse(prompt) == date)
+    }
+
+    @Test("an open end does not hide where the range starts", arguments: [
+        ("popular movies from last year until this year", SearchPlan.RelativeDate.lastNYears(1)),
+        ("popular movies from last year to this year", .lastNYears(1)),
+        ("popular movies after 2010 but before the last 5 years", .since(2011))
+    ])
+    func twoDates(_ prompt: String, date: SearchPlan.RelativeDate) {
+        #expect(parse(prompt) == date)
     }
 
     @Test("words that only look like a date are not one", arguments: [
@@ -199,6 +237,11 @@ struct FilteredListTests {
         ("this year's popular movies", .thisYear),
         ("This year’s most popular movies", .thisYear),
         ("this year's top rated movies", .thisYear),
+        ("popular movies before this year", .yearsFromNow(start: nil, end: -1)),
+        ("popular movies before last year", .yearsFromNow(start: nil, end: -2)),
+        ("popular movies before the last few years", .yearsFromNow(start: nil, end: -4)),
+        ("trending movies before this year", .yearsFromNow(start: nil, end: -1)),
+        ("upcoming movies after this year", .yearsFromNow(start: 1, end: nil)),
         ("top rated shows from the last few years", .lastNYears(3)),
         ("popular movies from the last couple of years", .lastNYears(2))
     ])
@@ -207,6 +250,17 @@ struct FilteredListTests {
 
         #expect(plan?.intent == .browse)
         #expect(plan?.date == date)
+    }
+
+    @Test("a list about the present is not filtered by a date that ends with it", arguments: [
+        ("upcoming movies through this year", SearchPlan.ListKind.upcoming),
+        ("trending movies until this year", .trending)
+    ])
+    func presentList(_ prompt: String, list: SearchPlan.ListKind) {
+        let plan = planner.confidentPlan(for: prompt)
+
+        #expect(plan?.intent == .list)
+        #expect(plan?.list == list)
     }
 
     @Test("a list with a runtime the parser reads is filtered by it")
@@ -242,6 +296,18 @@ struct FilteredListTests {
         #expect(plan?.date == .lastYear)
     }
 
+    @Test("a by-person prompt can ask for the years before this one", arguments: [
+        ("Tom Hanks movies before this year", -1), ("Tom Hanks movies before last year", -2),
+        ("movies with Tom Hanks until last year", -1)
+    ])
+    func byPersonBeforeThisYear(_ prompt: String, end: Int) {
+        #expect(planner.confidentPlan(for: prompt) == SearchPlan(
+            intent: .byPerson,
+            people: ["Tom Hanks"],
+            date: .yearsFromNow(start: nil, end: end)
+        ))
+    }
+
     @Test("a similar prompt keeps last year and the last few years out of the title", arguments: [
         ("movies like Heat from last year", SearchPlan.RelativeDate.lastYear),
         ("movies like Heat from the last few years", .lastNYears(3)),
@@ -249,7 +315,8 @@ struct FilteredListTests {
         ("movies like Heat last year", .lastYear),
         ("movies like Heat last year?", .lastYear),
         ("movies like Heat over the past year", .lastYear),
-        ("movies like Heat over the last few years", .lastNYears(3))
+        ("movies like Heat over the last few years", .lastNYears(3)),
+        ("movies like Heat before this year", .yearsFromNow(start: nil, end: -1))
     ])
     func similarLastYears(_ prompt: String, date: SearchPlan.RelativeDate) {
         let plan = planner.confidentPlan(for: prompt)
@@ -295,11 +362,9 @@ struct FilteredListTests {
             == SearchPlan(intent: .browse, mediaType: .movie, date: .lastYear))
     }
 
-    @Test("a date that cannot be read is not left out quietly", arguments: [
-        "popular movies before last year", "popular movies before the last few years", "last year in film"
-    ])
-    func unreadDate(_ prompt: String) {
-        #expect(planner.confidentPlan(for: prompt) == nil)
+    @Test("a date that cannot be read is not left out quietly")
+    func unreadDate() {
+        #expect(planner.confidentPlan(for: "last year in film") == nil)
     }
 
     @Test("a name after a lead ends where a date or runtime starts", arguments: [

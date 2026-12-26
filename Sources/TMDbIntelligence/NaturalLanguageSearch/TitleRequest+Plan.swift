@@ -145,7 +145,7 @@ extension TitleRequest {
             return list
         }
         let isAboutNow = list != .popular && list != .topRated
-        return isAboutNow && [nil, .thisYear, .recent].contains(statedDate) ? list : nil
+        return isAboutNow && !SearchPlanLexicon.narrowsPresent(statedDate) ? list : nil
     }
 
     /// Discover sorts by popularity and has a minimum rating for "top rated", and a date
@@ -168,7 +168,7 @@ extension TitleRequest {
     // MARK: - Whether every word counts
 
     /// Whether there is a filter for each word that asks for one. A date the parsers
-    /// cannot read, as in "before last year", must not be left out quietly.
+    /// cannot read, as in "last month", must not be left out quietly.
     var isUnderstood: Bool {
         // "Rated" is a number's in "rated 8" and nobody's in "highly rated".
         let words = SearchPlanLexicon.droppingRatingPhrases(filters).split(separator: " ").map(String.init)
@@ -189,10 +189,8 @@ extension TitleRequest {
         guard hasNumber else {
             return true
         }
-        if case .lastNYears = statedDate {
-            return true
-        }
-        return !RuntimeRatingParser.runtime(filters).isEmpty || RuntimeRatingParser.numericRating(filters) != nil
+        return RelativeDateParser.hasYearCount(filters)
+            || !RuntimeRatingParser.runtime(filters).isEmpty || RuntimeRatingParser.numericRating(filters) != nil
     }
 
 }
