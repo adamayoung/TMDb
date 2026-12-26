@@ -75,8 +75,8 @@ extension GenreRequest {
         guard hasNumber else {
             return true
         }
-        return RelativeDateParser.hasYearCount(modifiers) || plan.runtimeMinMinutes != nil || plan
-            .runtimeMaxMinutes != nil
+        let hasRuntime = plan.runtimeMinMinutes != nil || plan.runtimeMaxMinutes != nil
+        return hasRuntime || RelativeDateParser.hasYearCount(modifiers)
             || RuntimeRatingParser.numericRating(modifiers) != nil
     }
 
