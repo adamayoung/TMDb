@@ -78,6 +78,7 @@ extension SearchPlanExecutor {
     func movieFilter(plan: SearchPlan, inputs: ResolvedInputs) -> DiscoverMovieFilter {
         let companies = inputs.studioIDs.isEmpty ? inputs.companyIDs : inputs.studioIDs
         return DiscoverMovieFilter(
+            people: inputs.castOrCrewIDs.isEmpty ? nil : inputs.castOrCrewIDs,
             originalLanguage: inputs.originalLanguage,
             genres: inputs.genreIDs.isEmpty ? nil : inputs.genreIDs,
             primaryReleaseYear: inputs.bounds.map(primaryReleaseYear(for:))
@@ -137,7 +138,7 @@ extension SearchPlanExecutor {
             runtimeMax: inputs.runtimeMax.map { RuntimeMinutes.duration(fromMinutes: $0) },
             includeAdult: false,
             withOriginCountry: inputs.originCountry,
-            withPeople: inputs.castIDs.isEmpty && inputs.crewIDs.isEmpty ? nil : inputs.castIDs + inputs.crewIDs,
+            withPeople: inputs.personIDs.isEmpty ? nil : inputs.personIDs,
             companiesJoin: inputs.studioIDs.isEmpty ? nil : .or
         )
     }

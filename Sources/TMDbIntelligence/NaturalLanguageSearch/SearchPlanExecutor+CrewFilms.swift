@@ -29,6 +29,21 @@ struct CrewFilms: Equatable {
         asked.isEmpty && others.isEmpty
     }
 
+    /// The films that count for both, such as those one person wrote and another
+    /// directed.
+    func intersection(_ films: CrewFilms) -> CrewFilms {
+        CrewFilms(
+            first: asked.intersection(films.asked),
+            others: asked.union(others),
+            among: films.asked.union(films.others),
+            count: min(count, films.count)
+        )
+    }
+
+    func limited(to films: Set<Movie.ID>) -> CrewFilms {
+        CrewFilms(first: asked, others: others, among: films, count: count)
+    }
+
     init(first asked: Set<Movie.ID>, others: Set<Movie.ID>, among work: Set<Movie.ID>, count: Int) {
         self.asked = asked.intersection(work)
         self.others = others.intersection(work).subtracting(asked)
@@ -37,7 +52,18 @@ struct CrewFilms: Equatable {
 
 }
 
-private extension MovieCrewCredit {
+///
+/// The people a plan names for one job, or for none.
+///
+struct FilmMakers {
+
+    var people: [PersonListItem]
+    let role: String?
+    let isRoleImplied: Bool
+
+}
+
+extension MovieCrewCredit {
 
     /// Whether the person did something on the film.
     var isWork: Bool {
@@ -51,28 +77,42 @@ extension SearchPlanExecutor {
     /// How many results TMDb puts on a page.
     private static let pageSize = 20
 
-    /// Reads which films of the people named count towards a plan.
+    /// Reads which films of the people named count towards a plan. When they are named
+    /// for different jobs, each job must be one that somebody named for it did.
+    ///
+    /// - Returns: The films with the jobs the plan asks about, or nil when it names
+    ///   none, and those of the same people in any job. Both are nil when the plan
+    ///   names no film-maker.
+    func crewFilms(of groups: [FilmMakers]) async throws -> (inJob: CrewFilms?, inAnyJob: CrewFilms?) {
+        var inJob: CrewFilms?
+        var inAnyJob: CrewFilms?
+        for group in groups {
+            guard let films = try await crewFilms(of: group) else {
+                continue
+            }
+            if group.role != nil {
+                inJob = inJob?.intersection(films.inJob) ?? films.inJob
+            }
+            inAnyJob = inAnyJob?.intersection(films.inAnyJob) ?? films.inAnyJob
+        }
+        return (inJob, inAnyJob)
+    }
+
+    /// Reads which films of the people named for one job count.
     ///
     /// Of several people only one needs the job, because TMDb credits a duo unevenly:
     /// Joel Coen alone directed *Fargo*, and Ethan wrote it. All of them must have
     /// worked on the film.
-    ///
-    /// - Returns: The films with the job the plan asks about, or nil when it names
-    ///   none, and those of the same people in any job. Both are nil when the plan
-    ///   names no film-maker.
-    func crewFilms(
-        of people: [PersonListItem],
-        for plan: SearchPlan
-    ) async throws -> (inJob: CrewFilms?, inAnyJob: CrewFilms?) {
+    private func crewFilms(of group: FilmMakers) async throws -> (inJob: CrewFilms, inAnyJob: CrewFilms)? {
         var asked: Set<Movie.ID> = []
         var songs: Set<Movie.ID> = []
         var knownFor: Set<Movie.ID> = []
         var work: Set<Movie.ID>?
         var count = Int.max
-        for person in people {
+        for person in group.people {
             let credits = try await dataSource.movieCrewCredits(forPerson: person.id)
             let workCredits = credits.filter(\.isWork)
-            let jobs = Self.countedJobs(of: person, in: plan)
+            let jobs = Self.countedJobs(of: person, in: group)
             asked.formUnion(Self.films(workCredits, in: jobs))
             if case .named(let role) = jobs, Self.jobMatches("Music", role: role) {
                 songs.formUnion(workCredits.filter { $0.job == "Songs" }.map(\.id))
@@ -83,12 +123,12 @@ extension SearchPlanExecutor {
             count = min(count, Set(credits.map(\.id)).count)
         }
         guard let work else {
-            return (nil, nil)
+            return nil
         }
 
         let inAnyJob = CrewFilms(first: knownFor, others: work, among: work, count: count)
         let inJob = CrewFilms(first: asked, others: songs, among: work, count: count)
-        return (plan.crewRole == nil ? nil : inJob, inAnyJob)
+        return (inJob, inAnyJob)
     }
 
     /// Discovers movies released in the plan's window, keeping those the people named
@@ -134,12 +174,12 @@ private extension SearchPlanExecutor {
 
     /// "Movies by" somebody asks for what they direct, unless they are known for
     /// making films in another way: Stephen King has directed one.
-    static func countedJobs(of person: PersonListItem, in plan: SearchPlan) -> CountedJobs {
-        guard let role = plan.crewRole else {
+    static func countedJobs(of person: PersonListItem, in group: FilmMakers) -> CountedJobs {
+        guard let role = group.role else {
             return .knownFor(person)
         }
         let isDirector = person.isActor || person.knownForDepartment == "Directing"
-        return plan.isCrewRoleImplied && !isDirector ? .knownFor(person) : .named(role)
+        return group.isRoleImplied && !isDirector ? .knownFor(person) : .named(role)
     }
 
     static func films(_ credits: [MovieCrewCredit], in jobs: CountedJobs) -> Set<Movie.ID> {

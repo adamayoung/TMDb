@@ -112,6 +112,9 @@ struct RuleBasedIntentClassifier: IntentClassifying {
     /// Whether the prompt asks for a person's work, rather than ending in "movie"
     /// because a title does ("Bee Movie", "cast of The LEGO Movie").
     private func isByPerson(prompt: String, text: String) -> Bool {
+        if CreditedPeople(prompt) != nil {
+            return true
+        }
         guard SearchPlanLexicon.isByPerson(text) else {
             return false
         }

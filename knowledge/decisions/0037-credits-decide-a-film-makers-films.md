@@ -45,8 +45,9 @@ movies" had *Avengers: Age of Ultron*, which thanks him (issue #609).
 - "movies by Tom Hanks" is the two films he directed.
 - TV series are still a person's in any job, since they are answered from their TV
   credits.
-- "movies with A directed by B" still cannot be asked, because `SearchPlan` has one
-  crew role for everybody it names (issue #634).
+- `crewRole` is one job for everybody in `people`. A prompt that gives two people
+  different jobs uses `SearchPlan.crew`, see
+  [ADR-0039](0039-a-job-for-each-person.md).
 
 ## Alternatives considered
 

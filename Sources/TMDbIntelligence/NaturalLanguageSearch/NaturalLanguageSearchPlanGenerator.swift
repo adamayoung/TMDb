@@ -100,11 +100,13 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         }
 
         let normalized = SearchPlanLexicon.normalize(prompt)
-        guard !languageDetector.isConfidentlyNonEnglish(prompt), classifier.classify(prompt) == .byPerson,
-              let name = Self.wordsBeforeSuffix(prompt: prompt, normalized: normalized)
-                .map(TitleExtractor.droppingArticleBeforeRequest),
-              TitleExtractor.droppingRequestWords(name).contains(" ")
-        else {
+        guard !languageDetector.isConfidentlyNonEnglish(prompt), classifier.classify(prompt) == .byPerson else {
+            return nil
+        }
+        if let credited = CreditedPeople(ListRequest.personPrompt(in: prompt) ?? prompt) {
+            return creditedPlan(credited, normalized: normalized)
+        }
+        guard let name = Self.uncertainName(prompt: prompt, normalized: normalized) else {
             return nil
         }
         return filteredPlan(.byPerson, people: [name], normalized: normalized)
@@ -203,6 +205,10 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             return filteredPlan(.browse, origin: origin, normalized: normalized)
         }
 
+        if let credited = CreditedPeople(request) {
+            return credited.isNameCertain ? creditedPlan(credited, normalized: normalized) : nil
+        }
+
         // The prompt's shape comes first because name recognition cuts, pads and
         // splits names ("Michael" for "Michael B. Jordan"). Recognition finds the
         // names the shape cannot, as in "films Bruce Willis has been in", and the
@@ -224,6 +230,13 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         let crewRole = SearchPlanLexicon.crewRoleForByPerson(normalizedRequest)
         var plan = filteredPlan(.byPerson, people: people, crewRole: crewRole?.role, normalized: normalized)
         plan.isCrewRoleImplied = crewRole?.isImplied ?? false
+        plan.separateCrew(namedIn: request)
+        return plan
+    }
+
+    private func creditedPlan(_ credited: CreditedPeople, normalized: String) -> SearchPlan {
+        var plan = filteredPlan(.byPerson, people: credited.people, normalized: normalized)
+        plan.crew = credited.crew
         return plan
     }
 
@@ -286,28 +299,6 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             return []
         }
         return [name]
-    }
-
-    /// The nationality in front of "movies", as in "the best French films".
-    static func origin(prompt: String, normalized: String) -> SearchPlanLexicon.Origin? {
-        wordsBeforeSuffix(prompt: prompt, normalized: normalized)
-            .map(TitleExtractor.droppingArticleBeforeRequest)
-            .map(TitleExtractor.droppingRequestWords)
-            .flatMap(SearchPlanLexicon.origin)
-    }
-
-    /// The words in front of "movies", "films" or "shows", as typed. Nil when the
-    /// prompt does not have that shape.
-    private static func wordsBeforeSuffix(prompt: String, normalized: String) -> String? {
-        let prompt = SearchPlanLexicon.droppingLeadingYear(prompt)
-        let core = SearchPlanLexicon.trimmingTrailingSlots(SearchPlanLexicon.droppingLeadingYear(normalized))
-        for suffix in SearchPlanLexicon.byPersonSuffixes where core.hasSuffix(suffix) {
-            guard let range = prompt.range(of: suffix, options: [.caseInsensitive, .backwards]) else {
-                continue
-            }
-            return prompt[..<range.lowerBound].split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        }
-        return nil
     }
 
     /// A decade can only say which release is meant here, so it is left in the title

@@ -99,7 +99,7 @@ struct SearchPlanExecutorTests {
     /// 7 & 8. byPerson resolves people to withCast.
     @Test("byPerson resolves multiple people to withCast")
     func byPersonResolvesPeople() async throws {
-        dataSource.searchPeopleResult = [NLSFixture.person(id: 42)]
+        dataSource.searchPeopleResult = [NLSFixture.person(id: 42, popularity: 9)]
         dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1)]
 
         _ = try await executor.execute(

@@ -81,6 +81,9 @@ protocol NaturalLanguageSearchDataSource: Sendable {
     /// The crew credits a person has on movies, one for each job they did.
     func movieCrewCredits(forPerson id: Person.ID) async throws -> [MovieCrewCredit]
 
+    /// The movies a person is in the cast of.
+    func movieIDs(withCastMember id: Person.ID) async throws -> Set<Movie.ID>
+
     /// The credits for a movie.
     func movieCredits(forMovie id: Movie.ID) async throws -> ShowCredits
 

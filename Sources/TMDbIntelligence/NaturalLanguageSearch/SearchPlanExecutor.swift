@@ -127,6 +127,7 @@ struct SearchPlanExecutor {
             title: nil,
             people: names,
             crewRole: plan.crewRole,
+            crew: plan.crew,
             genres: plan.genres,
             excludeTitles: plan.excludeTitles,
             companies: plan.companies,
@@ -352,7 +353,7 @@ extension SearchPlanExecutor {
     /// A rating beside a list word is the list word's own ("highly rated"), so it
     /// does not stand for a request when the name with it is nobody's.
     private static func hasFilter(_ inputs: ResolvedInputs, for plan: SearchPlan) -> Bool {
-        let isListWordRating = plan.list != nil && !plan.people.isEmpty
+        let isListWordRating = plan.list != nil && !(plan.people.isEmpty && plan.crew.isEmpty)
         return !(isListWordRating ? inputs.dropping(rating: true) : inputs).isEmpty
     }
 

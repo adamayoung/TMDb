@@ -53,6 +53,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   hours" gives `121`. A plan can hold a minimum and a maximum, as in "between 90
   minutes and 2 hours" (#610).
 
+- `SearchPlan.crew` and `SearchPlan.CrewCredit` (in `TMDbIntelligence`) — the
+  people a prompt names for a job beside somebody else, with the job of each.
+  "movies with Tom Hanks directed by Steven Spielberg" has Tom Hanks in `people`
+  and Steven Spielberg in `crew`. It is empty for a prompt that names only one
+  person, where `people` and `crewRole` are as before (#634).
+
 - `DiscoverMovieFilter.companiesJoin` and `DiscoverTVSeriesFilter.companiesJoin`
   — match titles by any of the `companies` (`.or`) instead of all of them, as
   `genresJoin` and `keywordsJoin` already do. Also available as
@@ -392,6 +398,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     dropped the genre, the date or the person. A prompt with a word the rules do
     not know still goes to the model. "highly rated movies like Inception" keeps
     to the highly rated ones (#612).
+  - "movies with Tom Hanks directed by Steven Spielberg" returns the films with
+    the one in them that the other directed. It was read as one name, and
+    returned the popular list. "written by", "music by" and "starring" work too,
+    in either order, as do "Tom Hanks movies directed by Steven Spielberg" and
+    "Steven Spielberg movies with Tom Hanks". When one name is nobody's, it is
+    reported as unresolved and the other person's films are returned (#634).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.
