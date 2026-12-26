@@ -250,10 +250,10 @@ extension SearchPlanExecutor {
             var relaxed = false
             for (level, variant) in ladder.enumerated() {
                 let filter = tvFilter(plan: plan, inputs: variant)
-                let isAsked = variant.hasSubject && variant.releaseWindow != nil
-                    ? try await isTVSeriesAsked(for: plan)
-                    : { _ in true }
-                let series = try await dataSource.discoverTVSeries(filter: filter, sortedBy: nil).filter(isAsked)
+                let window = plan.list == .upcoming ? variant.releaseWindow : nil
+                let series = try await dataSource.discoverTVSeries(filter: filter, sortedBy: nil).filter {
+                    window?.contains($0.firstAirDate) ?? true
+                }
                 if !series.isEmpty || level == ladder.count - 1 {
                     chosen = series
                     relaxed = level > 0 && !series.isEmpty

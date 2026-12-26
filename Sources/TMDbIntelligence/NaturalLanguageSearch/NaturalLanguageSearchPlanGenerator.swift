@@ -248,10 +248,12 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         return [name]
     }
 
-    /// The nationality in front of "movies", as in "best French films".
+    /// The nationality in front of "movies", as in "the best French films".
     static func origin(prompt: String, normalized: String) -> SearchPlanLexicon.Origin? {
         wordsBeforeSuffix(prompt: prompt, normalized: normalized)
-            .map(TitleExtractor.droppingRequestWords).flatMap(SearchPlanLexicon.origin)
+            .map(TitleExtractor.droppingArticleBeforeRequest)
+            .map(TitleExtractor.droppingRequestWords)
+            .flatMap(SearchPlanLexicon.origin)
     }
 
     /// The words in front of "movies", "films" or "shows", as typed. Nil when the

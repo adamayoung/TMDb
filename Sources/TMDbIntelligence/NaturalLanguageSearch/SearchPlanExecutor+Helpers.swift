@@ -103,16 +103,22 @@ extension SearchPlanExecutor {
         var firstAirDateYear: Int?
         var firstAirDateMin: Date?
         var firstAirDateMax: Date?
-        if let bounds = inputs.bounds {
+        let upcomingStart = plan.list == .upcoming ? inputs.releaseWindow?.start : nil
+        if let bounds = inputs.bounds, let upcomingStart {
+            // "upcoming British tv shows this year" asks for the rest of the year.
+            firstAirDateMin = startOfYear(bounds.from).map { max($0, upcomingStart) }
+            firstAirDateMax = endOfYear(bounds.to)
+        } else if let bounds = inputs.bounds {
             if bounds.from == bounds.to {
                 firstAirDateYear = bounds.from
             } else {
                 firstAirDateMin = startOfYear(bounds.from)
                 firstAirDateMax = endOfYear(bounds.to)
             }
-        } else if plan.list == .upcoming {
-            firstAirDateMin = inputs.releaseWindow?.start
+        } else {
+            firstAirDateMin = upcomingStart
         }
+        let episodes = inputs.releaseWindow == nil ? nil : episodeDates(for: plan)
 
         let companies = inputs.studioIDs.isEmpty ? inputs.companyIDs : inputs.studioIDs
         return DiscoverTVSeriesFilter(
@@ -121,6 +127,8 @@ extension SearchPlanExecutor {
             firstAirDateYear: firstAirDateYear,
             firstAirDateMin: firstAirDateMin,
             firstAirDateMax: firstAirDateMax,
+            airDateMin: episodes?.first,
+            airDateMax: episodes?.last,
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
             companies: companies.isEmpty ? nil : companies,
             runtimeMin: Self.runtimeFloor(below: inputs.runtimeMax),
@@ -130,6 +138,18 @@ extension SearchPlanExecutor {
             withPeople: inputs.castIDs.isEmpty && inputs.crewIDs.isEmpty ? nil : inputs.castIDs + inputs.crewIDs,
             companiesJoin: inputs.studioIDs.isEmpty ? nil : .or
         )
+    }
+
+    /// The days a series on now has an episode on. TMDb's own list of series on the
+    /// air covers a week.
+    private func episodeDates(for plan: SearchPlan) -> (first: Date, last: Date)? {
+        guard plan.list == .airingToday || plan.list == .nowPlaying,
+              let today = day(fromToday: 0),
+              let last = plan.list == .airingToday ? today : day(fromToday: 6)
+        else {
+            return nil
+        }
+        return (today, last)
     }
 
     /// A runtime ceiling on its own also matches every title whose runtime TMDb

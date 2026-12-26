@@ -136,18 +136,22 @@ extension SearchPlanExecutor {
 
     /// The person one of several names stands for. In "Tom Hanks and dogs" the
     /// capitals say that "dogs" is not a name, so a word without one counts only
-    /// when it is the whole of somebody's name: "Tom Hanks and meg ryan".
+    /// when it is the whole of somebody's name: "Tom Hanks and meg ryan". Without
+    /// any capitals to go by, "vampires and werewolves" still finds two people, so
+    /// there they have to be known: "denzel and zendaya".
     private func person(
         named name: String,
         amongNames names: [String],
         crewRole: String?
     ) async throws -> PersonListItem? {
         let person = try await person(named: name, crewRole: crewRole)
-        let isCapitalised = name.contains(where: \.isUppercase)
-        guard !isCapitalised, names.contains(where: { $0.contains(where: \.isUppercase) }) else {
+        guard let person, !name.contains(where: \.isUppercase) else {
             return person
         }
-        return person.flatMap { TitleMatch(title: $0.name, query: name) == .exact ? $0 : nil }
+        let isName = names.contains { $0.contains(where: \.isUppercase) }
+            ? TitleMatch(title: person.name, query: name) == .exact
+            : Self.isKnownPerson(person, named: name)
+        return isName ? person : nil
     }
 
     /// The people name recognition finds in a name nobody has, such as Sean

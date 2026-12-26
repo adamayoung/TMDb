@@ -163,6 +163,20 @@ struct SearchPlanExecutorByPersonTests {
         #expect(result.degradations == [.unresolvedPerson("dogs")])
     }
 
+    /// TMDb's person search finds somebody for each of these.
+    @Test("two lowercase words are only people when they are known", arguments: [
+        ("vampires and werewolves", 0.2, nil), ("denzel and zendaya", 6.0, [7])
+    ] as [(String, Double, [Int]?)])
+    func lowercaseWords(_ names: String, popularity: Double, cast: [Int]?) async throws {
+        dataSource.searchPeopleHandler = {
+            $0 == names ? [] : [NLSFixture.person(id: 7, name: "Ann \($0)", popularity: popularity)]
+        }
+
+        _ = try await executor.execute(SearchPlan(intent: .byPerson, people: [names]))
+
+        #expect(dataSource.lastMovieFilter?.withCast.map(Set.init) == cast.map(Set.init))
+    }
+
     @Test("a whole name typed in lowercase beside another is a person")
     func lowercaseNameBesideName() async throws {
         stubPeople()

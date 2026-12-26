@@ -29,7 +29,10 @@ struct SearchPlanOriginTests {
         ("Japanese films", "ja"),
         ("Best Korean movies", "ko"),
         ("show me Spanish films", "es"),
-        ("Bollywood movies", "hi")
+        ("Bollywood movies", "hi"),
+        ("the best French films", "fr"),
+        ("French-language films", "fr"),
+        ("best Spanish language movies", "es")
     ])
     func language(_ prompt: String, code: String) {
         #expect(planner.confidentPlan(for: prompt) == SearchPlan(intent: .browse, originalLanguage: code))
@@ -51,6 +54,9 @@ struct SearchPlanOriginTests {
     func slots() {
         #expect(planner.confidentPlan(for: "British tv shows from the 90s") == SearchPlan(
             intent: .browse, mediaType: .tv, originCountry: "GB", date: .decade(1990)
+        ))
+        #expect(planner.confidentPlan(for: "British television shows") == SearchPlan(
+            intent: .browse, mediaType: .tv, originCountry: "GB"
         ))
         #expect(planner.confidentPlan(for: "French movies under 90 minutes") == SearchPlan(
             intent: .browse, originalLanguage: "fr", runtimeMaxMinutes: 90
@@ -74,6 +80,7 @@ struct SearchPlanOriginTests {
         ("French Stewart movies", SearchPlan(intent: .byPerson, people: ["French Stewart"])),
         ("movies with Dawn French", SearchPlan(intent: .byPerson, people: ["Dawn French"])),
         ("American Movie", SearchPlan(intent: .find, title: "American Movie")),
+        ("Body Language movies", SearchPlan(intent: .byPerson, people: ["Body Language"])),
         ("American Pie movies", SearchPlan(intent: .byPerson, people: ["American Pie"]))
     ])
     func namesAndTitles(_ prompt: String, plan: SearchPlan) {

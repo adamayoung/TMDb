@@ -28,7 +28,11 @@ extension SearchPlanLexicon {
     /// every co-producing country, so films from France start with *Terminator 2*,
     /// while films in French start with *Amélie*.
     static func origin(_ words: String) -> Origin? {
-        let words = normalize(words)
+        var words = normalize(words)
+        // "French-language films" and "British television shows".
+        for ending in [" language", " television"] where words.hasSuffix(ending) {
+            words.removeLast(ending.count)
+        }
         return languages[words].map(Origin.language) ?? countries[words].map(Origin.country)
     }
 

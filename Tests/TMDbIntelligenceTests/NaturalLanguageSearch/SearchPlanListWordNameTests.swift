@@ -100,6 +100,35 @@ struct SearchPlanListWordNameTests {
         #expect(dataSource.lastTVFilter?.firstAirDateMin != nil)
     }
 
+    @Test("a year beside upcoming series leaves only the rest of that year")
+    func upcomingSeriesThisYear() async throws {
+        dataSource.discoverTVSeriesResult = [NLSFixture.tvSeries(id: 2, year: 2027)]
+
+        _ = try await search("upcoming British tv shows this year")
+
+        let filter = try #require(dataSource.lastTVFilter)
+        let start = try #require(filter.firstAirDateMin)
+        let end = try #require(filter.firstAirDateMax)
+        #expect(filter.firstAirDateYear == nil)
+        #expect(start > NLSFixture.date(year: 2026))
+        #expect(end < NLSFixture.date(year: 2027))
+    }
+
+    @Test("series on now are asked for by the date of their episodes", arguments: [
+        ("British tv shows airing today", 0.0), ("British tv shows now playing", 6.0)
+    ])
+    func seriesOnNow(_ prompt: String, days: Double) async throws {
+        dataSource.discoverTVSeriesResult = [NLSFixture.tvSeries(id: 1, year: 1985)]
+
+        let result = try await search(prompt)
+
+        #expect(result.tvSeries.map(\.id) == [1])
+        #expect(!result.degradations.contains(.relaxedConstraints))
+        let filter = try #require(dataSource.lastTVFilter)
+        let start = try #require(filter.airDateMin)
+        #expect(filter.airDateMax == start.addingTimeInterval(days * 86400))
+    }
+
     @Test("a well-known title beside a list word is still the title")
     func title() async throws {
         dataSource.searchPeopleResult = [NLSFixture.person(id: 7, name: "Harry Potter", popularity: 0.04)]
@@ -116,6 +145,13 @@ struct SearchPlanListWordNameTests {
     func obscureName() async throws {
         dataSource.searchPeopleResult = [NLSFixture.person(id: 7, name: "Arthur Weekend", popularity: 0.2)]
         dataSource.searchMoviesResult = [NLSFixture.movie(id: 1, title: "Weekend Away", votes: 90)]
+
+        #expect(try await search("popular Weekend movies").movies.map(\.id) == [99])
+    }
+
+    @Test("somebody obscure with a word for a name leaves the list")
+    func obscureWholeName() async throws {
+        dataSource.searchPeopleResult = [NLSFixture.person(id: 7, name: "Weekend", popularity: 0.2)]
 
         #expect(try await search("popular Weekend movies").movies.map(\.id) == [99])
     }

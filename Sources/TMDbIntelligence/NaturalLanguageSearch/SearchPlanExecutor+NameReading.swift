@@ -101,10 +101,7 @@ extension SearchPlanExecutor {
             return nil
         }
         let mayBeStudio = plan.companies.allSatisfy { $0 == name }
-        let minimum = plan.list == nil ? 0 : NameEvidence.minimumBesideListWord(for: plan.mediaType)
-        if let reading = try await reading(
-            of: name, mediaType: plan.mediaType, mayBeStudio: mayBeStudio, minimum: minimum
-        ) {
+        if let reading = try await reading(of: name, in: plan, mayBeStudio: mayBeStudio) {
             return reading
         }
         // "Best Batman" asks for Batman, but only once nothing is called "Best Batman".
@@ -112,24 +109,23 @@ extension SearchPlanExecutor {
         guard core != name, !core.isEmpty else {
             return nil
         }
-        return try await reading(
-            of: core, mediaType: plan.mediaType, mayBeStudio: mayBeStudio, minimum: minimum
-        )
+        return try await reading(of: core, in: plan, mayBeStudio: mayBeStudio)
     }
 
     /// The best supported reading of a name. See ``NameEvidence``.
     private func reading(
         of name: String,
-        mediaType: SearchPlan.MediaType?,
-        mayBeStudio: Bool,
-        minimum: Double
+        in plan: SearchPlan,
+        mayBeStudio: Bool
     ) async throws -> NameReading? {
+        let mediaType = plan.mediaType
+        let minimum = plan.list == nil ? 0 : NameEvidence.minimumBesideListWord(for: mediaType)
         async let namedPerson = person(named: name, crewRole: nil)
         async let namedTitles = searchTitles(name, mediaType: mediaType)
         let (person, titles) = try await (namedPerson, namedTitles)
 
         var best: (reading: NameReading, evidence: Double)?
-        if let person {
+        if let person, plan.list == nil || Self.isKnownPerson(person, named: name) {
             best = (.person(person), NameEvidence.person(person, name: name, mediaType: mediaType))
         }
         if let evidence = NameEvidence.titles(titles, name: name), evidence > best?.evidence ?? -1 {
