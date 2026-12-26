@@ -39,7 +39,13 @@ extension SearchPlanExecutor {
     /// Finds movies with discover, and drops those it lets through that the release
     /// window and runtime rule out.
     func discoverMovies(for plan: SearchPlan, inputs: ResolvedInputs) async throws -> [MovieListItem] {
-        let movies = try await dataSource.discoverMovies(filter: movieFilter(plan: plan, inputs: inputs), sortedBy: nil)
+        let filter = movieFilter(plan: plan, inputs: inputs)
+        if let films = inputs.crewFilms {
+            let movies = try await discoverMovies(filter: filter, among: films, releasedIn: inputs.releaseWindow)
+            // Each runtime is a request, so no more are read than fit in the result.
+            return inputs.hasRuntime ? try await matchingRuntime(cap(movies), inputs: inputs) : movies
+        }
+        let movies = try await dataSource.discoverMovies(filter: filter, sortedBy: nil)
             .filter { inputs.releaseWindow?.contains($0.releaseDate) ?? true }
         return try await matchingRuntime(movies, inputs: inputs)
     }

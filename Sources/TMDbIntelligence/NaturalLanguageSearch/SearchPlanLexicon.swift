@@ -263,9 +263,15 @@ enum SearchPlanLexicon {
     /// A crew role implied by a `byPerson` lead ("films directed by X" → Director),
     /// so the executor can filter the discover query by crew rather than cast.
     ///
-    /// A plain "movies by X" also means the titles X made. TMDb's discover filter
-    /// matches any crew job, so "Director" covers producing and writing too.
-    static func crewRoleForByPerson(_ text: String) -> String? {
+    /// A plain "movies by X" names no job, but directing is what it usually means.
+    static func crewRoleForByPerson(_ text: String) -> (role: String, isImplied: Bool)? {
+        if let role = namedCrewRole(text) {
+            return (role, false)
+        }
+        return contains(text, anyOf: ["movies by", "movie by", "films by", "film by"]) ? ("Director", true) : nil
+    }
+
+    private static func namedCrewRole(_ text: String) -> String? {
         if contains(text, "directed by") {
             return "Director"
         }
@@ -274,9 +280,6 @@ enum SearchPlanLexicon {
         }
         if contains(text, anyOf: ["composed by", "music by", "scored by"]) {
             return "Original Music Composer"
-        }
-        if contains(text, anyOf: ["movies by", "movie by", "films by", "film by"]) {
-            return "Director"
         }
         return nil
     }

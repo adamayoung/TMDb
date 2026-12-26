@@ -338,7 +338,7 @@ extension SearchPlanExecutor {
                 break
             }
         }
-        if relaxed { degradations.append(.relaxedConstraints) }
+        if relaxed, !degradations.contains(.relaxedConstraints) { degradations.append(.relaxedConstraints) }
         let movies = applyExclusions(chosen, plan: plan, name: { $0.title }, into: &degradations)
         return NaturalLanguageSearchResult(
             interpretation: plan.interpretationText,
