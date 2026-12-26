@@ -72,6 +72,9 @@ protocol NaturalLanguageSearchDataSource: Sendable {
     /// TMDb's discover/tv cannot filter by person.
     func tvSeriesCredits(forPerson id: Person.ID) async throws -> PersonTVSeries
 
+    /// The crew credits a person has on movies, one for each job they did.
+    func movieCrewCredits(forPerson id: Person.ID) async throws -> [MovieCrewCredit]
+
     /// The credits for a movie.
     func movieCredits(forMovie id: Movie.ID) async throws -> ShowCredits
 

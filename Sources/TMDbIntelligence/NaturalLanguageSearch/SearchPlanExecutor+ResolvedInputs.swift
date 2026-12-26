@@ -21,6 +21,8 @@ extension SearchPlanExecutor {
         var castIDs: [Person.ID] = []
         /// The people whose films are those they worked on.
         var crewIDs: [Person.ID] = []
+        /// Which films of the people in `crewIDs` count.
+        var crewFilms: CrewFilms?
         var originalLanguage: String?
         var originCountry: String?
         var bounds: (from: Int, to: Int)?
@@ -92,12 +94,13 @@ extension SearchPlanExecutor {
         let cast = plan.crewRole == nil ? people.filter(\.isActor) : []
         let crew = plan.crewRole == nil ? people.filter { !$0.isActor } : people
 
-        var inputs = ResolvedInputs(
+        var inputs = try await ResolvedInputs(
             genreIDs: genreIDs,
             companyIDs: companyIDs,
             studioIDs: studioIDs,
             castIDs: cast.map(\.id),
             crewIDs: crew.map(\.id),
+            crewFilms: plan.mediaType == .tv ? nil : crewFilms(of: crew, for: plan),
             originalLanguage: Self.nonBlank(plan.originalLanguage),
             originCountry: Self.nonBlank(plan.originCountry),
             bounds: bounds(for: plan),

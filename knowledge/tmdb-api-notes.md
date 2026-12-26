@@ -399,6 +399,16 @@ maps to `release_date.*`.
 `with_companies=420,7505` asks for titles made by both companies and `420|7505`
 for either, as for genres and keywords. `DiscoverFilterJoin` covers all three.
 
+### `with_crew` matches any job, being thanked included
+
+*2026-12-26 (issue #609).* `/discover/movie?with_crew=608` (Hayao Miyazaki) has
+*Avengers: Age of Ultron*, where his credit is `Thanks`. There is no job parameter.
+The jobs are in `/person/{id}/movie_credits`. For 13 film-makers, discover had no
+film that was missing from those credits, left out about 2% of them, and filled
+every page but the last. TMDb files novels, characters and original stories under
+the Writing department with jobs of their own, not `Writer`
+([ADR-0037](decisions/0037-credits-decide-a-film-makers-films.md)).
+
 ### `with_origin_country` includes every co-producer
 
 *2026-12-25 (issue #606).* `/discover/movie?with_origin_country=FR` starts with

@@ -318,6 +318,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     longer taken for another language. "cast of La vita è bella", "movies like
     Cidade de Deus" and "Meg Ryan films" found nothing without the on-device
     model (#617).
+  - "movies directed by Steven Spielberg" returns the films he directed, "movies
+    written by Aaron Sorkin" those with a writing credit and "music by Hans Zimmer"
+    those he composed for. Any crew job counted, so films he had only produced came
+    first. "Hayao Miyazaki movies" starts with the films he directed and leaves out
+    those that only thank him. "movies by" somebody known for another job behind the
+    camera, such as Stephen King, returns their work in that job. A job the person
+    never did gives their other films, with `relaxedConstraints` (#609).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.

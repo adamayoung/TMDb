@@ -186,6 +186,10 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
         )
     }
 
+    func movieCrewCredits(forPerson id: Person.ID) async throws -> [MovieCrewCredit] {
+        try await people.movieCredits(forPerson: id).crew
+    }
+
     func movieCredits(forMovie id: Movie.ID) async throws -> ShowCredits {
         try await movies.credits(forMovie: id)
     }

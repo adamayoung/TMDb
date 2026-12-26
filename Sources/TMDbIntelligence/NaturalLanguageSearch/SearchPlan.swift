@@ -241,12 +241,16 @@ public struct SearchPlan: Sendable, Equatable {
     ///
     /// A crew role named in the prompt, for example `"Director"`.
     ///
-    /// - Note: For the ``Intent/byPerson`` intent this narrows results to titles
-    ///   where the person had a crew credit, but not to the specific job — TMDb's
-    ///   discover `with_crew` filter has no job dimension. The ``Intent/crewRole``
-    ///   intent (with a `title`) filters by the exact job.
+    /// - Note: For the ``Intent/byPerson`` intent this narrows movies to those the
+    ///   person has a credit in that job on. A person with no such credit gives their
+    ///   other work, with ``SearchDegradation/relaxedConstraints``. TV series are not
+    ///   narrowed to the job: they are those the person had any crew credit on.
     ///
     public let crewRole: String?
+
+    /// Whether `crewRole` is only what "movies by X" suggests, and not a job the
+    /// prompt names. What X is known for decides then.
+    var isCrewRoleImplied = false
 
     ///
     /// Genre names mentioned in the prompt.

@@ -180,13 +180,11 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         // keeps them. Genre is deferred to the fallback by the classifier (a
         // leading genre cue abstains), so it is not extracted here. A directing or
         // writing lead ("films directed by X") sets a crew role so the executor
-        // filters by crew rather than cast.
-        return filteredPlan(
-            .byPerson,
-            people: people,
-            crewRole: SearchPlanLexicon.crewRoleForByPerson(normalizedRequest),
-            normalized: normalized
-        )
+        // returns their work rather than their appearances.
+        let crewRole = SearchPlanLexicon.crewRoleForByPerson(normalizedRequest)
+        var plan = filteredPlan(.byPerson, people: people, crewRole: crewRole?.role, normalized: normalized)
+        plan.isCrewRoleImplied = crewRole?.isImplied ?? false
+        return plan
     }
 
     /// A plan answered by a discover query, with the filters the prompt gives.

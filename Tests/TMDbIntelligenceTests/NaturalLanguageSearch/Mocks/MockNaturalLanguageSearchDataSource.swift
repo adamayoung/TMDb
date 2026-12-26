@@ -74,6 +74,9 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
         var discoverMoviesCallCount = 0
         var discoverMoviesSorts: [MovieSort?] = []
         var personTVCreditsIDs: [Person.ID] = []
+        var personMovieCrewCredits: [Person.ID: [MovieCrewCredit]] = [:]
+        var personMovieCrewCreditsIDs: [Person.ID] = []
+        var discoverMoviesPageNumbers: [Int] = []
     }
 
     func withLock<R>(_ body: (inout Storage) -> R) -> R {
@@ -242,6 +245,7 @@ extension MockNaturalLanguageSearchDataSource {
             storage.lastMovieSort = sortedBy
             storage.discoverMoviesCallCount += 1
             storage.discoverMoviesSorts.append(sortedBy)
+            storage.discoverMoviesPageNumbers.append(page ?? 1)
             return (
                 storage.discoverMoviesHandler,
                 storage.discoverMoviesPages.map { $0[page ?? 1] ?? [] } ?? storage.discoverMoviesResult

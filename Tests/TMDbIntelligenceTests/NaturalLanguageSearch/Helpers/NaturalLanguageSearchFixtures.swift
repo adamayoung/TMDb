@@ -72,6 +72,13 @@ enum NLSFixture {
         CastMember(id: id, creditID: "c\(id)", name: name, character: "Character", order: order)
     }
 
+    static func crewCredit(movie id: Int, job: String, department: String) -> MovieCrewCredit {
+        MovieCrewCredit(
+            id: id, title: "Movie", originalTitle: "Movie", originalLanguage: "en", overview: "", genreIDs: [],
+            job: job, department: department, creditID: "\(id)-\(job)"
+        )
+    }
+
     static func crewMember(id: Int, name: String, job: String) -> CrewMember {
         CrewMember(id: id, creditID: "w\(id)", name: name, job: job, department: job)
     }

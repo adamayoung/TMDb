@@ -272,16 +272,15 @@ extension SearchPlanExecutor {
         var chosen: [MovieListItem] = []
         var relaxed = false
         for (level, variant) in ladder.enumerated() {
-            let filter = movieFilter(plan: plan, inputs: variant)
-            let movies = try await dataSource.discoverMovies(filter: filter, sortedBy: nil)
-                .filter { variant.releaseWindow?.contains($0.releaseDate) ?? true }
+            let movies = try await discoverMovies(for: plan, inputs: variant)
             if !movies.isEmpty || level == ladder.count - 1 {
                 chosen = movies
                 relaxed = level > 0 && !movies.isEmpty
                 break
             }
         }
-        if relaxed { degradations.append(.relaxedConstraints) }
+        let isSubstitute = inputs.crewFilms?.isSubstitute == true && !chosen.isEmpty
+        if relaxed || isSubstitute { degradations.append(.relaxedConstraints) }
         let movies = applyExclusions(chosen, plan: plan, name: { $0.title }, into: &degradations)
         return NaturalLanguageSearchResult(
             interpretation: plan.interpretationText,
