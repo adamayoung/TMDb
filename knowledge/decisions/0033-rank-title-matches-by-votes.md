@@ -129,6 +129,42 @@ Of 313 titles tried live, 65 changed. The one that arguably got worse is
 Ghosts*. Of the 1,106 prompts used to verify the search in December 2026, only
 "movies like Ocean's 11" resolved differently.
 
+## Amendment, 2026-12-26: a numbered sequel whose title has no number
+
+"Avengers 3" resolved to *The Avengers* (issue #614). Nothing in *Avengers:
+Infinity War* says it is the third film, so all the results were `other` matches and
+the first film had the most votes. Two rules now apply to a title that ends in a
+number from 2 to 99:
+
+- **A film that is plainly not the one asked for gives way to a likelier one.** This
+  applies when the best movie is an `other` match that is the series' title alone
+  (*Thor* for "Thor 3") or carries another number (*Shrek 2* for "Shrek 3"). TMDb's
+  first result takes its place, or else the best result that begins with the series'
+  title. Neither can be such a film itself, and either needs at least a tenth of the
+  score: *Avatar: Fire and Ash* (4,880) replaces *Avatar* (35,296), but *The Thing
+  with Two Heads* (49) does not replace *The Thing* (3,438).
+- **The 100-times rule does not hold back a respelled result that is known by the
+  respelled title**: any match but `other`, with 100 votes or more. "Halloween 3"
+  finds *Halloween III: Season of the Witch* (1,652) over *The Nightmare Before
+  Christmas* (11,082), and "Matrix 2" still does not find *Matrix II* (0).
+
+A TV series keeps its place, because a number after its name is usually a season.
+"Thor 1" is the first film, so it is left alone too.
+
+Tried on 669 sequels typed as "cast of" the name of their TMDb collection and their
+place in it, 547 resolved to the right film before and 559 after, and none of the 547
+moved. None of the 1,106 prompts used to verify the search in December 2026 resolved
+differently.
+
+- Ranking the first film below every other loose match was tried, and sends "The
+  Thing 2" to *The Thing with Two Heads* and "Ocean's 2" to *The Little Mermaid II*.
+- Considering only films that TMDb ranks above the first one was tried too, and
+  loses "How to Train Your Dragon 3" and "Aladdin 3".
+- Between two sequels with no number, the one with more votes can still win,
+  whichever was asked for: "Alvin and the Chipmunks 3" finds the second film.
+- "Blade 3" still finds *Blade Runner 2049*, which begins with "Blade" as much as
+  *Blade: Trinity* does.
+
 ## Alternatives considered
 
 - **Take TMDb's first result.** Right for "E.T." but wrong for "Alien 3",

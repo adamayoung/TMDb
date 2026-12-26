@@ -189,6 +189,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     searched for in digits and then in Roman numerals. A title that is only a
     number still matches as typed, because *Nine* and *9* are different films
     (#603).
+  - A sequel with no number in its own title is found by its number, so "cast of
+    Avengers 3" is *Avengers: Infinity War* and "cast of Thor 3" is *Thor:
+    Ragnarok*. They found the first film, which has more votes. "cast of Halloween
+    3" finds *Halloween III: Season of the Witch* (#614).
   - A question about a title ending in "Movie" now finds that title, such as "cast
     of Bee Movie", "who directed The LEGO Movie" or "movies like Bee Movie". It
     needs the capital, as "Bee Movie" on its own does (#597).
