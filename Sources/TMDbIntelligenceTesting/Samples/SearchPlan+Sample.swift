@@ -25,6 +25,7 @@ public extension SearchPlan {
             companies: [],
             moodTerm: nil,
             date: nil,
+            runtimeMinMinutes: nil,
             runtimeMaxMinutes: nil,
             minRating: nil,
             list: nil

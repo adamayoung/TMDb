@@ -266,6 +266,14 @@ public struct SearchPlan: Sendable, Equatable {
     public let date: RelativeDate?
 
     ///
+    /// A minimum runtime in minutes.
+    ///
+    /// The shortest runtime that matches, so `"at least 2 hours"` gives `120` and
+    /// `"over 2 hours"` gives `121`.
+    ///
+    public let runtimeMinMinutes: Int?
+
+    ///
     /// A maximum runtime in minutes.
     ///
     public let runtimeMaxMinutes: Int?
@@ -299,6 +307,7 @@ public struct SearchPlan: Sendable, Equatable {
     ///   - companies: Production company names mentioned in the prompt.
     ///   - moodTerm: A subjective mood term.
     ///   - date: A symbolic date constraint.
+    ///   - runtimeMinMinutes: A minimum runtime in minutes.
     ///   - runtimeMaxMinutes: A maximum runtime in minutes.
     ///   - minRating: A minimum average rating.
     ///   - list: The curated list requested.
@@ -315,6 +324,7 @@ public struct SearchPlan: Sendable, Equatable {
         companies: [String] = [],
         moodTerm: String? = nil,
         date: RelativeDate? = nil,
+        runtimeMinMinutes: Int? = nil,
         runtimeMaxMinutes: Int? = nil,
         minRating: Double? = nil,
         list: ListKind? = nil
@@ -330,6 +340,7 @@ public struct SearchPlan: Sendable, Equatable {
         self.companies = companies
         self.moodTerm = moodTerm
         self.date = date
+        self.runtimeMinMinutes = runtimeMinMinutes
         self.runtimeMaxMinutes = runtimeMaxMinutes
         self.minRating = minRating
         self.list = list

@@ -100,7 +100,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         )
     }
 
-    /// A curated list narrowed by a date or runtime, answered by a discover query.
+    /// A curated list narrowed by a date, runtime or rating, answered by a discover query.
     /// Discover sorts by popularity, and "top rated" becomes a minimum rating.
     ///
     /// Abstains when the filter is one the parsers cannot express ("classic"),
@@ -108,15 +108,17 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     private func filteredListPlan(normalized: String) -> SearchPlan? {
         let mediaType = SearchPlanLexicon.mediaType(in: normalized)
         let date = RelativeDateParser.parse(normalized)
-        let runtime = RuntimeRatingParser.runtimeMaxMinutes(normalized)
-        guard mediaType != .person, date != nil || runtime != nil else {
+        let runtime = RuntimeRatingParser.runtime(normalized)
+        let hasFilter = date != nil || !runtime.isEmpty || RuntimeRatingParser.numericRating(normalized) != nil
+        guard mediaType != .person, hasFilter else {
             return nil
         }
         return SearchPlan(
             intent: .browse,
             mediaType: mediaType,
             date: date,
-            runtimeMaxMinutes: runtime,
+            runtimeMinMinutes: runtime.min,
+            runtimeMaxMinutes: runtime.max,
             minRating: RuntimeRatingParser.minRating(normalized)
         )
     }
@@ -160,13 +162,15 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         // leading genre cue abstains), so it is not extracted here. A directing or
         // writing lead ("films directed by X") sets a crew role so the executor
         // filters by crew rather than cast.
+        let runtime = RuntimeRatingParser.runtime(normalized)
         return SearchPlan(
             intent: .byPerson,
             mediaType: titleMediaType(normalized),
             people: people,
             crewRole: SearchPlanLexicon.crewRoleForByPerson(normalizedRequest),
             date: RelativeDateParser.parse(normalized),
-            runtimeMaxMinutes: RuntimeRatingParser.runtimeMaxMinutes(normalized),
+            runtimeMinMinutes: runtime.min,
+            runtimeMaxMinutes: runtime.max,
             minRating: RuntimeRatingParser.minRating(normalized),
             list: SearchPlanLexicon.listKind(in: normalized)
         )

@@ -46,6 +46,9 @@ enum TrailingSlotClause {
         guard let first = words.first else {
             return false
         }
+        if RuntimeRatingParser.beginsWithRuntime(words) || RuntimeRatingParser.beginsWithRating(words) {
+            return true
+        }
 
         let rest = words.dropFirst()
         switch first {
@@ -67,16 +70,10 @@ enum TrailingSlotClause {
             return rest.first == "to" && beginsWithDate(rest.dropFirst())
 
         case "up":
-            return rest.first == "to" && (beginsWithDate(rest.dropFirst()) || beginsWithDuration(rest.dropFirst()))
-
-        case "under", "below":
-            return beginsWithDuration(rest)
+            return rest.first == "to" && beginsWithDate(rest.dropFirst())
 
         case "over":
-            return beginsWithDuration(rest) || beginsWithDate(rest)
-
-        case "less", "shorter":
-            return rest.first == "than" && beginsWithDuration(rest.dropFirst())
+            return beginsWithDate(rest)
 
         case "rated":
             return rest.first.map {
@@ -105,11 +102,6 @@ enum TrailingSlotClause {
         }
         return SearchPlanLexicon.isYear(first) || SearchPlanLexicon.isDecade(first)
             || SearchPlanLexicon.spelledDecades[first] != nil
-    }
-
-    /// "90 minutes", "two hours", "an hour and a half".
-    private static func beginsWithDuration(_ words: ArraySlice<String>) -> Bool {
-        RuntimeRatingParser.minutes(at: words) != nil
     }
 
 }

@@ -67,14 +67,14 @@ extension SearchPlanLexicon {
             return true
         }
         return contains(text, anyOf: ["under two hours", "over two hours", "less than"])
-            || RuntimeRatingParser.runtimeMaxMinutes(text) != nil
+            || !RuntimeRatingParser.runtime(text).isEmpty
     }
 
     static func hasRatingCue(_ text: String) -> Bool {
         contains(text, anyOf: [
             "highly rated", "top rated", "well rated", "acclaimed", "critically acclaimed",
             "best rated", "high rating", "good ratings", "well reviewed"
-        ])
+        ]) || RuntimeRatingParser.numericRating(text) != nil
     }
 
     static func hasDiscoverCue(_ text: String) -> Bool {
@@ -142,7 +142,8 @@ extension SearchPlanLexicon {
 
     private static func isSlotStart(_ words: [String], at index: Int) -> Bool {
         let word = words[index]
-        if isSlotStart(word) {
+        if isSlotStart(word) || RuntimeRatingParser.beginsWithRuntime(words[index...])
+            || RuntimeRatingParser.beginsWithRating(words[index...]) {
             return true
         }
         guard index + 1 < words.count else {

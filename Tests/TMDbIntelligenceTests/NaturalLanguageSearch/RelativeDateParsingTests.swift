@@ -161,7 +161,7 @@ struct RuntimeDurationParsingTests {
         ("Tom Hanks movies less than 100 minutes", 100)
     ])
     func ceiling(_ prompt: String, minutes: Int) {
-        #expect(RuntimeRatingParser.runtimeMaxMinutes(SearchPlanLexicon.normalize(prompt)) == minutes)
+        #expect(RuntimeRatingParser.runtime(SearchPlanLexicon.normalize(prompt)).max == minutes)
     }
 
 }

@@ -283,8 +283,7 @@ struct NaturalLanguagePlannerParsingTests {
     }
 
     @Test("a filter the planner cannot express is deferred, not dropped", arguments: [
-        "popular classic movies", "popular actors from the 90s", "popular actors from last year",
-        "popular movies over two hours"
+        "popular classic movies", "popular actors from the 90s", "popular actors from last year"
     ])
     func inexpressibleFilterAbstains(_ prompt: String) {
         #expect(plan(prompt) == nil)

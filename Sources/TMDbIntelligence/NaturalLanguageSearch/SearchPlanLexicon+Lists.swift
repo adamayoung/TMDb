@@ -36,15 +36,15 @@ extension SearchPlanLexicon {
 
     /// Whether a list prompt also asks for something a curated list cannot do.
     ///
-    /// TMDb's curated lists take no date or runtime, so "popular movies from the
-    /// 90s" has to be answered another way. The trending, now-playing, upcoming and
-    /// airing-today lists are already about the present, so "this year" adds
+    /// TMDb's curated lists take no date, runtime or rating, so "popular movies from
+    /// the 90s" has to be answered another way. The trending, now-playing, upcoming
+    /// and airing-today lists are already about the present, so "this year" adds
     /// nothing to them and only an explicit date counts.
     static func isFilteredList(_ text: String) -> Bool {
         guard let kind = listKind(in: text) else {
             return false
         }
-        if hasRuntimeCue(text) {
+        if hasRuntimeCue(text) || RuntimeRatingParser.numericRating(text) != nil {
             return true
         }
         let date = RelativeDateParser.parse(text)

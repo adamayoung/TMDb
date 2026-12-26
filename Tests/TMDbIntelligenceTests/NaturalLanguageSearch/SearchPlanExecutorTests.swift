@@ -74,6 +74,7 @@ struct SearchPlanExecutorTests {
     @Test("exact year, runtime, and rating map to filter fields")
     func exactYearRuntimeRating() async throws {
         dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1)]
+        dataSource.movieRuntimes = [1: .seconds(100 * 60)]
 
         _ = try await executor.execute(
             SearchPlan(intent: .browse, date: .exactYear(2019), runtimeMaxMinutes: 120, minRating: 7)

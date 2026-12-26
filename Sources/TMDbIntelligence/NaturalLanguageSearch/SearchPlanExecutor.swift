@@ -120,6 +120,7 @@ struct SearchPlanExecutor {
             companies: plan.companies,
             moodTerm: plan.moodTerm,
             date: plan.date,
+            runtimeMinMinutes: plan.runtimeMinMinutes,
             runtimeMaxMinutes: plan.runtimeMaxMinutes,
             minRating: plan.minRating,
             list: plan.list
@@ -281,8 +282,9 @@ extension SearchPlanExecutor {
         var relaxed = false
         for (level, variant) in ladder.enumerated() {
             let filter = movieFilter(plan: plan, inputs: variant)
-            let movies = try await dataSource.discoverMovies(filter: filter, sortedBy: nil)
+            let found = try await dataSource.discoverMovies(filter: filter, sortedBy: nil)
                 .filter { variant.releaseWindow?.contains($0.releaseDate) ?? true }
+            let movies = try await matchingRuntime(found, inputs: variant)
             if !movies.isEmpty || level == ladder.count - 1 {
                 chosen = movies
                 relaxed = level > 0 && !movies.isEmpty
@@ -306,12 +308,12 @@ extension SearchPlanExecutor {
         let isListWordRating = plan.list != nil && !plan.people.isEmpty
         return !inputs.genreIDs.isEmpty || !inputs.companyIDs.isEmpty
             || !inputs.castIDs.isEmpty || !inputs.crewIDs.isEmpty || inputs.bounds != nil
-            || inputs.runtimeMax != nil || (inputs.minRating != nil && !isListWordRating)
+            || inputs.hasRuntime || (inputs.minRating != nil && !isListWordRating)
     }
 
     ///
     /// Builds progressively relaxed inputs: full, then dropping companies, the
-    /// date window, genres, the rating floor, and finally the runtime ceiling.
+    /// date window, genres, the rating floor, and finally the runtime.
     /// Only adds a step when it actually drops something, so legitimate
     /// single-constraint queries aren't re-run. Genre, rating, and runtime — the
     /// constraints closest to user intent — are relaxed last.
@@ -336,7 +338,7 @@ extension SearchPlanExecutor {
             current = current.dropping(rating: true)
             ladder.append(current)
         }
-        if current.runtimeMax != nil {
+        if current.hasRuntime {
             current = current.dropping(runtime: true)
             ladder.append(current)
         }

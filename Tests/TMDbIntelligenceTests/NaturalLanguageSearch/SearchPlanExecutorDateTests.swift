@@ -67,6 +67,7 @@ struct SearchPlanExecutorDateTests {
     @Test("a runtime ceiling leaves out titles with no runtime")
     func runtimeCeilingLeavesOutUnknownRuntimes() async throws {
         dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1)]
+        dataSource.movieRuntimes = [1: .seconds(80 * 60)]
 
         _ = try await executor.execute(SearchPlan(intent: .browse, runtimeMaxMinutes: 90))
 

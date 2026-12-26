@@ -230,14 +230,19 @@ extension SearchPlanExecutor {
         }
 
         let window = releaseWindow(for: plan)
-        movies = narrowed(movies, minRating: plan.minRating, rating: \.voteAverage, into: &degradations) {
+        movies = narrowed(
+            movies,
+            minRating: plan.minRating,
+            rating: Self.rating,
+            into: &degradations
+        ) {
             window?.contains($0.releaseDate) ?? true
         }
         if !tvSeries.isEmpty {
             tvSeries = try await narrowed(
                 tvSeries,
                 minRating: plan.minRating,
-                rating: \.voteAverage,
+                rating: Self.rating,
                 into: &degradations,
                 isAsked: isTVSeriesAsked(for: plan)
             )
