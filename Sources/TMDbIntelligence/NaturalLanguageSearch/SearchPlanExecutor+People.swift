@@ -77,12 +77,13 @@ extension SearchPlanExecutor {
         if let person {
             return [person]
         }
+        let isAnswerableWithoutThem = plan.isAnswerableWithoutName || plan.people.count + plan.crew.count > 1
         return try await resolvePeople(
             plan.people,
             crewRole: plan.crewRole,
             mediaType: plan.mediaType,
             mustBeKnown: plan.list != nil
-                || (plan.isAnswerableWithoutName && (plan.crewRole == nil || plan.isCrewRoleImplied)),
+                || (isAnswerableWithoutThem && (plan.crewRole == nil || plan.isCrewRoleImplied)),
             into: &degradations
         )
     }
@@ -321,7 +322,7 @@ extension SearchPlanExecutor {
         _ plan: SearchPlan,
         degradations: inout [SearchDegradation]
     ) async throws -> NaturalLanguageSearchResult {
-        let query = plan.people.joined(separator: " ")
+        let query = (plan.people + plan.crew.map(\.name)).joined(separator: " ")
         guard plan.intent == .byPerson, !query.isEmpty else {
             return try await executeUnderspecified(plan, degradations: &degradations)
         }

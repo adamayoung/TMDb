@@ -1,0 +1,246 @@
+//
+//  CreditedPeople.swift
+//  TMDb
+//
+//  Copyright © 2026 Adam Young.
+//
+
+import Foundation
+import TMDb
+
+///
+/// The people in a prompt that names more than one, each after a phrase that says what
+/// they did: "movies with Tom Hanks directed by Steven Spielberg", "Steven Spielberg
+/// movies with Tom Hanks".
+///
+/// Only prompts for movies are read, because TMDb cannot filter TV series by person.
+///
+struct CreditedPeople: Equatable {
+
+    /// Those named without a job.
+    let people: [String]
+
+    /// Those named with one.
+    let crew: [SearchPlan.CrewCredit]
+
+    /// Whether every name is certainly one. "time travel movies directed by James
+    /// Cameron" is written like "tom hanks movies directed by Steven Spielberg".
+    let isNameCertain: Bool
+
+    /// Reads a prompt, or returns `nil` when it does not name two people this way.
+    init?(_ prompt: String) {
+        let words = prompt.split(whereSeparator: \.isWhitespace).map(String.init)
+        let clauses = Self.clauses(in: words)
+        guard let first = clauses.first, SearchPlanLexicon.titleLeads(in: SearchPlanLexicon.normalize(prompt)).isEmpty,
+              !SearchPlanLexicon.asksForTVSeries(SearchPlanLexicon.normalize(prompt)),
+              let subject = Subject(words[..<first.start], isBeforeWith: first.lead.phrase == ["with"]),
+              clauses.allSatisfy({ !$0.name.isEmpty }),
+              clauses.count + (subject.name == nil ? 0 : 1) > 1
+        else {
+            return nil
+        }
+        self.people = [subject.name].compactMap(\.self) + clauses.filter { $0.lead.role == nil }.map(\.name)
+        self.crew = clauses.compactMap(\.credit)
+        self.isNameCertain = subject.isNameCertain
+    }
+
+    /// The words of the normalized prompt that are not a name.
+    func words(around text: String) -> String {
+        (people + crew.map(\.name)).reduce(" \(text) ") { words, name in
+            words.replacingOccurrences(of: " \(SearchPlanLexicon.normalize(name)) ", with: " ")
+        }
+        .trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Those a prompt of any shape names after a phrase for a job: "something with Tom
+    /// Hanks in it, directed by Steven Spielberg".
+    static func crew(in prompt: String) -> [SearchPlan.CrewCredit] {
+        clauses(in: prompt.split(whereSeparator: \.isWhitespace).map(String.init))
+            .filter { !$0.name.isEmpty }
+            .compactMap(\.credit)
+    }
+
+}
+
+extension SearchPlan {
+
+    /// Moves the people a prompt names for a job from `people` to `crew`, when it names
+    /// somebody else too. Neither name recognition nor the on-device model says which of
+    /// two people has the job.
+    mutating func separateCrew(namedIn prompt: String) {
+        guard crew.isEmpty, !SearchPlanLexicon.asksForTVSeries(SearchPlanLexicon.normalize(prompt)) else {
+            return
+        }
+        let credits = CreditedPeople.crew(in: prompt)
+        let others = people.filter { person in
+            !credits.contains {
+                SearchPlanLexicon.contains(SearchPlanLexicon.normalize($0.name), SearchPlanLexicon.normalize(person))
+            }
+        }
+        guard !credits.isEmpty, !others.isEmpty else {
+            return
+        }
+        people = others
+        crew = credits
+        crewRole = nil
+        isCrewRoleImplied = false
+    }
+
+}
+
+// MARK: - The words before the first phrase
+
+extension CreditedPeople {
+
+    /// What comes before the first phrase that a name follows: nothing, words that ask
+    /// for movies, or a name and "movies".
+    private struct Subject {
+
+        var name: String?
+        var isNameCertain = true
+
+        init?(_ words: ArraySlice<String>, isBeforeWith: Bool) {
+            let text = words.joined(separator: " ")
+            let normalized = SearchPlanLexicon.trimmingTrailingSlots(SearchPlanLexicon.normalize(text))
+            let parts = normalized.split(separator: " ").map(String.init)
+            guard let last = parts.last else {
+                // "With Tom Hanks" asks for nothing by itself.
+                if words.isEmpty, !isBeforeWith {
+                    return
+                }
+                return nil
+            }
+            guard mediaWords.contains(last) else {
+                return nil
+            }
+            if parts.allSatisfy(ListRequest.isRequestWord) {
+                return
+            }
+
+            guard SearchPlanLexicon.endsLikePersonsWork(normalized), !SearchPlanLexicon.isMovieTitle(text),
+                  NaturalLanguageSearchPlanGenerator.origin(prompt: text, normalized: normalized) == nil
+            else {
+                return nil
+            }
+            let certain = NaturalLanguageSearchPlanGenerator.structuralPeople(prompt: text, normalized: normalized)
+            self.isNameCertain = !certain.isEmpty
+            self.name = certain.first
+                ?? NaturalLanguageSearchPlanGenerator.uncertainName(prompt: text, normalized: normalized)
+            if name == nil {
+                return nil
+            }
+        }
+
+    }
+
+    private static let mediaWords: Set = ["movie", "movies", "film", "films"]
+
+}
+
+// MARK: - Phrases and the names after them
+
+extension CreditedPeople {
+
+    /// A phrase that a name follows, and the job it gives them.
+    private struct Lead {
+
+        let phrase: [String]
+        var role: String?
+
+    }
+
+    private struct Clause {
+
+        let lead: Lead
+        let start: Int
+        let name: String
+
+        var credit: SearchPlan.CrewCredit? {
+            lead.role.map {
+                var credit = SearchPlan.CrewCredit(name: name, role: $0)
+                credit.isRoleImplied = lead.phrase == ["by"]
+                return credit
+            }
+        }
+
+    }
+
+    /// Longer phrases first, so that "with music by" is not "with" and a name.
+    private static let leads = [
+        "written and directed by", "directed and written by", "with music by",
+        "directed by", "written by", "music by", "scored by", "composed by",
+        "starring", "featuring", "with", "by"
+    ].map { phrase in
+        Lead(
+            phrase: phrase.split(separator: " ").map(String.init),
+            role: phrase == "by" ? "Director" : SearchPlanLexicon.namedCrewRole(phrase)
+        )
+    }
+
+    private static func clauses(in words: [String]) -> [Clause] {
+        let normalized = words.map(SearchPlanLexicon.normalize)
+        var found: [(lead: Lead, start: Int)] = []
+        var index = 0
+        while index < words.count {
+            if let lead = lead(at: index, in: words, normalized: normalized, isFirst: found.isEmpty) {
+                found.append((lead, index))
+                index += lead.phrase.count
+            } else {
+                index += 1
+            }
+        }
+        return found.indices.map { position in
+            let (lead, start) = found[position]
+            let end = position + 1 < found.count ? found[position + 1].start : words.count
+            return Clause(lead: lead, start: start, name: name(in: words[(start + lead.phrase.count) ..< end]))
+        }
+    }
+
+    private static func lead(at index: Int, in words: [String], normalized: [String], isFirst: Bool) -> Lead? {
+        guard let lead = leads.first(where: { normalized[index...].starts(with: $0.phrase) }) else {
+            return nil
+        }
+        switch lead.phrase {
+        case ["by"]:
+            // "Movies by" somebody, and not "songs by" them.
+            return index > 0 && mediaWords.contains(normalized[index - 1]) ? lead : nil
+        case ["with"] where !isFirst:
+            return isName(after: index, in: words) ? lead : nil
+        default:
+            return lead
+        }
+    }
+
+    /// Whether a "with" that comes after a name is followed by another, and not by
+    /// "good ratings" or "English subtitles". The capitals say so, or two words in a
+    /// prompt that has no capitals.
+    private static func isName(after index: Int, in words: [String]) -> Bool {
+        let rest = words[(index + 1)...]
+        let end = rest.indices.first { position in
+            leads.contains { rest[position...].map(SearchPlanLexicon.normalize).starts(with: $0.phrase) }
+        }
+        let name = name(in: rest[..<(end ?? rest.endIndex)])
+        let parts = name.split(separator: " ")
+        guard let first = parts.first, let last = parts.last,
+              !SearchPlanLexicon.articles.contains(first.lowercased())
+        else {
+            return false
+        }
+        let hasCapitals = words.contains { $0.contains(where: \.isUppercase) }
+        return hasCapitals
+            ? first.first?.isUppercase == true && last.first?.isUppercase == true
+            : parts.count > 1 && RuntimeRatingParser.minRating("with \(name)") == nil
+    }
+
+    /// The name at the start of some words, without the "and" that joins it to the next
+    /// phrase.
+    private static func name(in words: ArraySlice<String>) -> String {
+        var name = TitleExtractor.personName(from: words.joined(separator: " "), strippingLeads: [])
+            .split(separator: " ")
+        while let last = name.last, ["and", "&"].contains(last.lowercased()) {
+            name.removeLast()
+        }
+        return name.joined(separator: " ").trimmingCharacters(in: SearchPlanLexicon.edgePunctuation)
+    }
+
+}

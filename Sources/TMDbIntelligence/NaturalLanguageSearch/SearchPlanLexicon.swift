@@ -271,7 +271,7 @@ enum SearchPlanLexicon {
         return contains(text, anyOf: ["movies by", "movie by", "films by", "film by"]) ? ("Director", true) : nil
     }
 
-    private static func namedCrewRole(_ text: String) -> String? {
+    static func namedCrewRole(_ text: String) -> String? {
         if contains(text, "directed by") {
             return "Director"
         }

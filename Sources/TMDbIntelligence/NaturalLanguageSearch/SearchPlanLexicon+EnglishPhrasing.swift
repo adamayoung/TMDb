@@ -26,6 +26,9 @@ extension SearchPlanLexicon {
         if let personLead = byPersonPrefixes.first(where: { text.hasPrefix($0) }) {
             return personLead
         }
+        if let credited = CreditedPeople(prompt) {
+            return credited.words(around: text)
+        }
         let leads = titleLeads(in: text)
         guard !leads.isEmpty else {
             return ClosingQuestion(prompt)?.question

@@ -20,6 +20,7 @@ public extension SearchPlan {
             title: "Star Wars",
             people: [],
             crewRole: nil,
+            crew: [],
             genres: [],
             excludeTitles: [],
             companies: [],

@@ -53,6 +53,7 @@ enum PromptGrounder {
             title: plan.intent == .list && !ListRequest.mayBeTitle(prompt) ? nil : title,
             people: plan.people.filter(present),
             crewRole: plan.crewRole.flatMap(nonBlank),
+            crew: plan.crew.filter { present($0.name) },
             genres: plan.intent != .similar || SearchPlanLexicon.hasGenre(filters) ? plan.genres : [],
             excludeTitles: excludeTitles,
             companies: plan.companies.filter(present),
@@ -68,6 +69,7 @@ enum PromptGrounder {
         )
         grounded.isCrewRoleImplied = grounded.crewRole == "Director"
             && SearchPlanLexicon.crewRoleForByPerson(haystack)?.isImplied == true
+        grounded.separateCrew(namedIn: prompt)
         return grounded
     }
 

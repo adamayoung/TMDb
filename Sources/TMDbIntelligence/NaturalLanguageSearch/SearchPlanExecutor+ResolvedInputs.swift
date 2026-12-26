@@ -24,6 +24,8 @@ extension SearchPlanExecutor {
         var castIDs: [Person.ID] = []
         /// The people whose films are those they worked on.
         var crewIDs: [Person.ID] = []
+        /// The people whose films are those they are in or worked on.
+        var castOrCrewIDs: [Person.ID] = []
         /// Which films of the people in `crewIDs` count.
         var crewFilms: CrewFilms?
         /// What stands in for `crewFilms` when none of those can be found. Nil when
@@ -40,19 +42,23 @@ extension SearchPlanExecutor {
         /// How many votes a title needs for `minRating` to be compared with its rating.
         var ratedVoteCount = SearchPlanExecutor.ratedVoteCount
 
+        var personIDs: [Person.ID] {
+            castIDs + crewIDs + castOrCrewIDs
+        }
+
         var hasRuntime: Bool {
             runtimeMin != nil || runtimeMax != nil
         }
 
         /// Whether the plan says whose titles, or where from, a list word narrows.
         var hasSubject: Bool {
-            !studioIDs.isEmpty || !castIDs.isEmpty || !crewIDs.isEmpty
+            !studioIDs.isEmpty || !personIDs.isEmpty
                 || originalLanguage != nil || originCountry != nil
         }
 
         /// Whether there is nothing to filter by.
         var isEmpty: Bool {
-            genreIDs.isEmpty && companyIDs.isEmpty && studioIDs.isEmpty && castIDs.isEmpty && crewIDs.isEmpty
+            genreIDs.isEmpty && companyIDs.isEmpty && studioIDs.isEmpty && personIDs.isEmpty
                 && originalLanguage == nil && originCountry == nil && bounds == nil && !hasRuntime
                 && minRating == nil
         }
@@ -143,21 +149,18 @@ extension SearchPlanExecutor {
         let studioIDs = reading?.studioIDs ?? []
         // A plan that has a studio names no company but the studio itself.
         let companyIDs = studioIDs.isEmpty ? try await resolveCompanies(plan.companies, into: &degradations) : []
-        let people = studioIDs.isEmpty
-            ? try await people(for: plan, known: reading?.person, into: &degradations)
-            : []
-        // A crew role asks for what they made. Without one, a person's films are
-        // those they are known for: an actor's roles, anyone else's work.
-        let cast = plan.crewRole == nil ? people.filter(\.isActor) : []
-        let crew = plan.crewRole == nil ? people.filter { !$0.isActor } : people
+        let named = studioIDs.isEmpty
+            ? try await namedPeople(in: plan, known: reading?.person, into: &degradations)
+            : NamedPeople()
 
         var inputs = ResolvedInputs(
             genreIDs: taste.genreIDs,
             moodGenreIDs: taste.moodGenreIDs,
             companyIDs: companyIDs,
             studioIDs: studioIDs,
-            castIDs: cast.map(\.id),
-            crewIDs: crew.map(\.id),
+            castIDs: named.cast.map(\.id),
+            crewIDs: named.crew.flatMap(\.people).map(\.id),
+            castOrCrewIDs: named.castOrCrew.map(\.id),
             originalLanguage: Self.nonBlank(plan.originalLanguage),
             originCountry: Self.nonBlank(plan.originCountry),
             bounds: bounds(for: plan),
@@ -166,7 +169,7 @@ extension SearchPlanExecutor {
             minRating: Self.sanitizedRating(taste.minRating)
         )
         if plan.mediaType != .tv {
-            let films = try await crewFilms(of: crew, for: plan)
+            let films = try await crewFilms(of: named.crew)
             if let inJob = films.inJob, !inJob.isEmpty {
                 inputs.crewFilms = inJob
                 inputs.crewFilmsInAnyJob = films.inAnyJob

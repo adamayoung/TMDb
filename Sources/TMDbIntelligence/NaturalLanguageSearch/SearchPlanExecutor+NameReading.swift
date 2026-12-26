@@ -121,7 +121,7 @@ extension SearchPlanExecutor {
     /// between: a job or a second name says that a person is meant, and a name
     /// TMDb knows in no way at all may be two people's ("Tom Hanks and Meg Ryan").
     private func reading(of name: String, in plan: SearchPlan) async throws -> NameReading? {
-        guard plan.crewRole == nil, plan.people.count == 1 else {
+        guard plan.crewRole == nil, plan.crew.isEmpty, plan.people.count == 1 else {
             return nil
         }
         let mayBeStudio = plan.companies.allSatisfy { $0 == name }

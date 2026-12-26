@@ -34,6 +34,9 @@ enum ListRequest {
         if NaturalLanguageSearchPlanGenerator.origin(prompt: request, normalized: normalized) != nil {
             return request
         }
+        if let credited = CreditedPeople(request) {
+            return (credited.people + credited.crew.map(\.name)).allSatisfy(mayBeName) ? request : nil
+        }
         let names = NaturalLanguageSearchPlanGenerator.structuralPeople(prompt: request, normalized: normalized)
         return names.contains(where: mayBeName) ? request : nil
     }

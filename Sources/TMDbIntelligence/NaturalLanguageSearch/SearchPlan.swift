@@ -143,70 +143,6 @@ public struct SearchPlan: Sendable, Equatable {
     }
 
     ///
-    /// A top-level curated list.
-    ///
-    /// TMDb adds curated lists over time, so this is a struct with static members
-    /// rather than an enum: a new list kind can ship in a **minor** release
-    /// without breaking a `switch` you have already written. Match the kinds you
-    /// handle and cover the rest with a `default:`.
-    ///
-    public struct ListKind: Sendable, Equatable, Hashable, CustomStringConvertible {
-
-        enum Kind: Hashable {
-            case trending
-            case trendingThisWeek
-            case popular
-            case topRated
-            case nowPlaying
-            case upcoming
-            case airingToday
-        }
-
-        let kind: Kind
-
-        private init(kind: Kind) {
-            self.kind = kind
-        }
-
-        /// Titles trending today.
-        public static let trending = ListKind(kind: .trending)
-
-        /// Titles trending over the last seven days.
-        public static let trendingThisWeek = ListKind(kind: .trendingThisWeek)
-
-        /// Popular titles.
-        public static let popular = ListKind(kind: .popular)
-
-        /// Top-rated titles.
-        public static let topRated = ListKind(kind: .topRated)
-
-        /// Movies now playing in cinemas.
-        public static let nowPlaying = ListKind(kind: .nowPlaying)
-
-        /// Movies not released yet, or TV series that have not started.
-        public static let upcoming = ListKind(kind: .upcoming)
-
-        /// TV series airing today.
-        public static let airingToday = ListKind(kind: .airingToday)
-
-        ///
-        /// A textual representation of the list kind.
-        ///
-        public var description: String {
-            switch kind {
-            case .trending: "trending"
-            case .trendingThisWeek: "trendingThisWeek"
-            case .popular: "popular"
-            case .topRated: "topRated"
-            case .nowPlaying: "nowPlaying"
-            case .upcoming: "upcoming"
-            case .airingToday: "airingToday"
-            }
-        }
-
-    }
-
-    ///
     /// The kind of search the prompt describes.
     ///
     public internal(set) var intent: Intent
@@ -240,6 +176,8 @@ public struct SearchPlan: Sendable, Equatable {
     ///
     /// People named in the prompt, resolved to identifiers during execution.
     ///
+    /// Those named for a job beside somebody else are in ``crew`` instead.
+    ///
     public internal(set) var people: [String]
 
     ///
@@ -252,11 +190,21 @@ public struct SearchPlan: Sendable, Equatable {
     ///   other work, with ``SearchDegradation/relaxedConstraints``. TV series are not
     ///   narrowed to the job: they are those the person had any crew credit on.
     ///
-    public let crewRole: String?
+    public internal(set) var crewRole: String?
 
     /// Whether `crewRole` is only what "movies by X" suggests, and not a job the
     /// prompt names. What X is known for decides then.
     var isCrewRoleImplied = false
+
+    ///
+    /// People the prompt names for a job beside somebody else, with the job of each.
+    ///
+    /// "movies with Tom Hanks directed by Steven Spielberg" gives Tom Hanks in
+    /// ``people`` and Steven Spielberg here, as the `"Director"`. A movie has to match
+    /// both. Empty when the prompt names nobody else, because ``crewRole`` is the job
+    /// then, and for TV series, which TMDb cannot filter by person.
+    ///
+    public internal(set) var crew: [CrewCredit]
 
     ///
     /// Genre names mentioned in the prompt.
@@ -337,6 +285,7 @@ public struct SearchPlan: Sendable, Equatable {
     ///   - title: A movie or TV series title mentioned in the prompt.
     ///   - people: People named in the prompt.
     ///   - crewRole: A crew role named in the prompt.
+    ///   - crew: People named for a job beside somebody else, with the job of each.
     ///   - genres: Genre names mentioned in the prompt.
     ///   - excludeTitles: Titles or franchises to exclude.
     ///   - companies: Production company names mentioned in the prompt.
@@ -356,6 +305,7 @@ public struct SearchPlan: Sendable, Equatable {
         title: String? = nil,
         people: [String] = [],
         crewRole: String? = nil,
+        crew: [CrewCredit] = [],
         genres: [String] = [],
         excludeTitles: [String] = [],
         companies: [String] = [],
@@ -374,6 +324,7 @@ public struct SearchPlan: Sendable, Equatable {
         self.title = title
         self.people = people
         self.crewRole = crewRole
+        self.crew = crew
         self.genres = genres
         self.excludeTitles = excludeTitles
         self.companies = companies
