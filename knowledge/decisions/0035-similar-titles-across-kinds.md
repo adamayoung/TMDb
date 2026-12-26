@@ -24,6 +24,12 @@ series alone, found *The Cruise*, and returned its recommendations.
 - `GenreLexicon` maps movie genres to TV genres and back, because TMDb combines
   some for TV (*Action & Adventure*) and has none for others (horror).
 - The result carries `SearchDegradation.similarityApproximated`.
+- "upcoming movies like Dune" uses the same query with release dates, sorted by
+  popularity, though both are movies (#630). Three pages of recommendations for
+  *Dune*, *Inception* and *Interstellar* had no unreleased film. When the query
+  finds nothing, the recommendations are returned with `relaxedConstraints`.
+- "popular" and "trending" only order the results. They do not choose them, for the
+  reason under *Sort by popularity* below.
 
 ## Consequences
 

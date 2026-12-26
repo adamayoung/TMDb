@@ -299,7 +299,7 @@ extension SearchPlanGenreTests {
     @Test("\"highly rated\" in front of \"like X\" is a minimum rating")
     func highlyRatedSimilar() {
         #expect(planner.confidentPlan(for: "highly rated movies like Inception") == SearchPlan(
-            intent: .similar, mediaType: .movie, title: "Inception", minRating: 7
+            intent: .similar, mediaType: .movie, title: "Inception", minRating: 7, list: .topRated
         ))
     }
 

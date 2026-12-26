@@ -97,17 +97,14 @@ struct RuleBasedIntentClassifier: IntentClassifying {
     /// a browse query, not a curated list, and ``GenreRequest`` reads it. Pure list cues fire
     /// `.list`, and one narrowed by a date or runtime ("popular movies from the 90s")
     /// fires `.browse`, because the curated lists cannot be filtered. Beside a person
-    /// ("popular movies with Tom Hanks") the cue only describes their films, and
-    /// "highly rated movies like Inception" only wants a high rating.
+    /// ("popular movies with Tom Hanks") the cue only describes their films, and in
+    /// "popular movies like Inception" it only describes what is like the title.
     private func listIntent(prompt: String, text: String, isSimilar: Bool) -> SearchPlan.Intent? {
-        guard let kind = SearchPlanLexicon.listKind(in: text), !SearchPlanLexicon.hasGenre(text) else {
+        guard SearchPlanLexicon.listKind(in: text) != nil, !SearchPlanLexicon.hasGenre(text), !isSimilar else {
             return nil
         }
         if ListRequest.personPrompt(in: prompt) != nil {
             return .byPerson
-        }
-        if isSimilar, kind == .topRated {
-            return nil
         }
         return SearchPlanLexicon.isFilteredList(text) ? .browse : .list
     }

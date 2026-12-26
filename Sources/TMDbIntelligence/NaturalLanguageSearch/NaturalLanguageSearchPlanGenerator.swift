@@ -74,7 +74,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             return closingQuestionPlan(prompt: prompt) ?? crewRolePlan(prompt: prompt, normalized: normalized)
 
         case .similar:
-            var plan = SimilarPrompt(prompt)?.plan
+            var plan = similarPlan(prompt)
             plan?.promptAsTitle = promptAsTitle(prompt, normalized: normalized)
             return plan
 
@@ -159,6 +159,10 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             minRating: RuntimeRatingParser.minRating(normalized),
             list: list
         )
+    }
+
+    private func similarPlan(_ prompt: String) -> SearchPlan? {
+        SimilarPrompt(prompt).flatMap { $0.hasUnreadListWord ? nil : $0.plan }
     }
 
     private func crewRolePlan(prompt: String, normalized: String) -> SearchPlan? {
@@ -369,7 +373,7 @@ private extension NaturalLanguageSearchPlanGenerator {
             plan = byPersonPlan(prompt: prompt, normalized: request.filters)
 
         case .similar(let prompt):
-            guard var similar = SimilarPrompt(prompt)?.plan else {
+            guard var similar = similarPlan(prompt) else {
                 return nil
             }
             if !request.namesMediaType {
