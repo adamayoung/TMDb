@@ -417,6 +417,10 @@ every page but the last. TMDb files novels, characters and original stories unde
 the Writing department with jobs of their own, not `Writer`
 ([ADR-0037](decisions/0037-credits-decide-a-film-makers-films.md)).
 
+`with_people` matches the cast and the crew, `Thanks` included. It combines with
+`with_cast` and `with_crew`, so `with_people=6593&with_crew=3556` is *Chinatown*,
+which Roman Polanski directed and John Huston acts in.
+
 ### `with_origin_country` includes every co-producer
 
 *2026-12-25 (issue #606).* `/discover/movie?with_origin_country=FR` starts with

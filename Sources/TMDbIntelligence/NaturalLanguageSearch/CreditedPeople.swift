@@ -68,22 +68,43 @@ extension SearchPlan {
     /// somebody else too. Neither name recognition nor the on-device model says which of
     /// two people has the job.
     mutating func separateCrew(namedIn prompt: String) {
-        guard crew.isEmpty, !SearchPlanLexicon.asksForTVSeries(SearchPlanLexicon.normalize(prompt)) else {
+        guard [.byPerson, .find, .browse, .mood].contains(intent), crew.isEmpty, mediaType != .tv,
+              !SearchPlanLexicon.asksForTVSeries(SearchPlanLexicon.normalize(prompt))
+        else {
             return
         }
-        let credits = CreditedPeople.crew(in: prompt)
-        let others = people.filter { person in
-            !credits.contains {
-                SearchPlanLexicon.contains(SearchPlanLexicon.normalize($0.name), SearchPlanLexicon.normalize(person))
-            }
+        // The plan's own names are better than the prompt's words, which can go on after
+        // the name: "directed by steven spielberg about the war".
+        let credits = CreditedPeople.crew(in: prompt).flatMap { credit in
+            let names = people.filter { credit.isFor($0) }
+            return names.isEmpty ? [credit] : names.map(credit.named)
         }
+        let others = people.filter { person in !credits.contains { $0.isFor(person) } }
         guard !credits.isEmpty, !others.isEmpty else {
             return
         }
         people = others
         crew = credits
-        crewRole = nil
-        isCrewRoleImplied = false
+        // "Produced by Brad Pitt and directed by Barry Jenkins" can leave Pitt his job.
+        let department = SearchPlanExecutor.department(forCrewRole: crewRole)
+        if credits.contains(where: { SearchPlanExecutor.department(forCrewRole: $0.role) == department }) {
+            crewRole = nil
+            isCrewRoleImplied = false
+        }
+    }
+
+}
+
+private extension SearchPlan.CrewCredit {
+
+    func isFor(_ person: String) -> Bool {
+        SearchPlanLexicon.contains(SearchPlanLexicon.normalize(name), SearchPlanLexicon.normalize(person))
+    }
+
+    func named(_ name: String) -> Self {
+        var credit = Self(name: name, role: role)
+        credit.isRoleImplied = isRoleImplied
+        return credit
     }
 
 }
@@ -113,7 +134,7 @@ extension CreditedPeople {
             guard mediaWords.contains(last) else {
                 return nil
             }
-            if parts.allSatisfy(ListRequest.isRequestWord) {
+            if CreditedPeople.isRequest(words) {
                 return
             }
 
@@ -134,6 +155,20 @@ extension CreditedPeople {
     }
 
     private static let mediaWords: Set = ["movie", "movies", "film", "films"]
+
+    /// Whether some words before "movies" only ask for them: "show me", "I'm looking
+    /// for". No name ends in a word such as "for", unless it has a capital.
+    private static func isRequest(_ words: ArraySlice<String>) -> Bool {
+        let parts = words.map(SearchPlanLexicon.normalize)
+        let head = parts.prefix(SearchPlanLexicon.wordsBeforeSlots(parts))
+        guard !head.allSatisfy(ListRequest.isRequestWord) else {
+            return true
+        }
+        guard let last = head.last, mediaWords.contains(last), let word = words.prefix(head.count - 1).last else {
+            return false
+        }
+        return word.first?.isLowercase == true && ListRequest.isRequestWord(word)
+    }
 
 }
 
@@ -173,12 +208,19 @@ extension CreditedPeople {
     ].map { phrase in
         Lead(
             phrase: phrase.split(separator: " ").map(String.init),
-            role: phrase == "by" ? "Director" : SearchPlanLexicon.namedCrewRole(phrase)
+            role: ["directed and written by", "by"].contains(phrase)
+                ? "Director" : SearchPlanLexicon.namedCrewRole(phrase)
         )
     }
 
+    /// Words that can rule out the person who follows: "not directed by Michael Bay".
+    private static let negations: Set = ["not", "never", "no", "without", "except", "excluding"]
+
     private static func clauses(in words: [String]) -> [Clause] {
         let normalized = words.map(SearchPlanLexicon.normalize)
+        guard !normalized.contains(where: { negations.contains($0) || $0.hasSuffix("n't") }) else {
+            return []
+        }
         var found: [(lead: Lead, start: Int)] = []
         var index = 0
         while index < words.count {
@@ -204,7 +246,7 @@ extension CreditedPeople {
         case ["by"]:
             // "Movies by" somebody, and not "songs by" them.
             return index > 0 && mediaWords.contains(normalized[index - 1]) ? lead : nil
-        case ["with"] where !isFirst:
+        case ["with"] where !(isFirst && isRequest(words[..<index])):
             return isName(after: index, in: words) ? lead : nil
         default:
             return lead
@@ -226,7 +268,8 @@ extension CreditedPeople {
         else {
             return false
         }
-        let hasCapitals = words.contains { $0.contains(where: \.isUppercase) }
+        // A keyboard gives the first word a capital, and "I" always has one.
+        let hasCapitals = words.dropFirst().contains { $0 != "I" && $0.contains(where: \.isUppercase) }
         return hasCapitals
             ? first.first?.isUppercase == true && last.first?.isUppercase == true
             : parts.count > 1 && RuntimeRatingParser.minRating("with \(name)") == nil

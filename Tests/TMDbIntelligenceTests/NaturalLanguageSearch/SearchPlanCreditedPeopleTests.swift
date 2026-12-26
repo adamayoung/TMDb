@@ -37,6 +37,7 @@ struct SearchPlanCreditedPeopleTests {
         ("movies with Tom Hanks that were directed by Steven Spielberg", "Director"),
         ("movies with Tom Hanks written and directed by Steven Spielberg", "Director"),
         ("Movies With Tom Hanks Directed By Steven Spielberg?", "Director"),
+        ("movies with Tom Hanks directed and written by Steven Spielberg", "Director"),
         ("movies with Tom Hanks written by Steven Spielberg", "Writer"),
         ("movies with Tom Hanks music by Steven Spielberg", composer),
         ("movies starring Tom Hanks with music by Steven Spielberg", composer),
@@ -51,7 +52,8 @@ struct SearchPlanCreditedPeopleTests {
         ("Tom Hanks movies directed by Steven Spielberg", "Director"),
         ("Tom Hanks films written by Steven Spielberg", "Writer"),
         ("show me movies with Tom Hanks directed by Steven Spielberg", "Director"),
-        ("a movie with Tom Hanks directed by Steven Spielberg", "Director")
+        ("a movie with Tom Hanks directed by Steven Spielberg", "Director"),
+        ("I'm looking for movies with Tom Hanks directed by Steven Spielberg", "Director")
     ])
     func jobs(_ prompt: String, role: String) {
         #expect(planner.confidentPlan(for: prompt) == SearchPlan(
@@ -144,6 +146,15 @@ struct SearchPlanCreditedPeopleTests {
         ))
     }
 
+    /// The executor reports it, as it does without the list word.
+    @Test("a phrase that is not a name does not hide the director behind a list word")
+    func listWordAndNoName() {
+        let plan = planner.confidentPlan(for: "popular movies with a twist directed by Steven Spielberg")
+
+        #expect(plan?.intent == .byPerson)
+        #expect(plan?.crew == [.init(name: "Steven Spielberg", role: "Director")])
+    }
+
     @Test("a genre does not hide the people")
     func genre() {
         #expect(planner.confidentPlan(for: "war movies with Tom Hanks directed by Steven Spielberg") == SearchPlan(
@@ -158,7 +169,9 @@ struct SearchPlanCreditedPeopleTests {
 
     @Test("a phrase before each name says that it is one, without capitals", arguments: [
         "movies with tom hanks directed by steven spielberg",
-        "movies directed by steven spielberg with tom hanks"
+        "movies directed by steven spielberg with tom hanks",
+        "Movies directed by steven spielberg with tom hanks",
+        "I want movies directed by steven spielberg with tom hanks"
     ])
     func withoutCapitals(_ prompt: String) {
         #expect(planner.confidentPlan(for: prompt) == SearchPlan(
@@ -206,7 +219,11 @@ struct SearchPlanCreditedPeopleTests {
         "Bee Movie with Jerry Seinfeld", "French movies with Omar Sy",
         "movies like Inception directed by Christopher Nolan",
         "shows with Bryan Cranston directed by Vince Gilligan", "movies starring and directed by Clint Eastwood",
-        "Dances with Wolves", "Directed by John Ford"
+        "Dances with Wolves", "Directed by John Ford", "Tom Hanks movies with good ratings",
+        "Tom Hanks movies with animals", "I'm looking for movies with Tom Hanks",
+        "Please show me movies with Tom Hanks",
+        "movies with Tom Hanks that weren't directed by Steven Spielberg",
+        "movies with Tom Hanks not directed by Steven Spielberg", "Tom Hanks movies but never with Meg Ryan"
     ])
     func notPeople(_ prompt: String) {
         #expect(CreditedPeople(prompt) == nil)
@@ -260,6 +277,65 @@ struct PromptGrounderCrewTests {
         #expect(plan.crewRole == nil)
         #expect(plan.crew.map { $0.name.lowercased() } == ["steven spielberg"])
         #expect(plan.crew.map(\.role) == ["Director"])
+    }
+
+    /// The model's names are cleaner than the end of the prompt.
+    @Test("the crew has the model's name for a person", arguments: [
+        "tom hanks movies directed by steven spielberg please",
+        "tom hanks movies directed by steven spielberg about the war"
+    ])
+    func modelsName(_ prompt: String) {
+        let model = SearchPlan(intent: .byPerson, people: ["tom hanks", "steven spielberg"], crewRole: "Director")
+
+        #expect(PromptGrounder.ground(model, prompt: prompt).crew == [
+            .init(name: "steven spielberg", role: "Director")
+        ])
+    }
+
+    @Test("a job of the other person's stays theirs")
+    func otherJob() {
+        let model = SearchPlan(intent: .byPerson, people: ["Brad Pitt", "Barry Jenkins"], crewRole: "Producer")
+
+        let plan = PromptGrounder.ground(model, prompt: "dramas produced by Brad Pitt and directed by Barry Jenkins")
+
+        #expect(plan.people == ["Brad Pitt"])
+        #expect(plan.crewRole == "Producer")
+        #expect(plan.crew == [.init(name: "Barry Jenkins", role: "Director")])
+    }
+
+    @Test("a question about a title keeps its job")
+    func titleQuestion() {
+        let model = SearchPlan(
+            intent: .crewRole, title: "Jaws", people: ["Roy Scheider"], crewRole: "Composer"
+        )
+
+        let plan = PromptGrounder.ground(
+            model,
+            prompt: "composer of Jaws with Roy Scheider directed by Steven Spielberg"
+        )
+
+        #expect(plan.crewRole == "Composer")
+        #expect(plan.crew.isEmpty)
+    }
+
+    @Test("a person the prompt rules out is not crew")
+    func ruledOut() {
+        let plan = PromptGrounder.ground(
+            Self.modelPlan, prompt: "something with Tom Hanks not directed by Steven Spielberg"
+        )
+
+        #expect(plan.crew.isEmpty)
+    }
+
+    @Test("a plan the model made for TV series has no crew")
+    func modelsTVSeries() {
+        var model = Self.modelPlan
+        model.mediaType = .tv
+
+        let plan = PromptGrounder.ground(model, prompt: "sitcoms starring Tom Hanks directed by Steven Spielberg")
+
+        #expect(plan.people == ["Tom Hanks", "Steven Spielberg"])
+        #expect(plan.crew.isEmpty)
     }
 
     @Test("two people with the same job keep it")

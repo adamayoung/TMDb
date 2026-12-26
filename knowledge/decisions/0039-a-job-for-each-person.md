@@ -27,9 +27,13 @@ plan could say it, and the planner read the prompt as one long name (issue #634)
   | Person | Discover parameter |
   | --- | --- |
   | known for acting | `with_cast` |
-  | known for other work | `with_people`, which matches cast and crew |
+  | known for other work | `with_people`, checked against their credits because it matches `Thanks` too |
   | also named in `crew` | `with_cast` |
 
+- "By" before a name suggests a director, but "Tom Hanks movies by Pixar" is weighed
+  as a studio first, as in [ADR-0036](0036-weigh-person-title-and-studio.md).
+- A prompt with a word such as "not" or "without" is not split. "Movies with Tom Hanks
+  not directed by Steven Spielberg" would give the films it rules out.
 - The on-device model still writes one list and one role. `PromptGrounder` reads from
   the prompt which of its people have the job.
 

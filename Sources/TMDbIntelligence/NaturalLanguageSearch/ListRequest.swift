@@ -35,7 +35,7 @@ enum ListRequest {
             return request
         }
         if let credited = CreditedPeople(request) {
-            return (credited.people + credited.crew.map(\.name)).allSatisfy(mayBeName) ? request : nil
+            return (credited.people + credited.crew.map(\.name)).contains(where: mayBeName) ? request : nil
         }
         let names = NaturalLanguageSearchPlanGenerator.structuralPeople(prompt: request, normalized: normalized)
         return names.contains(where: mayBeName) ? request : nil

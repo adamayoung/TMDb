@@ -92,13 +92,18 @@ extension SearchPlanExecutor {
         let genreRequest = prompt.flatMap(GenreRequest.init)
         let isPersons = request.map(SearchPlanLexicon.saysNameIsPersons) == true
             || genreRequest?.saysNameIsPersons == true
-        guard let name = plan.people.first, !isPersons else {
-            let studio = genreRequest?.isByMaker == true ? try await studioReading(in: plan) : nil
+        guard let name = plan.people.first, plan.crew.isEmpty, !isPersons else {
+            var plan = plan
+            let studio = try await takeStudio(from: &plan, isByMaker: genreRequest?.isByMaker == true)
             return try await executeDiscover(plan, reading: studio, degradations: &degradations)
         }
 
         let reading = try await reading(of: name, in: plan)
         guard case .titles(let titles, let isAlsoPerson) = reading else {
+            var plan = plan
+            if case .studio = reading {
+                plan.people = []
+            }
             return try await executeDiscover(plan, reading: reading, degradations: &degradations)
         }
         if !isAlsoPerson {
@@ -107,12 +112,21 @@ extension SearchPlanExecutor {
         return try await result(for: titles, plan: plan, degradations: &degradations)
     }
 
-    /// The studio in "animated movies by Studio Ghibli", or nil when a person is meant.
-    private func studioReading(in plan: SearchPlan) async throws -> NameReading? {
-        guard plan.people.count == 1, let name = plan.people.first,
+    /// The studio in "animated movies by Studio Ghibli" or "Tom Hanks movies by Pixar",
+    /// or nil when a person is meant. The name of a studio is removed from the plan,
+    /// which leaves the people.
+    private func takeStudio(from plan: inout SearchPlan, isByMaker: Bool) async throws -> NameReading? {
+        let credit = plan.crew.firstIndex(where: \.isRoleImplied)
+        let onlyName = isByMaker && plan.crew.isEmpty && plan.people.count == 1 ? plan.people.first : nil
+        guard let name = credit.map({ plan.crew[$0].name }) ?? onlyName,
               let reading = try await reading(of: name, in: plan, mayBeStudio: true), case .studio = reading
         else {
             return nil
+        }
+        if let credit {
+            plan.crew.remove(at: credit)
+        } else {
+            plan.people = []
         }
         return reading
     }
@@ -121,7 +135,7 @@ extension SearchPlanExecutor {
     /// between: a job or a second name says that a person is meant, and a name
     /// TMDb knows in no way at all may be two people's ("Tom Hanks and Meg Ryan").
     private func reading(of name: String, in plan: SearchPlan) async throws -> NameReading? {
-        guard plan.crewRole == nil, plan.crew.isEmpty, plan.people.count == 1 else {
+        guard plan.crewRole == nil, plan.people.count == 1 else {
             return nil
         }
         let mayBeStudio = plan.companies.allSatisfy { $0 == name }

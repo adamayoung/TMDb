@@ -76,6 +76,9 @@ struct SearchPlanExecutorCreditedPeopleTests {
     /// John Huston, a director, acts in *Chinatown*, which Roman Polanski directed.
     @Test("a film-maker beside a director counts in the cast and the crew")
     func filmMakerBesideDirector() async throws {
+        dataSource.personMovieCrewCredits[3] = [Self.credit(10, "Original Music Composer", "Sound")]
+        dataSource.personMovieCast = [3: [11]]
+
         let result = try await search(people: ["Cam Poser"], crew: [.init(name: "Dee Rector", role: "Director")])
 
         #expect(result.movies.map(\.id) == [11, 10])
@@ -83,6 +86,19 @@ struct SearchPlanExecutorCreditedPeopleTests {
         #expect(filter.people == [3])
         #expect(filter.withCast == nil)
         #expect(filter.withCrew == [2])
+    }
+
+    /// *Avengers: Age of Ultron* thanks Hayao Miyazaki, and discover matches that.
+    @Test("a film that only thanks a film-maker is not theirs")
+    func thanksIsNotWork() async throws {
+        dataSource.personMovieCrewCredits[3] = [
+            Self.credit(10, "Thanks", "Crew"), Self.credit(11, "Original Music Composer", "Sound")
+        ]
+
+        let result = try await search(people: ["Cam Poser"], crew: [.init(name: "Dee Rector", role: "Director")])
+
+        #expect(result.movies.map(\.id) == [11])
+        #expect(result.degradations.isEmpty)
     }
 
     @Test("somebody named twice is in the cast of the films they made")
@@ -204,6 +220,37 @@ struct SearchPlanExecutorCreditedPeopleTests {
 
         #expect(result.movies.map(\.id) == [11, 10])
         #expect(result.degradations == [.unresolvedPerson("dinosaurs")])
+    }
+
+    @Test("a word after \"by\" that finds an obscure person is not a name")
+    func obscureNameAfterBy() async throws {
+        var credit = SearchPlan.CrewCredit(name: "dinosaurs", role: "Director")
+        credit.isRoleImplied = true
+
+        let result = try await search(people: ["Ann Actor"], crew: [credit])
+
+        #expect(result.movies.map(\.id) == [13, 12, 11, 10])
+        #expect(result.degradations == [.unresolvedPerson("dinosaurs")])
+    }
+
+    // MARK: - Studios
+
+    /// "animated movies by DreamWorks with Eddie Murphy"
+    @Test("a studio after \"by\" narrows the films of the people")
+    func studio() async throws {
+        dataSource.searchCompaniesResult = [NLSFixture.company(id: 77, name: "Pixar")]
+        dataSource.discoverMoviesResult = (1 ... 20).map { NLSFixture.movie(id: $0, votes: 5000) }
+        var credit = SearchPlan.CrewCredit(name: "Pixar", role: "Director")
+        credit.isRoleImplied = true
+
+        let result = try await search(people: ["Ann Actor"], crew: [credit])
+
+        #expect(!result.movies.isEmpty)
+        #expect(result.degradations.isEmpty)
+        let filter = try #require(dataSource.lastMovieFilter)
+        #expect(filter.companies == [77])
+        #expect(filter.withCast == [1])
+        #expect(filter.withCrew == nil)
     }
 
     @Test("when nobody has either name, the popular list stands in")

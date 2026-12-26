@@ -30,6 +30,23 @@ extension NaturalLanguagePlannerIntegrationTests {
         #expect(result.degradations.isEmpty)
     }
 
+    @Test("a studio after \"by\" is still a studio beside a person", arguments: [
+        ("animated movies by DreamWorks with Eddie Murphy", "Shrek"), ("Tom Hanks movies by Pixar", "Toy Story")
+    ])
+    func studioBesidePerson(_ prompt: String, included: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(result.movies.contains { $0.title == included })
+        #expect(!result.movies.contains { ["Cast Away", "Mulan"].contains($0.title) })
+        #expect(result.degradations.isEmpty)
+    }
+
+    /// *Avengers: Age of Ultron* thanks him.
+    @Test("a film that only thanks a film-maker is left out")
+    func thankedFilmMaker() async throws {
+        #expect(try await search("movies with Hayao Miyazaki directed by Joss Whedon").movies.isEmpty)
+    }
+
     @Test("the order of the two people does not change the films")
     func orderOfPeople() async throws {
         let actorFirst = try await search("movies with Tom Hanks directed by Steven Spielberg")

@@ -190,6 +190,10 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
         try await people.movieCredits(forPerson: id).crew
     }
 
+    func movieIDs(withCastMember id: Person.ID) async throws -> Set<Movie.ID> {
+        try await Set(people.movieCredits(forPerson: id).cast.map(\.id))
+    }
+
     func runtime(ofMovie id: Movie.ID) async throws -> Duration? {
         do {
             return try await movies.details(forMovie: id).runtime

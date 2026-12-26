@@ -40,6 +40,10 @@ struct CrewFilms: Equatable {
         )
     }
 
+    func limited(to films: Set<Movie.ID>) -> CrewFilms {
+        CrewFilms(first: asked, others: others, among: films, count: count)
+    }
+
     init(first asked: Set<Movie.ID>, others: Set<Movie.ID>, among work: Set<Movie.ID>, count: Int) {
         self.asked = asked.intersection(work)
         self.others = others.intersection(work).subtracting(asked)
@@ -59,7 +63,7 @@ struct FilmMakers {
 
 }
 
-private extension MovieCrewCredit {
+extension MovieCrewCredit {
 
     /// Whether the person did something on the film.
     var isWork: Bool {

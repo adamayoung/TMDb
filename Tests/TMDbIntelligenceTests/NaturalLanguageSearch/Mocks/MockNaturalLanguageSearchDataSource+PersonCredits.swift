@@ -16,6 +16,7 @@ extension MockNaturalLanguageSearchDataSource {
     /// What the mock keeps for the films of a person.
     struct PersonMovieCredits {
         var crew: [Person.ID: [MovieCrewCredit]] = [:]
+        var cast: [Person.ID: Set<Movie.ID>] = [:]
         var requestedIDs: [Person.ID] = []
         var discoverPageNumbers: [Int] = []
     }
@@ -24,6 +25,12 @@ extension MockNaturalLanguageSearchDataSource {
     var personMovieCrewCredits: [Person.ID: [MovieCrewCredit]] {
         get { withLock { $0.personMovieCredits.crew } }
         set { withLock { $0.personMovieCredits.crew = newValue } }
+    }
+
+    /// The movies each person is in. Anyone else is in none.
+    var personMovieCast: [Person.ID: Set<Movie.ID>] {
+        get { withLock { $0.personMovieCredits.cast } }
+        set { withLock { $0.personMovieCredits.cast = newValue } }
     }
 
     var personMovieCrewCreditsIDs: [Person.ID] {
@@ -39,6 +46,10 @@ extension MockNaturalLanguageSearchDataSource {
             storage.personMovieCredits.requestedIDs.append(id)
             return storage.personMovieCredits.crew[id] ?? []
         }
+    }
+
+    func movieIDs(withCastMember id: Person.ID) async throws -> Set<Movie.ID> {
+        withLock { $0.personMovieCredits.cast[id] ?? [] }
     }
 
 }

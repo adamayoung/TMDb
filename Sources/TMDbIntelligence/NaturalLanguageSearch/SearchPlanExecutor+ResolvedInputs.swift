@@ -149,9 +149,7 @@ extension SearchPlanExecutor {
         let studioIDs = reading?.studioIDs ?? []
         // A plan that has a studio names no company but the studio itself.
         let companyIDs = studioIDs.isEmpty ? try await resolveCompanies(plan.companies, into: &degradations) : []
-        let named = studioIDs.isEmpty
-            ? try await namedPeople(in: plan, known: reading?.person, into: &degradations)
-            : NamedPeople()
+        let named = try await namedPeople(in: plan, known: reading?.person, into: &degradations)
 
         var inputs = ResolvedInputs(
             genreIDs: taste.genreIDs,
@@ -169,7 +167,7 @@ extension SearchPlanExecutor {
             minRating: Self.sanitizedRating(taste.minRating)
         )
         if plan.mediaType != .tv {
-            let films = try await crewFilms(of: named.crew)
+            let films = try await limit(crewFilms(of: named.crew), to: named.castOrCrew)
             if let inJob = films.inJob, !inJob.isEmpty {
                 inputs.crewFilms = inJob
                 inputs.crewFilmsInAnyJob = films.inAnyJob

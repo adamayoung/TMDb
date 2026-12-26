@@ -58,6 +58,23 @@ extension SearchPlanExecutor {
         )
     }
 
+    /// Leaves out the films that only thank somebody who counts for being in a film or
+    /// working on it, which discover matches too.
+    func limit(
+        _ films: (inJob: CrewFilms?, inAnyJob: CrewFilms?),
+        to people: [PersonListItem]
+    ) async throws -> (inJob: CrewFilms?, inAnyJob: CrewFilms?) {
+        var films = films
+        for person in people {
+            async let cast = dataSource.movieIDs(withCastMember: person.id)
+            async let crew = dataSource.movieCrewCredits(forPerson: person.id)
+            let theirs = try await cast.union(crew.filter(\.isWork).map(\.id))
+            films.inJob = films.inJob?.limited(to: theirs)
+            films.inAnyJob = films.inAnyJob?.limited(to: theirs)
+        }
+        return films
+    }
+
     /// The people in a plan's `crew`, with those of one job together.
     private func filmMakers(
         creditedIn plan: SearchPlan,
@@ -69,7 +86,7 @@ extension SearchPlanExecutor {
                 [credit.name],
                 crewRole: credit.role,
                 mediaType: plan.mediaType,
-                mustBeKnown: plan.list != nil,
+                mustBeKnown: plan.list != nil || credit.isRoleImplied,
                 into: &degradations
             )
             guard !people.isEmpty else {
