@@ -23,7 +23,7 @@ extension SearchPlanExecutor {
 
         var ids: [Genre.ID] = []
         var unmatchedNames: [String] = []
-        for name in names {
+        for name in names.flatMap(GenreLexicon.names) {
             if let id = GenreLexicon.genreID(for: name, mediaType: mediaType) {
                 ids.append(id)
             } else {

@@ -367,6 +367,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     him. "movies by" somebody known for another job behind the camera, such as
     Stephen King, returns their work in that job. A job the person never did gives
     their other films, with `relaxedConstraints` (#609).
+  - A genre or mood in a prompt no longer needs the on-device language model.
+    "horror movies from the 80s", "sci-fi movies under 2 hours", "best thrillers
+    of 2020", "popular animated shows", "Korean horror movies" and "funny movies"
+    were searched for as titles and found nothing. A genre also narrows a
+    person's titles ("Tom Hanks comedies", "action movies starring Tom Cruise")
+    and similar ones ("comedies like Superbad"). Where the model is available,
+    these prompts are now planned by rule and not by the model, which often
+    dropped the genre, the date or the person. A prompt with a word the rules do
+    not know still goes to the model. "highly rated movies like Inception" keeps
+    to the highly rated ones (#612).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.

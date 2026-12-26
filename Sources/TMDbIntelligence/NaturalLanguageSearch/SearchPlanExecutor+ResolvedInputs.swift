@@ -12,6 +12,9 @@ extension SearchPlanExecutor {
 
     struct ResolvedInputs {
         var genreIDs: [Genre.ID] = []
+        /// Those of `genreIDs` that only a mood stands for, beside a genre that the
+        /// plan names.
+        var moodGenreIDs: [Genre.ID] = []
         var companyIDs: [Company.ID] = []
         /// The companies of the studio the plan's name stands for, any of which
         /// will do. Unlike `companyIDs` they are what the prompt is about, so they
@@ -56,6 +59,7 @@ extension SearchPlanExecutor {
 
         /// Returns a copy with the named constraints removed (for relaxation).
         func dropping(
+            moodGenres: Bool = false,
             companies: Bool = false,
             bounds dropBounds: Bool = false,
             genres: Bool = false,
@@ -63,12 +67,19 @@ extension SearchPlanExecutor {
             rating: Bool = false
         ) -> ResolvedInputs {
             var inputs = self
+            if moodGenres {
+                inputs.genreIDs.removeAll(where: moodGenreIDs.contains)
+                inputs.moodGenreIDs = []
+            }
             if companies { inputs.companyIDs = [] }
             if dropBounds {
                 inputs.bounds = nil
                 inputs.releaseWindow = nil
             }
-            if genres { inputs.genreIDs = [] }
+            if genres {
+                inputs.genreIDs = []
+                inputs.moodGenreIDs = []
+            }
             if runtime {
                 inputs.runtimeMin = nil
                 inputs.runtimeMax = nil
@@ -78,24 +89,57 @@ extension SearchPlanExecutor {
         }
     }
 
+    /// The genres and minimum rating a plan asks for, with those its mood stands for.
+    struct Taste {
+
+        var genreIDs: [Genre.ID]
+
+        /// Those of `genreIDs` that only the mood stands for, beside a genre that the
+        /// plan names.
+        var moodGenreIDs: [Genre.ID] = []
+        var minRating: Double?
+
+        /// Without the genres of the mood when they leave no title of the named ones:
+        /// few documentaries are dramas for the family too.
+        func attainable(among genreIDsOfTitles: [[Genre.ID]]) -> Taste {
+            guard !moodGenreIDs.isEmpty, !genreIDsOfTitles.contains(where: { matches($0) }) else {
+                return self
+            }
+            return Taste(genreIDs: genreIDs.filter { !moodGenreIDs.contains($0) }, minRating: minRating)
+        }
+
+        func matches(_ genreIDs: [Genre.ID]) -> Bool {
+            self.genreIDs.allSatisfy(genreIDs.contains)
+        }
+
+    }
+
+    func taste(
+        for plan: SearchPlan,
+        mediaType: SearchPlan.MediaType?,
+        into degradations: inout [SearchDegradation]
+    ) async throws -> Taste {
+        let named = try await resolveGenres(plan.genres, mediaType: mediaType, into: &degradations)
+        guard let term = plan.moodTerm, let mapping = MoodLexicon.mapping(for: term) else {
+            return Taste(genreIDs: named, minRating: plan.minRating)
+        }
+        degradations.append(.moodApproximated(term))
+        let mood = try await resolveGenres(mapping.genres, mediaType: mediaType, into: &degradations)
+            .filter { !named.contains($0) }
+        return Taste(
+            genreIDs: named + mood,
+            moodGenreIDs: named.isEmpty ? [] : mood,
+            // Films that are not out yet have no votes.
+            minRating: plan.minRating ?? (plan.list == .upcoming ? nil : mapping.minRating)
+        )
+    }
+
     func resolveInputs(
         for plan: SearchPlan,
         reading: NameReading?,
         into degradations: inout [SearchDegradation]
     ) async throws -> ResolvedInputs {
-        var genreNames = plan.genres
-        var minRating = plan.minRating
-        if let term = plan.moodTerm, let mapping = MoodLexicon.mapping(for: term) {
-            genreNames += mapping.genres
-            minRating = minRating ?? mapping.minRating
-            degradations.append(.moodApproximated(term))
-        }
-
-        let genreIDs = try await resolveGenres(
-            genreNames,
-            mediaType: plan.mediaType,
-            into: &degradations
-        )
+        let taste = try await taste(for: plan, mediaType: plan.mediaType, into: &degradations)
         let studioIDs = reading?.studioIDs ?? []
         // A plan that has a studio names no company but the studio itself.
         let companyIDs = studioIDs.isEmpty ? try await resolveCompanies(plan.companies, into: &degradations) : []
@@ -108,7 +152,8 @@ extension SearchPlanExecutor {
         let crew = plan.crewRole == nil ? people.filter { !$0.isActor } : people
 
         var inputs = ResolvedInputs(
-            genreIDs: genreIDs,
+            genreIDs: taste.genreIDs,
+            moodGenreIDs: taste.moodGenreIDs,
             companyIDs: companyIDs,
             studioIDs: studioIDs,
             castIDs: cast.map(\.id),
@@ -118,7 +163,7 @@ extension SearchPlanExecutor {
             bounds: bounds(for: plan),
             runtimeMin: Self.sanitizedRuntime(plan.runtimeMinMinutes),
             runtimeMax: Self.sanitizedRuntime(plan.runtimeMaxMinutes),
-            minRating: Self.sanitizedRating(minRating)
+            minRating: Self.sanitizedRating(taste.minRating)
         )
         if plan.mediaType != .tv {
             let films = try await crewFilms(of: crew, for: plan)
@@ -132,17 +177,17 @@ extension SearchPlanExecutor {
                 }
             }
         }
-        if inputs.hasSubject || plan.intent == .browse {
+        if inputs.hasSubject || plan.intent == .browse || !taste.genreIDs.isEmpty {
             inputs.releaseWindow = releaseWindow(for: plan)
         }
         return inputs
     }
 
     ///
-    /// Builds progressively relaxed inputs: full, then with fewer votes behind a
-    /// rating, which nobody asked for by name, then dropping companies, the date
-    /// window, genres, the rating floor, the runtime, and finally the job a
-    /// film-maker is asked for by.
+    /// Builds progressively relaxed inputs: full, then without the genres of a mood
+    /// beside a genre asked for by name, then with fewer votes behind a rating, which
+    /// nobody asked for either, then dropping companies, the date window, genres, the
+    /// rating floor, the runtime, and finally the job a film-maker is asked for by.
     ///
     /// Only adds a step when it actually drops something, so legitimate
     /// single-constraint queries aren't re-run. The constraints closest to user
@@ -152,6 +197,10 @@ extension SearchPlanExecutor {
         var ladder = [inputs]
         var current = inputs
 
+        if !current.moodGenreIDs.isEmpty {
+            current = current.dropping(moodGenres: true)
+            ladder.append(current)
+        }
         if current.minRating != nil {
             current.ratedVoteCount = fewestRatedVotes
             ladder.append(current)

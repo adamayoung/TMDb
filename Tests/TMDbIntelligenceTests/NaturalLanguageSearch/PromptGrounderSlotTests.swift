@@ -33,6 +33,26 @@ struct PromptGrounderSlotTests {
         #expect(PromptGrounder.ground(raw, prompt: prompt).date == nil)
     }
 
+    @Test("a genre or mood hides titles like another one only when the prompt has it", arguments: [
+        ("popular movies like Inception", [], nil),
+        ("something like Funny Girl", [], nil),
+        ("popular sci-fi movies like Inception", ["Science Fiction"], nil),
+        ("popular scary movies like Inception", [], "scary")
+    ] as [(String, [String], String?)])
+    func similarGenre(_ prompt: String, genres: [String], moodTerm: String?) {
+        let raw = SearchPlan(
+            intent: .similar,
+            title: prompt.contains("Inception") ? "Inception" : "Funny Girl",
+            genres: ["Science Fiction"],
+            moodTerm: "scary"
+        )
+
+        let grounded = PromptGrounder.ground(raw, prompt: prompt)
+
+        #expect(grounded.genres == genres)
+        #expect(grounded.moodTerm == moodTerm)
+    }
+
     @Test("takes a maximum runtime from the prompt, not from the model", arguments: [
         ("scary movies", nil),
         ("horror movies under 90 minutes", 90),

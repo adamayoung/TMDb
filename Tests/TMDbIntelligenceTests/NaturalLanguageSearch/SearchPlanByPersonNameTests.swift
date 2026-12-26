@@ -162,7 +162,7 @@ struct SearchPlanByPersonNameTests {
 
     @Test("one word without a capital is more likely a description", arguments: [
         "zombie movies", "best zombie movies", "the best movies", "The Best movies", "the latest films", "good movies",
-        "horror movies", "fight club", "cast of jaws"
+        "horror stories", "fight club", "cast of jaws"
     ])
     func noTentativeName(_ prompt: String) {
         #expect(planner.tentativePlan(for: prompt) == nil)

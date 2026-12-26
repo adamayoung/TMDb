@@ -286,16 +286,16 @@ enum SearchPlanLexicon {
 
     // MARK: - Genres
 
-    /// Genre vocabulary used to detect a discover/browse cue. A prompt naming a
-    /// genre is deferred to the language-model fallback (which resolves genres),
-    /// so only presence is needed here, not a canonical mapping.
+    /// Genre vocabulary used to detect a discover/browse cue. ``GenreRequest`` reads
+    /// the prompts whose every word is understood, and the rest are deferred to the
+    /// language-model fallback, so only presence is needed here.
     static let genreTerms: [[String]] = [
         ["sci fi", "scifi", "science fiction"],
-        ["rom com", "romantic comedy"],
+        ["rom com", "rom coms", "romcom", "romcoms", "romantic comedy"],
         ["action"], ["adventure"], ["animation", "animated"], ["comedy", "comedies"],
         ["crime"], ["documentary", "documentaries", "docs"], ["drama", "dramas"],
         ["family"], ["fantasy"], ["history", "historical"], ["horror"],
-        ["musical", "musicals"], ["mystery"], ["romance", "romantic"],
+        ["musical", "musicals"], ["mystery", "mysteries"], ["romance", "romances", "romantic"],
         ["thriller", "thrillers"], ["war"], ["western", "westerns"],
         ["superhero", "super hero", "comic book"]
     ]

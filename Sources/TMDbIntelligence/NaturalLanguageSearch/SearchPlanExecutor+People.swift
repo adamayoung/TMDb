@@ -42,21 +42,21 @@ extension SearchPlanExecutor {
     ///     of one name.
     ///   - mediaType: The kind of title the plan asks for, which is where a name
     ///     that may be a title is looked up.
-    ///   - list: The list word beside the names. With one, a word that finds only
-    ///     somebody obscure is not taken for a name.
+    ///   - mustBeKnown: Whether a word that finds only somebody obscure is not taken
+    ///     for a name.
     ///   - degradations: Receives a note for each name nobody has.
     ///
     func resolvePeople(
         _ names: [String],
         crewRole: String? = nil,
         mediaType: SearchPlan.MediaType? = nil,
-        list: SearchPlan.ListKind? = nil,
+        mustBeKnown: Bool = false,
         into degradations: inout [SearchDegradation]
     ) async throws -> [PersonListItem] {
         var people: [PersonListItem] = []
         for name in names {
             let found = try await self.people(named: name, crewRole: crewRole, mediaType: mediaType)
-            if list != nil, found.people.count == 1, !Self.isKnownPerson(found.people[0], named: name) {
+            if mustBeKnown, found.people.count == 1, !Self.isKnownPerson(found.people[0], named: name) {
                 degradations.append(.unresolvedPerson(name))
                 continue
             }
@@ -81,7 +81,8 @@ extension SearchPlanExecutor {
             plan.people,
             crewRole: plan.crewRole,
             mediaType: plan.mediaType,
-            list: plan.list,
+            mustBeKnown: plan.list != nil
+                || (plan.isAnswerableWithoutName && (plan.crewRole == nil || plan.isCrewRoleImplied)),
             into: &degradations
         )
     }
@@ -256,7 +257,7 @@ extension SearchPlanExecutor {
     ) async throws -> NaturalLanguageSearchResult {
         let people = try await people(for: plan, known: person, into: &degradations)
         guard !people.isEmpty else {
-            return try await executeUnresolvedPerson(plan, degradations: &degradations)
+            return try await executeWithoutPerson(plan, degradations: &degradations)
         }
 
         var series: [TVSeriesListItem] = []
@@ -271,19 +272,40 @@ extension SearchPlanExecutor {
 
         let bounds = bounds(for: plan)
         series = filterByYear(series, bounds: bounds, date: { $0.firstAirDate })
-        series = try await narrowed(
-            series,
-            minRating: plan.minRating,
-            rating: Self.rating,
-            into: &degradations,
-            isAsked: isTVSeriesAsked(for: plan)
-        )
+        let taste = try await taste(for: plan, mediaType: .tv, into: &degradations)
+        let attainable = taste.attainable(among: series.map(\.genreIDs))
+        let isAsked = try await isTVSeriesAsked(for: plan)
+        series = narrowed(series, minRating: taste.minRating, rating: Self.rating, into: &degradations) {
+            isAsked($0) && attainable.matches($0.genreIDs)
+        }
+        noteRelaxed(attainable, from: taste, into: &degradations)
         series = applyExclusions(series, plan: plan, name: { $0.name }, into: &degradations)
         return NaturalLanguageSearchResult(
             interpretation: plan.interpretationText,
             tvSeries: cap(dedupe(series)),
             degradations: degradations
         )
+    }
+
+    func noteRelaxed(_ taste: Taste, from asked: Taste, into degradations: inout [SearchDegradation]) {
+        if taste.genreIDs != asked.genreIDs, !degradations.contains(.relaxedConstraints) {
+            degradations.append(.relaxedConstraints)
+        }
+    }
+
+    /// Answers a TV plan whose name is nobody's: every comedy for "low budget comedy
+    /// shows", and otherwise what an unresolved name gives.
+    private func executeWithoutPerson(
+        _ plan: SearchPlan,
+        degradations: inout [SearchDegradation]
+    ) async throws -> NaturalLanguageSearchResult {
+        guard !plan.genres.isEmpty || plan.moodTerm != nil else {
+            return try await executeUnresolvedPerson(plan, degradations: &degradations)
+        }
+        var plan = plan
+        plan.intent = .browse
+        plan.people = []
+        return try await executeDiscover(plan, degradations: &degradations)
     }
 
     ///

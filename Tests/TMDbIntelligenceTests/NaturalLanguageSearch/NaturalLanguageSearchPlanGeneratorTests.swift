@@ -118,10 +118,10 @@ struct NaturalLanguageSearchPlanGeneratorTests {
         #expect(make().confidentPlan(for: "cast of") == nil) // castOf, no title
     }
 
-    @Test("discover/mood prompts abstain")
+    @Test("a genre or mood that asks for no titles abstains")
     func discoverAbstains() {
         #expect(make().confidentPlan(for: "90s sci-fi") == nil)
-        #expect(make().confidentPlan(for: "feel-good movies") == nil)
+        #expect(make().confidentPlan(for: "something scary") == nil)
     }
 
     @Test("byPerson captures date and runtime slots")

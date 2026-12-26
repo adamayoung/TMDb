@@ -66,6 +66,16 @@ struct TitleSearch {
 
 }
 
+extension SearchPlan {
+
+    /// Whether the plan asks for enough to answer without the name in it: the popular
+    /// list in "popular X movies", or every comedy in "X comedies".
+    var isAnswerableWithoutName: Bool {
+        list != nil || !genres.isEmpty || moodTerm != nil
+    }
+
+}
+
 // MARK: - By person
 
 extension SearchPlanExecutor {
@@ -79,8 +89,12 @@ extension SearchPlanExecutor {
     ) async throws -> NaturalLanguageSearchResult {
         // "popular movies from the 90s with X" says so once the list word is out.
         let request = prompt.map { ListRequest.personPrompt(in: $0) ?? $0 }
-        guard let name = plan.people.first, request.map(SearchPlanLexicon.saysNameIsPersons) != true else {
-            return try await executeDiscover(plan, degradations: &degradations)
+        let genreRequest = prompt.flatMap(GenreRequest.init)
+        let isPersons = request.map(SearchPlanLexicon.saysNameIsPersons) == true
+            || genreRequest?.saysNameIsPersons == true
+        guard let name = plan.people.first, !isPersons else {
+            let studio = genreRequest?.isByMaker == true ? try await studioReading(in: plan) : nil
+            return try await executeDiscover(plan, reading: studio, degradations: &degradations)
         }
 
         let reading = try await reading(of: name, in: plan)
@@ -91,6 +105,16 @@ extension SearchPlanExecutor {
             degradations.append(.unresolvedPerson(name))
         }
         return try await result(for: titles, plan: plan, degradations: &degradations)
+    }
+
+    /// The studio in "animated movies by Studio Ghibli", or nil when a person is meant.
+    private func studioReading(in plan: SearchPlan) async throws -> NameReading? {
+        guard plan.people.count == 1, let name = plan.people.first,
+              let reading = try await reading(of: name, in: plan, mayBeStudio: true), case .studio = reading
+        else {
+            return nil
+        }
+        return reading
     }
 
     /// The reading of a plan's only name, or nil when there is nothing to choose
@@ -119,13 +143,13 @@ extension SearchPlanExecutor {
         mayBeStudio: Bool
     ) async throws -> NameReading? {
         let mediaType = plan.mediaType
-        let minimum = plan.list == nil ? 0 : NameEvidence.minimumBesideListWord(for: mediaType)
+        let minimum = !plan.isAnswerableWithoutName ? 0 : NameEvidence.minimumBesideListWord(for: mediaType)
         async let namedPerson = person(named: name, crewRole: nil)
         async let namedTitles = searchTitles(name, mediaType: mediaType)
         let (person, titles) = try await (namedPerson, namedTitles)
 
         var best: (reading: NameReading, evidence: Double)?
-        if let person, plan.list == nil || Self.isKnownPerson(person, named: name) {
+        if let person, !plan.isAnswerableWithoutName || Self.isKnownPerson(person, named: name) {
             best = (.person(person), NameEvidence.person(person, name: name, mediaType: mediaType))
         }
         if let evidence = NameEvidence.titles(titles, name: name), evidence > best?.evidence ?? -1 {
