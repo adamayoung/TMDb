@@ -51,7 +51,8 @@ struct NaturalLanguageGenreIntegrationTests {
             movies: client.movies,
             tvSeries: client.tvSeries,
             people: client.people,
-            trending: client.trending
+            trending: client.trending,
+            collections: client.collections
         ))
     }
 

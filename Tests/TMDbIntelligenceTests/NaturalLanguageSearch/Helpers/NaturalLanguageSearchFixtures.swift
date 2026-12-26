@@ -25,12 +25,13 @@ enum NLSFixture {
         year: Int? = nil,
         votes: Int? = nil,
         rating: Double? = nil,
-        popularity: Double? = nil
+        popularity: Double? = nil,
+        isAdultOnly: Bool? = nil
     ) -> MovieListItem {
         MovieListItem(
             id: id, title: title, originalTitle: originalTitle ?? title, originalLanguage: "en",
             overview: "", genreIDs: genreIDs, releaseDate: year.map { date(year: $0) },
-            popularity: popularity, voteAverage: rating, voteCount: votes
+            popularity: popularity, voteAverage: rating, voteCount: votes, isAdultOnly: isAdultOnly
         )
     }
 
@@ -47,6 +48,12 @@ enum NLSFixture {
             id: id, name: name, originalName: originalName ?? name, originalLanguage: "en",
             overview: "", genreIDs: genreIDs, firstAirDate: year.map { date(year: $0) },
             originCountries: [], popularity: popularity, voteCount: votes
+        )
+    }
+
+    static func collection(id: Int, name: String, originalName: String? = nil) -> CollectionListItem {
+        CollectionListItem(
+            id: id, title: name, originalTitle: originalName ?? name, originalLanguage: "en", overview: ""
         )
     }
 

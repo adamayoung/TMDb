@@ -270,6 +270,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     the films of an unknown person of that name. The name is looked up as a
     person, a title and a studio, and the best known of them wins, so "Tom Hanks
     movies" and "Cher movies" are still theirs (#606).
+  - "James Bond movies", "Narnia movies" and "Jack Ryan movies" return the films of
+    that series. Their titles do not start with the name, so an unknown person of
+    that name was found instead (#627).
   - "French films", "Korean movies" and "British tv shows" return titles in that
     language or from that country. They were read as a person's name (#606).
   - Both work beside a list word: "popular Marvel movies", "upcoming French

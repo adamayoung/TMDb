@@ -38,12 +38,11 @@ let results = try await tmdbClient.naturalLanguageSearch.search(matching: "movie
 ``TMDb/TMDbClient/naturalLanguageSearch`` interprets a prompt on device and executes
 the resulting plan against TMDb. Interpretation is deterministic — a rule-based
 intent classifier that reads people's names from the shape of the prompt, with
-`NLTagger` for the names it cannot find that way. A name such as "Rocky" or
-"Marvel" may also be a title or a studio, so it is looked up as each and the best
-known is used. On devices with Apple
-Intelligence, Foundation Models additionally handles fuzzier, compositional
-prompts; where neither is available the prompt degrades to a plain
-multi-search.
+`NLTagger` for the names it cannot find that way. A name such as "Rocky" or "Marvel"
+may also be a title, a studio or a series of films ("James Bond"), so it is looked
+up as each and the best known is used. On devices with Apple Intelligence,
+Foundation Models additionally handles fuzzier, compositional prompts; where neither
+is available the prompt degrades to a plain multi-search.
 
 The Foundation Models tier is available on iOS, macOS and visionOS only. Apple
 ships no on-device system language model for tvOS or watchOS, so interpretation

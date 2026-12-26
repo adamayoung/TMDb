@@ -20,8 +20,8 @@ import TMDb
 ///
 enum NameEvidence {
 
-    /// Evidence no studio is worth looking up against. A studio needs a fifth film
-    /// with three times these votes to beat it.
+    /// Evidence that settles a name on its own. Below it, a studio and a collection
+    /// are looked up too.
     static let decisive = 5000.0
 
     /// How many votes a person's popularity is worth. Series get about a quarter of
@@ -84,5 +84,36 @@ enum NameEvidence {
         }
         return Double(ranked[4]) / 3
     }
+
+    /// How much each vote of a collection's best known film counts for a name, or nil
+    /// when the collection is not called that.
+    ///
+    /// A collection whose name only ends with it counts for a third. That finds "The
+    /// Chronicles of Narnia" for "Narnia", and keeps "Marvel" from being "Captain
+    /// Marvel".
+    static func collectionWeight(_ collection: CollectionListItem, name: String) -> Double? {
+        [collection.title, collection.originalTitle].compactMap { title in
+            let series = seriesName(ofCollection: title)
+            if TitleMatch(title: series, query: name).isExact {
+                return 1
+            }
+            return TitleMatch.isPhrase(name, endingName: series) ? 1.0 / 3 : nil
+        }
+        .max()
+    }
+
+    /// "Hercule Poirot" for "Hercule Poirot (Peter Ustinov) Collection", and "The
+    /// Dollars" for "The Dollars Trilogy".
+    private static func seriesName(ofCollection title: String) -> String {
+        var words = title
+            .replacingOccurrences(of: #"\([^)]*\)"#, with: "", options: .regularExpression)
+            .split(whereSeparator: \.isWhitespace)
+        while words.count > 1, let last = words.last, collectionWords.contains(last.lowercased()) {
+            words.removeLast()
+        }
+        return words.joined(separator: " ")
+    }
+
+    private static let collectionWords: Set = ["collection", "trilogy", "saga", "series"]
 
 }

@@ -87,14 +87,25 @@ enum TitleMatch: Equatable {
     /// Pictures", but not "Mar" in "Marvel Studios". A hyphen separates words, so
     /// "Hanna Barbera" is in "Hanna-Barbera Productions".
     static func isPhrase(_ phrase: String, in name: String) -> Bool {
-        let phraseWords = words(in: phrase).flatMap { $0.split(separator: "-") }
-        let nameWords = words(in: name).flatMap { $0.split(separator: "-") }
+        let phraseWords = unhyphenatedWords(in: phrase)
+        let nameWords = unhyphenatedWords(in: name)
         guard !phraseWords.isEmpty, phraseWords.count <= nameWords.count else {
             return false
         }
         return (0 ... nameWords.count - phraseWords.count).contains {
             nameWords[$0 ..< $0 + phraseWords.count] == phraseWords[...]
         }
+    }
+
+    /// Whether a name ends with a phrase, as whole words: "Narnia" in "The Chronicles
+    /// of Narnia". A hyphen separates words, as in ``isPhrase(_:in:)``.
+    static func isPhrase(_ phrase: String, endingName name: String) -> Bool {
+        let phraseWords = unhyphenatedWords(in: phrase)
+        return !phraseWords.isEmpty && unhyphenatedWords(in: name).suffix(phraseWords.count) == phraseWords[...]
+    }
+
+    private static func unhyphenatedWords(in text: String) -> [Substring] {
+        words(in: text).flatMap { $0.split(separator: "-") }
     }
 
     /// Each space-separated word reduced to its letters, digits and hyphens,
