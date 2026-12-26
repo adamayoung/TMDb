@@ -131,6 +131,80 @@ struct SearchPlanExecutorGenreFilterTests {
         #expect(dataSource.lastMovieFilter?.withCast == [1])
     }
 
+    @Test("beside a genre, a TV prompt whose name is nobody's gives the genre")
+    func obscureNameOfSeries() async throws {
+        dataSource.searchPeopleResult = [NLSFixture.person(id: 1, name: "Low Budgetson", popularity: 0.1)]
+        dataSource.discoverTVSeriesResult = [NLSFixture.tvSeries(id: 2)]
+
+        let result = try await executor.execute(SearchPlan(
+            intent: .byPerson, mediaType: .tv, people: ["low budget"], genres: ["Comedy"]
+        ), prompt: "low budget comedy shows")
+
+        #expect(result.tvSeries.map(\.id) == [2])
+        #expect(dataSource.lastTVFilter?.genres == [35])
+        #expect(result.degradations == [.unresolvedPerson("low budget")])
+    }
+
+    @Test("a job beside a genre says that the name is a person's, however little known")
+    func obscureDirector() async throws {
+        dataSource.searchPeopleResult = [NLSFixture.person(id: 1, name: "Lucio Fulci", popularity: 0.5)]
+        dataSource.discoverMoviesResult = [NLSFixture.movie(id: 2)]
+
+        _ = try await executor.execute(SearchPlan(
+            intent: .byPerson, people: ["Fulci"], crewRole: "Director", genres: ["Horror"]
+        ), prompt: "horror movies directed by Fulci")
+
+        #expect(dataSource.lastMovieFilter?.withCrew == [1])
+    }
+
+    @Test("the maker in \"animated movies by X\" can be a studio")
+    func studioAfterGenre() async throws {
+        dataSource.searchCompaniesResult = [NLSFixture.company(id: 7, name: "Studio Ghibli")]
+        dataSource.discoverMoviesResult = (1 ... 5).map { NLSFixture.movie(id: $0, votes: 9000) }
+
+        _ = try await executor.execute(SearchPlan(
+            intent: .byPerson, people: ["Studio Ghibli"], crewRole: "Director", genres: ["Animation"]
+        ), prompt: "animated movies by Studio Ghibli")
+
+        #expect(dataSource.lastMovieFilter?.companies == [7])
+        #expect(dataSource.lastMovieFilter?.genres == [16])
+    }
+
+    // MARK: - Genres of a mood
+
+    @Test("the genres a mood stands for are dropped before the genre that was asked for")
+    func moodGenresFirst() {
+        let ladder = SearchPlanExecutor.relaxationLadder(.init(
+            genreIDs: [99, 18, 10751], moodGenreIDs: [18, 10751], minRating: 7
+        ))
+
+        #expect(ladder.map(\.genreIDs) == [[99, 18, 10751], [99], [99], [], []])
+    }
+
+    @Test("similar titles without the genres of a mood still need the one that was asked for")
+    func similarMoodGenres() async throws {
+        dataSource.searchMoviesResult = [NLSFixture.movie(id: 1, title: "Blackfish", votes: 100)]
+        dataSource.recommendedMoviesResult = [
+            NLSFixture.movie(id: 2, genreIDs: [99]), NLSFixture.movie(id: 3, genreIDs: [18])
+        ]
+
+        let result = try await executor.execute(SearchPlan(
+            intent: .similar, title: "Blackfish", genres: ["Documentary"], moodTerm: "funny"
+        ))
+
+        #expect(result.movies.map(\.id) == [2])
+        #expect(result.degradations == [.moodApproximated("funny"), .relaxedConstraints])
+    }
+
+    @Test("a mood does not ask for a rating of films that are not out yet")
+    func upcomingMood() async throws {
+        dataSource.discoverMoviesResult = [NLSFixture.movie(id: 2, year: 2027)]
+
+        _ = try await executor.execute(SearchPlan(intent: .mood, moodTerm: "feel good", list: .upcoming))
+
+        #expect(dataSource.lastMovieFilter?.voteAverageMin == nil)
+    }
+
     // MARK: - List words
 
     @Test("\"upcoming\" beside a genre asks for films that are not out yet")

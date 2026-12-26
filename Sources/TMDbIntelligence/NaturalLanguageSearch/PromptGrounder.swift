@@ -16,7 +16,8 @@ import TMDb
 /// output. String operands the user could only have named literally (title,
 /// people, companies, exclusions) are dropped unless they appear in the prompt.
 /// Gazetteer-derived fields (genres, crew role) are left as-is — a canonical
-/// "Science Fiction" need not be a substring of "sci-fi".
+/// "Science Fiction" need not be a substring of "sci-fi". Titles like another one are
+/// filtered by the genre and mood, so there the prompt must have one.
 ///
 /// The date, runtime and rating are read from the prompt with the parsers the
 /// deterministic planner uses. The model fills in every optional field, so most
@@ -52,10 +53,11 @@ enum PromptGrounder {
             title: plan.intent == .list && !ListRequest.mayBeTitle(prompt) ? nil : title,
             people: plan.people.filter(present),
             crewRole: plan.crewRole.flatMap(nonBlank),
-            genres: plan.genres,
+            genres: plan.intent != .similar || SearchPlanLexicon.hasGenre(filters) ? plan.genres : [],
             excludeTitles: excludeTitles,
             companies: plan.companies.filter(present),
-            moodTerm: plan.moodTerm.flatMap(nonBlank),
+            moodTerm: plan.intent != .similar || SearchPlanLexicon.hasMood(filters)
+                ? plan.moodTerm.flatMap(nonBlank) : nil,
             date: RelativeDateParser.parse(filters),
             runtimeMinMinutes: runtime.min,
             runtimeMaxMinutes: runtime.max,

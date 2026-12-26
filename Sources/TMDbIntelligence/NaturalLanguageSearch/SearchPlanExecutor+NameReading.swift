@@ -89,10 +89,12 @@ extension SearchPlanExecutor {
     ) async throws -> NaturalLanguageSearchResult {
         // "popular movies from the 90s with X" says so once the list word is out.
         let request = prompt.map { ListRequest.personPrompt(in: $0) ?? $0 }
+        let genreRequest = prompt.flatMap(GenreRequest.init)
         let isPersons = request.map(SearchPlanLexicon.saysNameIsPersons) == true
-            || prompt.flatMap(GenreRequest.init)?.saysNameIsPersons == true
+            || genreRequest?.saysNameIsPersons == true
         guard let name = plan.people.first, !isPersons else {
-            return try await executeDiscover(plan, degradations: &degradations)
+            let studio = genreRequest?.isByMaker == true ? try await studioReading(in: plan) : nil
+            return try await executeDiscover(plan, reading: studio, degradations: &degradations)
         }
 
         let reading = try await reading(of: name, in: plan)
@@ -103,6 +105,16 @@ extension SearchPlanExecutor {
             degradations.append(.unresolvedPerson(name))
         }
         return try await result(for: titles, plan: plan, degradations: &degradations)
+    }
+
+    /// The studio in "animated movies by Studio Ghibli", or nil when a person is meant.
+    private func studioReading(in plan: SearchPlan) async throws -> NameReading? {
+        guard plan.people.count == 1, let name = plan.people.first,
+              let reading = try await reading(of: name, in: plan, mayBeStudio: true), case .studio = reading
+        else {
+            return nil
+        }
+        return reading
     }
 
     /// The reading of a plan's only name, or nil when there is nothing to choose

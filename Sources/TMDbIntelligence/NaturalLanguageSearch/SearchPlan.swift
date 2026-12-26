@@ -209,7 +209,7 @@ public struct SearchPlan: Sendable, Equatable {
     ///
     /// The kind of search the prompt describes.
     ///
-    public let intent: Intent
+    public internal(set) var intent: Intent
 
     ///
     /// Whether the prompt is in scope (about movies, TV series, or people).
@@ -222,7 +222,7 @@ public struct SearchPlan: Sendable, Equatable {
     /// For the ``Intent/similar`` intent this is the kind of title to return, not
     /// the kind `title` is.
     ///
-    public let mediaType: MediaType?
+    public internal(set) var mediaType: MediaType?
 
     ///
     /// A movie or TV series title mentioned in the prompt.
@@ -236,7 +236,7 @@ public struct SearchPlan: Sendable, Equatable {
     ///
     /// People named in the prompt, resolved to identifiers during execution.
     ///
-    public let people: [String]
+    public internal(set) var people: [String]
 
     ///
     /// A crew role named in the prompt, for example `"Director"`.

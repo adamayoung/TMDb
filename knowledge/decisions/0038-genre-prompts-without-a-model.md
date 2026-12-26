@@ -25,18 +25,26 @@ A genre word is no proof of a request: "American Horror Story", "Family Guy" and
   "Tom Hanks comedies" is read as "Tom Hanks movies". Dates, runtimes, ratings,
   list words, people and nationalities have one implementation.
 - A date or number the parsers cannot read ("before last year") leaves the whole
-  prompt to the model, so that no filter is dropped without a word.
+  prompt to the model, so that no filter is dropped without a word. A runtime
+  after "like X" is still ignored, as it is without a genre.
+- "Korean War movies" and "Adventure Time series" are left to the model too: there
+  the genre word is part of a name.
 - A singular ("horror movie") counts only without a capital and after a word such
   as "a" or "good".
 - A name without capitals ("tom hanks comedies") gives a tentative plan, which is
   used where there is no model, as for "tom hanks movies"
   ([ADR-0036](0036-weigh-person-title-and-studio.md)).
 - Beside a genre, a name has to be somebody known. Otherwise the answer is the
-  genre, with `.unresolvedPerson`.
+  genre, with `.unresolvedPerson`. A job ("directed by Fulci") needs no such proof.
+- "by X" can also name a studio ("animated movies by Studio Ghibli"), weighed as
+  in ADR-0036.
 - "best" and "top" mean a rating of 7 or more, like "best rated". "new" and
   "latest" mean this year and last.
 - Beside "like X" the genre filters TMDb's recommendations. It is dropped, with
-  `.relaxedConstraints`, when none of them has it.
+  `.relaxedConstraints`, when none of them has it. The model's plan is filtered by
+  a genre only when the prompt has one, because the model fills one in unasked.
+- A mood stands for genres nobody typed, so beside a named genre those go first
+  when nothing matches: few documentaries are dramas for the family.
 
 ## Consequences
 

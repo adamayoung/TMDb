@@ -162,9 +162,9 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         case .titles(let origin):
             let intent: SearchPlan.Intent = request.moodTerm == nil ? .browse : .mood
             var titles = filteredPlan(intent, origin: origin, normalized: request.filters)
-            titles.minRating = titles.minRating ?? request.minRating
-            if titles.date == nil, titles.list == nil {
-                titles.date = request.date
+            // Films that are not out yet have no votes.
+            if titles.list != .upcoming {
+                titles.minRating = titles.minRating ?? request.minRating
             }
             plan = titles
 
@@ -175,7 +175,16 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             plan = byPersonPlan(prompt: prompt, normalized: request.filters)
 
         case .similar(let prompt):
-            plan = SimilarPrompt(prompt)?.plan
+            guard var similar = SimilarPrompt(prompt)?.plan else {
+                return nil
+            }
+            if !request.namesMediaType {
+                similar.mediaType = similar.titleMediaType
+            }
+            plan = similar
+        }
+        if plan?.date == nil, plan?.list.map(SearchPlanLexicon.isAboutReleaseDates) != true {
+            plan?.date = request.date
         }
         plan?.genres = request.genres
         plan?.moodTerm = request.moodTerm

@@ -63,12 +63,9 @@ extension SearchPlanExecutor {
             return NaturalLanguageSearchResult(interpretation: plan.title)
         }
 
-        let (genreIDs, minRating) = try await genresAndRating(
-            for: plan,
-            mediaType: plan.mediaType ?? show.mediaType,
-            into: &degradations
-        )
-        let filter = SimilarFilter(bounds: bounds, genreIDs: genreIDs, minRating: Self.sanitizedRating(minRating))
+        var taste = try await taste(for: plan, mediaType: plan.mediaType ?? show.mediaType, into: &degradations)
+        taste.minRating = Self.sanitizedRating(taste.minRating)
+        let filter = SimilarFilter(bounds: bounds, taste: taste)
 
         var movies: [MovieListItem] = []
         var tvSeries: [TVSeriesListItem] = []
@@ -127,13 +124,16 @@ extension SearchPlanExecutor {
         by filter: SimilarFilter,
         into degradations: inout [SearchDegradation]
     ) -> [Item] {
-        narrowed(
+        let taste = filter.taste.attainable(among: items.map(\.genreIDs))
+        let narrowed = narrowed(
             items,
-            minRating: filter.minRating,
+            minRating: taste.minRating,
             rating: { ($0.voteCount ?? 0) >= $1 ? $0.voteAverage : nil },
             into: &degradations,
-            isAsked: filter.hasGenres
+            isAsked: { taste.matches($0.genreIDs) }
         )
+        noteRelaxed(taste, from: filter.taste, into: &degradations)
+        return narrowed
     }
 
 }
@@ -142,20 +142,16 @@ extension SearchPlanExecutor {
 private struct SimilarFilter {
 
     let bounds: (from: Int, to: Int)?
-    let genreIDs: [Genre.ID]
-    let minRating: Double?
+    let taste: SearchPlanExecutor.Taste
 
     var isEmpty: Bool {
-        bounds == nil && genreIDs.isEmpty && minRating == nil
-    }
-
-    func hasGenres(_ item: some ListedShow) -> Bool {
-        genreIDs.allSatisfy(item.genreIDs.contains)
+        bounds == nil && taste.genreIDs.isEmpty && taste.minRating == nil
     }
 
     func isAsked(_ item: some ListedShow) -> Bool {
+        let minRating = taste.minRating
         let hasVotes = minRating == nil || (item.voteCount ?? 0) >= SearchPlanExecutor.ratedVoteCount
-        return hasGenres(item) && hasVotes && (item.voteAverage ?? 0) >= (minRating ?? 0)
+        return taste.matches(item.genreIDs) && hasVotes && (item.voteAverage ?? 0) >= (minRating ?? 0)
     }
 
 }

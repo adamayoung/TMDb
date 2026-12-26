@@ -81,7 +81,7 @@ extension SearchPlanExecutor {
             plan.people,
             crewRole: plan.crewRole,
             mediaType: plan.mediaType,
-            mustBeKnown: plan.isAnswerableWithoutName,
+            mustBeKnown: plan.list != nil || (plan.isAnswerableWithoutName && plan.crewRole == nil),
             into: &degradations
         )
     }
@@ -256,7 +256,7 @@ extension SearchPlanExecutor {
     ) async throws -> NaturalLanguageSearchResult {
         let people = try await people(for: plan, known: person, into: &degradations)
         guard !people.isEmpty else {
-            return try await executeUnresolvedPerson(plan, degradations: &degradations)
+            return try await executeWithoutPerson(plan, degradations: &degradations)
         }
 
         var series: [TVSeriesListItem] = []
@@ -271,17 +271,40 @@ extension SearchPlanExecutor {
 
         let bounds = bounds(for: plan)
         series = filterByYear(series, bounds: bounds, date: { $0.firstAirDate })
-        let (genreIDs, minRating) = try await genresAndRating(for: plan, mediaType: .tv, into: &degradations)
+        let taste = try await taste(for: plan, mediaType: .tv, into: &degradations)
+        let attainable = taste.attainable(among: series.map(\.genreIDs))
         let isAsked = try await isTVSeriesAsked(for: plan)
-        series = narrowed(series, minRating: minRating, rating: Self.rating, into: &degradations) {
-            isAsked($0) && genreIDs.allSatisfy($0.genreIDs.contains)
+        series = narrowed(series, minRating: taste.minRating, rating: Self.rating, into: &degradations) {
+            isAsked($0) && attainable.matches($0.genreIDs)
         }
+        noteRelaxed(attainable, from: taste, into: &degradations)
         series = applyExclusions(series, plan: plan, name: { $0.name }, into: &degradations)
         return NaturalLanguageSearchResult(
             interpretation: plan.interpretationText,
             tvSeries: cap(dedupe(series)),
             degradations: degradations
         )
+    }
+
+    func noteRelaxed(_ taste: Taste, from asked: Taste, into degradations: inout [SearchDegradation]) {
+        if taste.genreIDs != asked.genreIDs, !degradations.contains(.relaxedConstraints) {
+            degradations.append(.relaxedConstraints)
+        }
+    }
+
+    /// Answers a TV plan whose name is nobody's: every comedy for "low budget comedy
+    /// shows", and otherwise what an unresolved name gives.
+    private func executeWithoutPerson(
+        _ plan: SearchPlan,
+        degradations: inout [SearchDegradation]
+    ) async throws -> NaturalLanguageSearchResult {
+        guard !plan.genres.isEmpty || plan.moodTerm != nil else {
+            return try await executeUnresolvedPerson(plan, degradations: &degradations)
+        }
+        var plan = plan
+        plan.intent = .browse
+        plan.people = []
+        return try await executeDiscover(plan, degradations: &degradations)
     }
 
     ///

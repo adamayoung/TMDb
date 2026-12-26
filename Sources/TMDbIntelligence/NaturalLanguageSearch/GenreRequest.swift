@@ -50,7 +50,10 @@ struct GenreRequest: Equatable {
 
     /// The normalized words that ask for or filter the titles, without the genre and
     /// anything that is a name or title.
-    private let modifiers: String
+    let modifiers: String
+
+    /// Whether the prompt says "movies" or "shows". "Comedies like Friends" does not.
+    let namesMediaType: Bool
 
     /// Whether a name in it is certainly one. "time travel comedies" is written like
     /// "tom hanks comedies".
@@ -63,11 +66,12 @@ struct GenreRequest: Equatable {
         let normalized = words.map(SearchPlanLexicon.normalize)
         // "with a rating above 8" has no name in it.
         let end = words.indices.first {
-            Self.leads.contains(normalized[$0]) && !RuntimeRatingParser.beginsWithRating(normalized[$0...])
+            Self.leads.contains(normalized[$0]) && !Self.beginsWithRating(normalized[$0...])
         } ?? words.endIndex
         let tokens = Token.tokens(in: words[..<end])
         guard let description = Self.description(in: tokens),
-              let head = Self.head(of: tokens, description: description)
+              let head = Self.head(of: tokens, description: description),
+              !Self.isPartOfName(description, in: tokens, head: head.index)
         else {
             return nil
         }
@@ -85,11 +89,11 @@ struct GenreRequest: Equatable {
             return nil
         }
 
-        self.modifiers = modifiers.map(\.text).joined(separator: " ")
+        let modifierText = modifiers.map(\.text).joined(separator: " ")
         let rest = words[end...]
         guard let subject = rest.isEmpty
             ? Self.subject(name: nameText, origin: origin)
-            : Self.subject(following: rest, modifiers: self.modifiers, mediaWord: head.mediaWord),
+            : Self.subject(following: rest, modifiers: modifierText, mediaWord: head.mediaWord),
             rest.isEmpty || nameText == nil
         else {
             return nil
@@ -99,9 +103,12 @@ struct GenreRequest: Equatable {
         self.isNameCertain = subject.isNameCertain
         self.genres = description.genres
         self.moodTerm = description.moodTerm
+        self.namesMediaType = head.index != nil
+        self.modifiers = "\(modifierText) \(Self.closingFilter(in: rest))"
         self.filters = SearchPlanLexicon.normalize(
             filters.map { $0 == head.index ? head.mediaWord : tokens[$0].text }.joined(separator: " ")
                 + (head.index == nil ? " \(head.mediaWord)" : "") + " \(rest.joined(separator: " "))"
+                + (SearchPlanLexicon.contains(modifierText, anyOf: Self.cinemaPhrases) ? " in cinemas" : "")
         )
     }
 
@@ -117,10 +124,11 @@ struct GenreRequest: Equatable {
         guard name.contains(" ") else {
             return nil
         }
-        let isCapitalized = name.split(separator: " ").allSatisfy {
-            $0.first?.isUppercase == true || $0 == "and" || $0 == "&"
-        }
-        return (.name(name), isCapitalized)
+        let words = name.split(separator: " ").map(String.init)
+        let isCapitalized = words.allSatisfy { $0.first?.isUppercase == true || $0 == "and" || $0 == "&" }
+        // "Classic British" is written like "Dawn French".
+        let endsWithNationality = words.last.flatMap(SearchPlanLexicon.origin) != nil
+        return (.name(name), isCapitalized && !endsWithNationality)
     }
 
     /// The subject that follows the genre: "with Adam Sandler", "like Superbad".
@@ -143,6 +151,14 @@ struct GenreRequest: Equatable {
 }
 
 extension GenreRequest {
+
+    /// Whether the prompt has "by X", which a studio can be as well as a person.
+    var isByMaker: Bool {
+        guard case .person(let phrase) = subject else {
+            return false
+        }
+        return SearchPlanLexicon.normalize(phrase).split(separator: " ").dropFirst().first == "by"
+    }
 
     /// Whether the prompt says that the name in it is a person's: "comedies with X".
     var saysNameIsPersons: Bool {
@@ -209,7 +225,7 @@ extension GenreRequest {
         "with", "starring", "featuring", "by", "directed", "written", "scored", "composed"
     ])
 
-    private static let similarLeads: Set = ["like", "similar"]
+    static let similarLeads: Set = ["like", "similar"]
 
 }
 
@@ -292,6 +308,24 @@ extension GenreRequest {
             ? (nil, mediaWord) : nil
     }
 
+    /// Whether a genre word belongs to a name: that of a war, or a title in front of
+    /// "series" as in "Adventure Time series".
+    private static func isPartOfName(_ description: Description, in tokens: [Token], head: Int?) -> Bool {
+        let isWar = description.indices.contains { index in
+            tokens[index].text == "war" && index > 0 && warNames.contains(tokens[index - 1].text)
+        }
+        guard !isWar, let head, let last = description.indices.max(), last + 1 < head else {
+            return isWar
+        }
+        let next = tokens[last + 1]
+        return next.isCapitalized && !tokens[head].isCapitalized && !SearchPlanLexicon.isFilterWord(next.text)
+    }
+
+    /// Words in front of "war" that make it a certain one.
+    private static let warNames: Set = [
+        "world", "civil", "cold", "korean", "vietnam", "gulf", "iraq", "revolutionary"
+    ]
+
     private static let mediaWords: Set = ["movie", "movies", "film", "films", "show", "shows", "series"]
 
     private static func isSingularRequest(_ tokens: [Token], noun: Int, description: Description) -> Bool {
@@ -325,8 +359,9 @@ extension GenreRequest {
         guard let first = tokens.first?.word, let last = tokens.last?.word else {
             return ""
         }
-        let name = words[first ... last].map { $0.trimmingCharacters(in: SearchPlanLexicon.edgePunctuation) }
-            .joined(separator: " ")
+        // A comma between two names stays.
+        let name = words[first ... last].joined(separator: " ")
+            .trimmingCharacters(in: SearchPlanLexicon.edgePunctuation)
             .replacingOccurrences(of: "’", with: "'")
         return name.hasSuffix("'s") ? String(name.dropLast(2)) : name
     }
@@ -348,49 +383,6 @@ extension GenreRequest {
             return nil
         }
         return ("\(mediaWord) \(phrase)", lead == "by" || next.first?.isUppercase == true)
-    }
-
-}
-
-// MARK: - Whether a plan has everything asked for
-
-extension GenreRequest {
-
-    /// Whether a plan has a filter for each word that asks for one. A date the
-    /// parsers cannot read, as in "before last year", must not be left out quietly.
-    func isMet(by plan: SearchPlan) -> Bool {
-        let words = modifiers.split(separator: " ").map(String.init)
-        if words.contains(where: SearchPlanLexicon.isDateWord), plan.date == nil {
-            return false
-        }
-        if words.contains(where: { ["week", "month", "day"].contains($0) }), plan.list == nil {
-            return false
-        }
-        let hasNumber = words.indices.contains { index in
-            SearchPlanLexicon.isAmountWord(words[index])
-                && !(index > 0 && Self.countLeads.contains(words[index - 1]))
-        }
-        guard hasNumber else {
-            return true
-        }
-        if case .lastNYears = plan.date {
-            return true
-        }
-        return plan.runtimeMinMinutes != nil || plan.runtimeMaxMinutes != nil
-            || RuntimeRatingParser.numericRating(modifiers) != nil
-    }
-
-    /// "top 10 horror movies" asks for ten of them.
-    private static let countLeads: Set = ["top", "best"]
-
-    /// The rating "best" stands for, which is that of "best rated".
-    var minRating: Double? {
-        SearchPlanLexicon.contains(modifiers, anyOf: ["best", "top", "greatest"]) ? 7 : nil
-    }
-
-    /// The date "new" stands for.
-    var date: SearchPlan.RelativeDate? {
-        SearchPlanLexicon.contains(modifiers, anyOf: ["new", "newest", "latest"]) ? .recent : nil
     }
 
 }

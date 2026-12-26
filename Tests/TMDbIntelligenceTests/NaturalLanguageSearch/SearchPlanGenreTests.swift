@@ -74,7 +74,13 @@ struct SearchPlanGenreTests {
         ("popular family movies from the 90s", SearchPlan(
             intent: .browse, genres: ["Family"], date: .decade(1990), list: .popular
         )),
-        ("critically acclaimed dramas", SearchPlan(intent: .browse, genres: ["Drama"], minRating: 7))
+        ("critically acclaimed dramas", SearchPlan(intent: .browse, genres: ["Drama"], minRating: 7)),
+        ("well rated horror movies", SearchPlan(intent: .browse, genres: ["Horror"], minRating: 6.5)),
+        ("highly rated horror movies", SearchPlan(
+            intent: .browse, genres: ["Horror"], minRating: 7, list: .topRated
+        )),
+        ("horror movies with a rating over 8/10", SearchPlan(intent: .browse, genres: ["Horror"], minRating: 8)),
+        ("horror movies at the cinema", SearchPlan(intent: .browse, genres: ["Horror"], list: .nowPlaying))
     ])
     func filters(_ prompt: String, plan: SearchPlan) {
         #expect(planner.confidentPlan(for: prompt) == plan)
@@ -85,6 +91,12 @@ struct SearchPlanGenreTests {
             intent: .browse, genres: ["Thriller"], date: .exactYear(2020), minRating: 7
         )),
         ("top 10 horror movies", SearchPlan(intent: .browse, genres: ["Horror"], minRating: 7)),
+        ("10 best horror movies", SearchPlan(intent: .browse, genres: ["Horror"], minRating: 7)),
+        // Films that are not out have no votes, so they have no rating.
+        ("best upcoming horror movies", SearchPlan(intent: .browse, genres: ["Horror"], list: .upcoming)),
+        ("popular new horror movies", SearchPlan(
+            intent: .browse, genres: ["Horror"], date: .recent, list: .popular
+        )),
         ("what are the best horror movies of all time?", SearchPlan(
             intent: .browse, genres: ["Horror"], minRating: 7
         )),
@@ -125,7 +137,8 @@ extension SearchPlanGenreTests {
         "Scary Movie", "Scary Movie 3", "scary movie", "Superhero Movie", "Horror Express", "American Horror Story",
         "A History of Violence", "Family Guy", "War", "Western", "The Comedy", "Funny Girl", "Funny Games",
         "The Family", "Romance & Cigarettes", "Crime and Punishment", "Adventure Time", "Modern Family",
-        "The Rocky Horror Picture Show", "Mystery Science Theater 3000", "Drama Queen", "Chill"
+        "The Rocky Horror Picture Show", "Mystery Science Theater 3000", "Drama Queen", "Chill",
+        "Date Night", "Unsolved Mysteries"
     ])
     func titles(_ prompt: String) async throws {
         let gated = GatedSearchPlanGenerator(deterministic: planner)
@@ -138,11 +151,20 @@ extension SearchPlanGenreTests {
         "horror movies without gore", "horror movies on Netflix", "Cold War movies", "horror or comedy movies",
         "comedies and thrillers", "horror movies and shows", "classic horror movies", "best horror movies of the month",
         "horror movies before last year", "cozy films for a rainy day", "thrillers with a twist",
-        "horror movies rated R", "long horror movies"
+        "horror movies rated R", "long horror movies", "Korean War movies", "Second World War movies",
+        "korean war movies", "Spanish Civil War dramas", "Adventure Time series", "Adventure Time shows",
+        "comedies with Adam Sandler before last year"
     ])
     func notUnderstood(_ prompt: String) {
         #expect(planner.confidentPlan(for: prompt)?.genres.isEmpty ?? true)
         #expect(planner.confidentPlan(for: prompt)?.moodTerm == nil)
+    }
+
+    @Test("titles that a new genre or mood word is in are still confident ones", arguments: [
+        "Date Night", "Unsolved Mysteries"
+    ])
+    func confidentTitles(_ prompt: String) {
+        #expect(planner.confidentPlan(for: prompt) == SearchPlan(intent: .find, title: prompt))
     }
 
     @Test("a genre word in a question about a title is part of the title")
@@ -192,6 +214,9 @@ extension SearchPlanGenreTests {
         ("comedy shows with Tina Fey", SearchPlan(
             intent: .byPerson, mediaType: .tv, people: ["Tina Fey"], genres: ["Comedy"]
         )),
+        ("new comedies with Adam Sandler", SearchPlan(
+            intent: .byPerson, people: ["Adam Sandler"], genres: ["Comedy"], date: .recent
+        )),
         ("funny movies with Bill Murray", SearchPlan(
             intent: .byPerson, people: ["Bill Murray"], moodTerm: "funny"
         ))
@@ -210,7 +235,9 @@ extension SearchPlanGenreTests {
         ("popular Tom Hanks comedies", SearchPlan(
             intent: .byPerson, people: ["Tom Hanks"], genres: ["Comedy"], list: .popular
         )),
-        ("Dawn French comedies", SearchPlan(intent: .byPerson, people: ["Dawn French"], genres: ["Comedy"])),
+        ("Tom Hanks, Meg Ryan comedies", SearchPlan(
+            intent: .byPerson, people: ["Tom Hanks, Meg Ryan"], genres: ["Comedy"]
+        )),
         ("Gene Wilder and Richard Pryor comedies", SearchPlan(
             intent: .byPerson, people: ["Gene Wilder and Richard Pryor"], genres: ["Comedy"]
         ))
@@ -219,8 +246,10 @@ extension SearchPlanGenreTests {
         #expect(planner.confidentPlan(for: prompt) == plan)
     }
 
-    @Test("a name without capitals is left to the language model when there is one", arguments: [
+    @Test("a name that may not be one is left to the language model when there is one", arguments: [
         ("tom hanks comedies", ["tom hanks"]),
+        // Written like "Classic British comedies".
+        ("Dawn French comedies", ["Dawn French"]),
         ("comedies with adam sandler", ["adam sandler"])
     ])
     func lowercaseName(_ prompt: String, people: [String]) {
@@ -239,13 +268,16 @@ extension SearchPlanGenreTests {
     @Test("a genre in front of \"like X\" filters the similar titles", arguments: [
         (
             "comedies like Superbad",
-            SearchPlan(intent: .similar, mediaType: .movie, title: "Superbad", genres: ["Comedy"])
+            SearchPlan(intent: .similar, title: "Superbad", genres: ["Comedy"])
         ),
+        ("latest thrillers like Heat", SearchPlan(
+            intent: .similar, title: "Heat", genres: ["Thriller"], date: .recent
+        )),
         ("horror movies like Scary Movie", SearchPlan(
             intent: .similar, mediaType: .movie, title: "Scary Movie", genres: ["Horror"]
         )),
         ("90s thrillers similar to Heat", SearchPlan(
-            intent: .similar, mediaType: .movie, title: "Heat", genres: ["Thriller"], date: .decade(1990)
+            intent: .similar, title: "Heat", genres: ["Thriller"], date: .decade(1990)
         )),
         ("crime shows like The Wire", SearchPlan(
             intent: .similar, mediaType: .tv, title: "The Wire", genres: ["Crime"]

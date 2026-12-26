@@ -75,6 +75,10 @@ extension SearchPlanLexicon {
         "best rated", "high rating", "good ratings", "well reviewed"
     ]
 
+    static func droppingRatingPhrases(_ text: String) -> String {
+        ratingPhrases.reduce(" \(text) ") { $0.replacingOccurrences(of: " \($1) ", with: " ") }
+    }
+
     static func hasRatingCue(_ text: String) -> Bool {
         contains(text, anyOf: ratingPhrases) || RuntimeRatingParser.numericRating(text) != nil
     }

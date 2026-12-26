@@ -72,7 +72,17 @@ struct RuleBasedIntentClassifier: IntentClassifying {
 
         // No high-precision intent. A bare title/name is `find`; anything with
         // discover/mood cues (genre, decade, runtime, rating, mood) is not.
-        return SearchPlanLexicon.hasDiscoverCue(text) ? nil : .find
+        return SearchPlanLexicon.hasDiscoverCue(Self.droppingTitleWords(prompt)) ? nil : .find
+    }
+
+    /// Cues that with a capital are mostly in titles: "Date Night", "Unsolved Mysteries".
+    private static let titleWords: Set = ["Date", "Night", "Mysteries", "Romances"]
+
+    private static func droppingTitleWords(_ prompt: String) -> String {
+        SearchPlanLexicon.normalize(
+            prompt.split(whereSeparator: \.isWhitespace).map(String.init)
+                .filter { !titleWords.contains($0) }.joined(separator: " ")
+        )
     }
 
     /// What a list cue asks for. Alongside a genre ("highly rated documentaries") it is
