@@ -193,9 +193,7 @@ extension MovieListItem {
             [String].self, forKey: .originCountry
         )
         self.overview = try container.decode(String.self, forKey: .overview)
-        // Collection entries interleaved into `/search/movie` results omit
-        // `genre_ids` entirely; default to an empty array rather than failing.
-        self.genreIDs = try container.decodeIfPresent([Genre.ID].self, forKey: .genreIDs) ?? []
+        self.genreIDs = try container.decodeGenreIDs(forKey: .genreIDs)
         self.releaseDate = try container.decodeNonEmptyDateIfPresent(forKey: .releaseDate)
         self.posterPath = try container.decodeIfPresent(URL.self, forKey: .posterPath)
         self.backdropPath = try container.decodeIfPresent(URL.self, forKey: .backdropPath)

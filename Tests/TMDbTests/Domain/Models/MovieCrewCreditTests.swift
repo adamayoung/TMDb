@@ -21,6 +21,17 @@ struct MovieCrewCreditTests {
         #expect(result == credit)
     }
 
+    @Test("JSON decoding of MovieCrewCredit for a movie TMDb has deleted", .tags(.decoding))
+    func decodeWhenMovieIsDeletedReturnsEmptyGenreIDs() throws {
+        let result = try JSONDecoder.theMovieDatabase.decode(
+            MovieCrewCredit.self, fromResource: "movie-crew-credit-deleted-movie"
+        )
+
+        #expect(result.id == 1_598_414)
+        #expect(result.genreIDs.isEmpty)
+        #expect(result.releaseDate == nil)
+    }
+
 }
 
 extension MovieCrewCreditTests {

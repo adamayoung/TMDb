@@ -181,9 +181,7 @@ extension TVSeriesListItem {
         self.originalName = try container.decode(String.self, forKey: .originalName)
         self.originalLanguage = try container.decode(String.self, forKey: .originalLanguage)
         self.overview = try container.decode(String.self, forKey: .overview)
-        // Some search results omit `genre_ids` entirely; default to an empty
-        // array rather than failing to decode the whole page.
-        self.genreIDs = try container.decodeIfPresent([Genre.ID].self, forKey: .genreIDs) ?? []
+        self.genreIDs = try container.decodeGenreIDs(forKey: .genreIDs)
         self.firstAirDate = try container.decodeNonEmptyDateIfPresent(forKey: .firstAirDate)
         // Defence in depth rather than a measured failure: `origin_country` was
         // present on all 1,046 sampled rows across search, discover, trending,
