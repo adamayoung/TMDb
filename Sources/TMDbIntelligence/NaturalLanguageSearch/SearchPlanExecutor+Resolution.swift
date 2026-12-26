@@ -101,6 +101,9 @@ extension SearchPlanExecutor {
     /// left out of those searches and picks the release, as in "Halloween 2 2009".
     /// Respelled results are compared with each other on score alone.
     ///
+    /// A numbered title that finds only the first film of its series resolves to a
+    /// later one: see `sequel(replacing:in:query:)`.
+    ///
     /// - Parameters:
     ///   - title: The title as typed.
     ///   - mediaType: The kind of title asked for, if the prompt said.
@@ -125,7 +128,7 @@ extension SearchPlanExecutor {
                 return known
             }
             return Self.choose(
-                movie: Self.best(movies, query: title),
+                movie: Self.bestOrSequel(movies, query: title),
                 tvSeries: Self.best(tvSeries, query: title),
                 preferring: preferredType
             )
@@ -145,13 +148,16 @@ extension SearchPlanExecutor {
             }
         }
 
-        let scoreToBeat = (closest?.score ?? 0) * Self.typedTitleAdvantage
+        let typedSpelling = closest
         for respelledTitle in TitleNumber.respellings(of: title) {
             guard closest?.isExact != true else {
                 break
             }
             let respelled = try await bestMatch(for: respelledTitle, released: released)
-            if let respelled, respelled.score > max(scoreToBeat, closest?.score ?? 0) {
+            guard let respelled, respelled.score > closest?.score ?? 0 else {
+                continue
+            }
+            if respelled.isKnownByTitle || respelled.score > (typedSpelling?.score ?? 0) * Self.typedTitleAdvantage {
                 closest = respelled
             }
         }
@@ -163,10 +169,14 @@ extension SearchPlanExecutor {
     /// "Matrix 2" already finds "The Matrix Reloaded" (12,714 votes) and must not
     /// become the obscure "Matrix II" (0). "Die Hard 2" (6,797) still replaces "Die
     /// Hard: With a Vengeance" (7,050).
+    ///
+    /// A result that is known by the respelled title only needs the higher score:
+    /// "Halloween III: Season of the Witch" (1,652) replaces "The Nightmare Before
+    /// Christmas" (11,082) for "Halloween 3".
     private static let typedTitleAdvantage = 100.0
 
     private struct Candidate {
-        let show: ResolvedShow
+        var show: ResolvedShow
         let match: TitleMatch
         let voteCount: Int
         let score: Double
@@ -182,6 +192,12 @@ extension SearchPlanExecutor {
         /// 2025 film called "The Barbie Movie" with one vote.
         var isKnownExactTitle: Bool {
             isExact && voteCount >= Self.fewestVotesOfKnownTitle
+        }
+
+        /// Whether its own title carries the typed one, and enough people have voted
+        /// on it that this is unlikely to be a namesake nobody meant.
+        var isKnownByTitle: Bool {
+            match != .other && voteCount >= 100
         }
 
         /// Whether a result for a title without its describing words should replace one
@@ -290,6 +306,60 @@ extension SearchPlanExecutor {
 
     /// How many of TMDb's results are considered.
     private static let searchDepth = 8
+
+}
+
+// MARK: - Numbered sequels
+
+extension SearchPlanExecutor {
+
+    /// The best movie for a title, or the sequel meant by its number.
+    private static func bestOrSequel(_ movies: [MovieListItem], query: String) -> Candidate? {
+        guard var movie = best(movies, query: query) else {
+            return nil
+        }
+        if let sequel = sequel(replacing: movie, in: movies, query: query) {
+            movie.show = sequel.show
+        }
+        return movie
+    }
+
+    /// The film to use instead when the best match for a numbered title is plainly not
+    /// it: "Thor: Ragnarok" when "Thor 3" matched "Thor", which has more votes.
+    ///
+    /// That is TMDb's first result ("The Empire Strikes Back" for "Star Wars V"), or
+    /// else the best-known film whose title begins with the series' title. Either needs
+    /// at least a tenth of the votes, which lets in "Avatar: Fire and Ash" (4,880,
+    /// against 35,296 for "Avatar") and keeps "The Thing with Two Heads" (49) from
+    /// being the sequel to "The Thing" (3,438).
+    ///
+    /// TV series are left alone, because the number typed after one is usually a
+    /// season.
+    private static func sequel(
+        replacing bestMatch: Candidate,
+        in movies: [MovieListItem],
+        query: String
+    ) -> Candidate? {
+        guard bestMatch.match == .other, let numberedTitle = NumberedTitle(query) else {
+            return nil
+        }
+
+        func relations(of movie: MovieListItem) -> [NumberedTitle.Relation] {
+            [movie.title, movie.originalTitle].map(numberedTitle.relation(to:))
+        }
+
+        let results = movies.prefix(searchDepth)
+        let possibleSequels = results.filter { !relations(of: $0).contains(.differentFilm) }
+        guard !possibleSequels.contains(where: { .movie($0.id) == bestMatch.show }) else {
+            return nil
+        }
+
+        let firstResult = possibleSequels.filter { $0.id == results.first?.id }
+        let sameSeries = possibleSequels.filter { relations(of: $0).contains(.sameSeries) }
+        return [firstResult, sameSeries]
+            .compactMap { best($0, query: query) }
+            .first { $0.score * 10 >= bestMatch.score }
+    }
 
 }
 

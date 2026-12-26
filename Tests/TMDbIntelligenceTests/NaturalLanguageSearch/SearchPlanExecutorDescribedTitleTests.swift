@@ -147,6 +147,16 @@ struct SearchPlanExecutorDescribedTitleTests {
         #expect(try await resolve(title, mediaType: .movie) == .tvSeries(70523))
     }
 
+    @Test("a described title that ends in a number can be a sequel without one")
+    func describedSequel() async throws {
+        stubMovies(["Thor 3": [
+            NLSFixture.movie(id: 1, title: "Thor", year: 2011, votes: 22075),
+            NLSFixture.movie(id: 3, title: "Thor: Ragnarok", year: 2017, votes: 21637)
+        ]])
+
+        #expect(try await resolve("the movie Thor 3 again") == .movie(3))
+    }
+
     @Test("a closing again is dropped")
     func again() async throws {
         stubMovies(["Alien": [NLSFixture.movie(id: 348, title: "Alien", year: 1979, votes: 15000)]])

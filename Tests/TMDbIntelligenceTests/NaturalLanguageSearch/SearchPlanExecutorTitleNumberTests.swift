@@ -147,6 +147,29 @@ struct SearchPlanExecutorTitleNumberTests {
         #expect(show == .movie(604))
     }
 
+    @Test("a known film titled with the number in the other spelling beats a better-known first pick")
+    func knownRespelledMatchBeatsBetterKnownPick() async throws {
+        let show = try await resolve("Halloween 3", from: [
+            "Halloween 3": [
+                NLSFixture.movie(id: 1_036_066, title: "Once Halloween 3", votes: 1),
+                NLSFixture.movie(id: 9479, title: "The Nightmare Before Christmas", votes: 11082)
+            ],
+            "Halloween III": [NLSFixture.movie(id: 10676, title: "Halloween III: Season of the Witch", votes: 1652)]
+        ])
+
+        #expect(show == .movie(10676))
+    }
+
+    @Test("a known film that does not carry the number does not replace the first pick")
+    func knownLooseRespelledMatchLoses() async throws {
+        let show = try await resolve("Star Wars 5", from: [
+            "Star Wars 5": [NLSFixture.movie(id: 1891, title: "The Empire Strikes Back", votes: 19353)],
+            "Star Wars V": [NLSFixture.movie(id: 11, title: "Star Wars", votes: 23412)]
+        ])
+
+        #expect(show == .movie(1891))
+    }
+
     @Test("a little-known exact match in the other spelling beats a little-known first pick")
     func littleKnownRespelledMatchBeatsLittleKnownPick() async throws {
         let show = try await resolve("Blackadder 2", from: [

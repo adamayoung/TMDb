@@ -31,6 +31,7 @@
                 companies: generated.companies,
                 moodTerm: generated.moodTerm,
                 date: mapDate(generated),
+                runtimeMinMinutes: generated.runtimeMinMinutes,
                 runtimeMaxMinutes: generated.runtimeMaxMinutes,
                 minRating: generated.minRating,
                 list: generated.list.map(mapListKind)
