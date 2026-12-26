@@ -325,6 +325,11 @@ public struct SearchPlan: Sendable, Equatable {
     /// ``Intent/browse`` they do the same for movies with a genre, runtime or rating,
     /// as in "upcoming movies over 2 hours".
     ///
+    /// For ``Intent/similar`` it is the list word beside the title, as in "popular
+    /// movies like Inception". ``ListKind/popular`` and ``ListKind/trending`` put the
+    /// similar titles in order of popularity. Those about release dates, such as
+    /// ``ListKind/upcoming``, narrow them by date.
+    ///
     public let list: ListKind?
 
     ///

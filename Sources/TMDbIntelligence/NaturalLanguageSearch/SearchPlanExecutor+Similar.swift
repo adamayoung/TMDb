@@ -22,6 +22,7 @@ protocol ListedShow: Identifiable, Sendable {
     var voteAverage: Double? { get }
     var voteCount: Int? { get }
     var firstShown: Date? { get }
+    var popularity: Double? { get }
 }
 
 extension MovieListItem: ListedShow {
@@ -51,8 +52,6 @@ extension SearchPlanExecutor {
         _ plan: SearchPlan,
         degradations: inout [SearchDegradation]
     ) async throws -> NaturalLanguageSearchResult {
-        let bounds = plan.date.map(yearBounds(for:))
-
         guard let title = plan.title,
               let show = try await resolveShow(
                   title: title,
@@ -65,29 +64,8 @@ extension SearchPlanExecutor {
 
         var taste = try await taste(for: plan, mediaType: plan.mediaType ?? show.mediaType, into: &degradations)
         taste.minRating = Self.sanitizedRating(taste.minRating)
-        let filter = SimilarFilter(bounds: bounds, taste: taste)
-
-        var movies: [MovieListItem] = []
-        var tvSeries: [TVSeriesListItem] = []
-        switch (show, plan.mediaType) {
-        case (.movie(let id), .tv):
-            tvSeries = try await tvSeriesSharing(dataSource.traits(ofMovie: id), bounds: bounds)
-            degradations.append(.similarityApproximated)
-
-        case (.tvSeries(let id), .movie):
-            movies = try await moviesSharing(dataSource.traits(ofTVSeries: id), bounds: bounds)
-            degradations.append(.similarityApproximated)
-
-        case (.movie(let id), _):
-            movies = try await recommendations(filter) {
-                try await dataSource.recommendedMovies(forMovie: id, page: $0)
-            }
-
-        case (.tvSeries(let id), _):
-            tvSeries = try await recommendations(filter) {
-                try await dataSource.recommendedTVSeries(forTVSeries: id, page: $0)
-            }
-        }
+        let filter = SimilarFilter(bounds: plan.date.map(yearBounds(for:)), taste: taste)
+        var (movies, tvSeries) = try await titles(like: show, for: plan, filter: filter, into: &degradations)
 
         movies = narrowed(movies, by: filter, into: &degradations)
         tvSeries = narrowed(tvSeries, by: filter, into: &degradations)
@@ -95,10 +73,67 @@ extension SearchPlanExecutor {
         tvSeries = applyExclusions(tvSeries, plan: plan, name: { $0.name }, into: &degradations)
         return NaturalLanguageSearchResult(
             interpretation: plan.title,
-            movies: cap(movies),
-            tvSeries: cap(tvSeries),
+            movies: ordered(cap(movies), for: plan.list),
+            tvSeries: ordered(cap(tvSeries), for: plan.list),
             degradations: degradations
         )
+    }
+
+    /// Puts the titles in order of popularity for "popular movies like Inception". They
+    /// are chosen for being like the title first, or daily soaps would take their place.
+    private func ordered<Item: ListedShow>(_ items: [Item], for list: SearchPlan.ListKind?) -> [Item] {
+        guard let list, [.popular, .trending, .trendingThisWeek].contains(list) else {
+            return items
+        }
+        return items.enumerated()
+            .sorted { ($1.element.popularity ?? 0, $0.offset) < ($0.element.popularity ?? 0, $1.offset) }
+            .map(\.element)
+    }
+
+    /// Finds titles like a movie or TV series, of the kind the plan asks for.
+    ///
+    /// Those TMDb recommends are nearly all out already, so with a list word such as
+    /// "upcoming" they are only used when no title shares anything with this one.
+    private func titles(
+        like show: ResolvedShow,
+        for plan: SearchPlan,
+        filter: SimilarFilter,
+        into degradations: inout [SearchDegradation]
+    ) async throws -> (movies: [MovieListItem], tvSeries: [TVSeriesListItem]) {
+        var filter = filter
+        if let list = plan.list, SearchPlanLexicon.isAboutReleaseDates(list) {
+            let released = try await titles(sharingTraitsOf: show, for: plan)
+            guard released.movies.isEmpty, released.tvSeries.isEmpty else {
+                degradations.append(.similarityApproximated)
+                return released
+            }
+            degradations.append(.relaxedConstraints)
+            // "Upcoming in 2027" is one condition, and "in cinemas from the 90s" is two.
+            if list == .upcoming {
+                filter.bounds = nil
+            }
+        }
+
+        let release = TitleRelease(bounds: filter.bounds)
+        switch (show, plan.mediaType) {
+        case (.movie(let id), .tv):
+            degradations.append(.similarityApproximated)
+            return try await ([], tvSeriesSharing(dataSource.traits(ofMovie: id), release: release))
+
+        case (.tvSeries(let id), .movie):
+            degradations.append(.similarityApproximated)
+            return try await (moviesSharing(dataSource.traits(ofTVSeries: id), release: release), [])
+
+        case (.movie(let id), _):
+            return try await (recommendations(filter) {
+                try await dataSource.recommendedMovies(forMovie: id, page: $0)
+            }, [])
+
+        case (.tvSeries(let id), _):
+            return try await ([], recommendations(filter) {
+                try await dataSource.recommendedTVSeries(forTVSeries: id, page: $0)
+            })
+        }
     }
 
     /// TMDb's recommendations cannot be filtered, so with a filter more pages are read
@@ -141,7 +176,7 @@ extension SearchPlanExecutor {
 /// What a prompt asks of the titles like another one: "90s comedies like Superbad".
 private struct SimilarFilter {
 
-    let bounds: (from: Int, to: Int)?
+    var bounds: (from: Int, to: Int)?
     let taste: SearchPlanExecutor.Taste
 
     var isEmpty: Bool {
@@ -156,16 +191,65 @@ private struct SimilarFilter {
 
 }
 
-// MARK: - Across movies and TV series
+// MARK: - By genres and keywords
+
+/// When the titles that share something with another came out, or have an episode on.
+private struct TitleRelease {
+
+    var bounds: (from: Int, to: Int)?
+    var window: SearchPlanExecutor.ReleaseWindow?
+    var episodes: (first: Date, last: Date)?
+
+    /// Votes put the best known first, and hardly anyone has voted for what is new.
+    var isByPopularity: Bool {
+        window != nil || episodes != nil
+    }
+
+    func includes(_ item: some ListedShow) -> Bool {
+        window?.contains(item.firstShown) ?? true
+    }
+
+}
 
 extension SearchPlanExecutor {
 
-    private func moviesSharing(
-        _ traits: TitleTraits,
-        bounds: (from: Int, to: Int)?
-    ) async throws -> [MovieListItem] {
+    /// Finds titles that share genres and keywords with one, and came out when the
+    /// plan's list word says: "upcoming movies like Dune".
+    private func titles(
+        sharingTraitsOf show: ResolvedShow,
+        for plan: SearchPlan
+    ) async throws -> (movies: [MovieListItem], tvSeries: [TVSeriesListItem]) {
+        let traits: TitleTraits
+        let kind: SearchPlan.MediaType
+        switch show {
+        case .movie(let id):
+            traits = try await dataSource.traits(ofMovie: id)
+            kind = plan.mediaType == .tv ? .tv : .movie
+
+        case .tvSeries(let id):
+            traits = try await dataSource.traits(ofTVSeries: id)
+            kind = plan.mediaType == .movie ? .movie : .tv
+        }
+
+        var release = TitleRelease(bounds: bounds(for: plan), window: releaseWindow(for: plan))
+        guard kind == .tv else {
+            // A film in cinemas now shares everything with itself.
+            let movies = try await moviesSharing(traits, release: release)
+            return (movies.filter { show != .movie($0.id) }, [])
+        }
+        // A series on now can have begun in any year.
+        if plan.list != .upcoming {
+            release.window = nil
+            release.episodes = episodeDates(for: plan)
+        }
+        let tvSeries = try await tvSeriesSharing(traits, release: release)
+        return ([], tvSeries.filter { show != .tvSeries($0.id) })
+    }
+
+    private func moviesSharing(_ traits: TitleTraits, release: TitleRelease) async throws -> [MovieListItem] {
         let dataSource = dataSource
-        let years = bounds.map(primaryReleaseYear(for:))
+        let years = release.bounds.map(primaryReleaseYear(for:))
+            ?? release.window.map(primaryReleaseYear(touching:))
         return try await titlesSharing(traits, mediaType: .movie) { genres, keywords, page in
             try await dataSource.discoverMovies(
                 filter: DiscoverMovieFilter(
@@ -173,42 +257,43 @@ extension SearchPlanExecutor {
                     primaryReleaseYear: years,
                     keywords: keywords,
                     includeAdult: false,
+                    releaseDateMin: release.window?.start,
+                    releaseDateMax: release.window?.end,
                     genresJoin: .or,
                     keywordsJoin: .or
                 ),
-                sortedBy: .voteCount(descending: true),
+                sortedBy: release.isByPopularity ? .popularity(descending: true) : .voteCount(descending: true),
                 page: page
-            )
+            ).filter(release.includes)
         }
     }
 
-    private func tvSeriesSharing(
-        _ traits: TitleTraits,
-        bounds: (from: Int, to: Int)?
-    ) async throws -> [TVSeriesListItem] {
+    private func tvSeriesSharing(_ traits: TitleTraits, release: TitleRelease) async throws -> [TVSeriesListItem] {
         let dataSource = dataSource
-        let from = bounds.flatMap { startOfYear($0.from) }
-        let upTo = bounds.flatMap { endOfYear($0.to) }
+        let from = [release.bounds.flatMap { startOfYear($0.from) }, release.window?.start].compactMap(\.self).max()
+        let upTo = release.bounds.flatMap { endOfYear($0.to) }
         return try await titlesSharing(traits, mediaType: .tv) { genres, keywords, page in
             try await dataSource.discoverTVSeries(
                 filter: DiscoverTVSeriesFilter(
                     genres: genres,
                     firstAirDateMin: from,
                     firstAirDateMax: upTo,
+                    airDateMin: release.episodes?.first,
+                    airDateMax: release.episodes?.last,
                     keywords: keywords,
                     includeAdult: false,
                     genresJoin: .or,
                     keywordsJoin: .or
                 ),
-                sortedBy: .voteCount(descending: true),
+                sortedBy: release.isByPopularity ? .popularity(descending: true) : .voteCount(descending: true),
                 page: page
-            )
+            ).filter(release.includes)
         }
     }
 
-    /// Finds titles of one kind that share a genre and a keyword with a title of the
-    /// other, or only a genre when none share both. Those sharing the most genres
-    /// come first, and the best known first among those.
+    /// Finds titles of one kind that share a genre and a keyword with a title, or only
+    /// a genre when none share both. Those sharing the most genres come first, and the
+    /// best known first among those.
     private func titlesSharing<Item: ListedShow>(
         _ traits: TitleTraits,
         mediaType: SearchPlan.MediaType,

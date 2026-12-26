@@ -129,11 +129,9 @@ struct SearchPlanListWordTests {
         #expect(plan("upcoming Tom Hanks movies in theaters")?.list == .upcoming)
     }
 
-    @Test("a question about a title is not a person's films because of a list word", arguments: [
-        "cast of popular Tom Hanks movies", "popular movies like Inception"
-    ])
-    func titleQuestionStaysMixed(_ prompt: String) {
-        #expect(plan(prompt) == nil)
+    @Test("a question about a title is not a person's films because of a list word")
+    func titleQuestionStaysMixed() {
+        #expect(plan("cast of popular Tom Hanks movies") == nil)
     }
 
     // MARK: - Lists

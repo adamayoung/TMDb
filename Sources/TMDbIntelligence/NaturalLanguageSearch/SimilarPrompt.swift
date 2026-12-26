@@ -22,7 +22,7 @@ struct SimilarPrompt: Equatable {
     /// The kind `title` is, when the prompt says so, as in "the show Fargo".
     let titleMediaType: SearchPlan.MediaType?
 
-    /// The words that can hold a date for the results, normalized.
+    /// The words that can hold a date, rating or list word for the results, normalized.
     let context: String
 
     /// Reads a prompt, or returns `nil` when it names no title, as in "more movies
@@ -36,9 +36,10 @@ struct SimilarPrompt: Equatable {
         let (lead, rest) = TitleExtractor.splitting(prompt, afterLeads: leads)
         let (described, qualification) = Self.splittingQualification(rest)
         let extraction = TitleExtractor.extract(from: described, strippingLeads: [])
+        let (named, listClause) = Self.splittingListClause(extraction.title)
 
         var request = lead
-        var title = extraction.title
+        var title = named
         var titleMediaType = Self.mediaType(of: extraction)
         if Self.isPronoun(title) {
             guard let earlier = Self.titleNamed(before: lead) else {
@@ -55,10 +56,11 @@ struct SimilarPrompt: Equatable {
         self.title = title
         self.titleMediaType = titleMediaType
         self.mediaType = Self.mediaType(in: request) ?? titleMediaType
-        // "but from the 90s" is a filter. Any other "but" only describes.
+        // "but from the 90s" and "but popular" are filters. Any other "but" only describes.
         let isFilter = TrailingSlotClause.begins(SearchPlanLexicon.normalize(qualification))
+            || Self.beginsWithListPhrase(qualification)
         self.context = SearchPlanLexicon.normalize(
-            [request, extraction.context, isFilter ? qualification : ""].joined(separator: " ")
+            [request, listClause, extraction.context, isFilter ? qualification : ""].joined(separator: " ")
         )
     }
 
@@ -68,7 +70,8 @@ struct SimilarPrompt: Equatable {
             mediaType: mediaType,
             title: title,
             date: RelativeDateParser.parse(context),
-            minRating: RuntimeRatingParser.minRating(context)
+            minRating: RuntimeRatingParser.minRating(context),
+            list: SearchPlanLexicon.listKind(in: context)
         )
         plan.titleMediaType = titleMediaType
         return plan
@@ -115,6 +118,8 @@ extension SimilarPrompt {
         return (comparatives.contains(String(first)) || first.hasSuffix("ier"))
             && !SearchPlanLexicon.hasDiscoverCue(text)
             && SearchPlanLexicon.mediaType(in: text) == nil
+            // "Popular but scarier" compares no title, and "Popular Mechanics but funnier" does.
+            && (SearchPlanLexicon.listKind(in: text) == nil || ListRequest.mayBeTitle(title))
     }
 
     /// Splits at the "but" that starts a remark about the title. A capital makes it
@@ -129,6 +134,53 @@ extension SimilarPrompt {
             return (text, "")
         }
         return (words[..<split].joined(separator: " "), words[(split + 1)...].joined(separator: " "))
+    }
+
+}
+
+// MARK: - List words after the title
+
+extension SimilarPrompt {
+
+    /// Phrases that say so by themselves when they follow a title: "movies like Dune in
+    /// cinemas". The others need "that are", as in "movies like Dune that are popular".
+    private static let closingListPhrases = [
+        "coming soon", "now playing", "out now", "in cinemas", "in theaters", "in theatres",
+        "airing today", "on tv today", "on air today"
+    ]
+
+    private static let relativeLeads = ["that are", "which are", "that is", "which is", "that's"]
+
+    private static let listAdverbs: Set = [
+        "currently", "really", "very", "quite", "pretty", "also", "still", "now", "both", "more"
+    ]
+
+    /// Splits off the words after a title that ask for a list: "that are popular", "in
+    /// cinemas". Capitals make a phrase with no "that are" part of the title.
+    private static func splittingListClause(_ text: String) -> (title: String, clause: String) {
+        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        let split = words.indices.dropFirst().first { index in
+            let clause = words[index...].joined(separator: " ")
+            let normalized = SearchPlanLexicon.normalize(clause)
+            if let lead = relativeLeads.first(where: { normalized.hasPrefix($0 + " ") }) {
+                return beginsWithListPhrase(String(normalized.dropFirst(lead.count)))
+            }
+            return closingListPhrases.contains { phrase in
+                clause.hasPrefix(phrase) && normalized.hasPrefix(phrase)
+                    && normalized.dropFirst(phrase.count).split(separator: " ")
+                    .allSatisfy { ListRequest.isRequestWord(String($0)) }
+            }
+        }
+        guard let split else {
+            return (text, "")
+        }
+        return (words[..<split].joined(separator: " "), words[split...].joined(separator: " "))
+    }
+
+    private static func beginsWithListPhrase(_ text: String) -> Bool {
+        let words = SearchPlanLexicon.normalize(text).split(separator: " ").map(String.init)
+            .drop(while: listAdverbs.contains)
+        return SearchPlanLexicon.listPhrases.contains { words.starts(with: $0) }
     }
 
 }

@@ -134,10 +134,6 @@ struct GenreRequest: Equatable {
         guard let lead = words.first.map(SearchPlanLexicon.normalize), similarLeads.contains(lead) else {
             return personLead(words, mediaWord: mediaWord).map { (.person($0.prompt), $0.isNameCertain) }
         }
-        // A curated list has nothing to do with a title, and "top rated" is a rating too.
-        guard [nil, .topRated].contains(SearchPlanLexicon.listKind(in: modifiers)) else {
-            return nil
-        }
         return (.similar("\(modifiers) \(mediaWord) \(phrase)"), true)
     }
 
