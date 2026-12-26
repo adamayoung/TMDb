@@ -366,6 +366,29 @@ First Dates` and `query=Twelve Years a Slave` return nothing. A small number can
 fail too: `query=Halloween Two` has no *Halloween II* in its top 8. Search
 again in digits.
 
+### Search often ranks a sequel with no number in its title first
+
+*2026-12-26 (issue 614).* `search/movie?query=Avatar 3` returns *Avatar: Fire and
+Ash* and then *Avatar*, and `query=Star Wars V` has *The Empire Strikes Back* first,
+although neither result says it is the third or fifth film. It is not reliable enough
+to take on its own: `query=Avengers 3` has two obscure films above *Avengers:
+Infinity War*, and `query=The Thing 2` starts with *The Thing with Two Heads*.
+
+### Finding a person for a name proves nothing
+
+*2026-12-25 (issue #606).* `search/person` has a result for nearly any word:
+"Star Wars", "Harry Potter", "Batman", "A24" and "Japanese" all find somebody,
+with a popularity under 0.5. Use the popularity, and compare with a title search
+([ADR-0036](decisions/0036-weigh-person-title-and-studio.md)).
+
+### Company search is unranked, and a studio is many companies
+
+*2026-12-25 (issue #606).* `search/company?query=Disney` does not have Walt Disney
+Pictures on its first page, and `query=Disney Pictures` does. The results carry no
+measure of size. A studio is usually split, with Marvel as Marvel Studios (420),
+Marvel Entertainment (7505) and more, each with its own films. To get a studio's
+films, search for "X" and "X Pictures" and join every match with `|`.
+
 ## Discover
 
 ### `discover/movie` has *two* distinct release-date filters
@@ -378,16 +401,38 @@ needs both. In this package: the year-granular `primaryReleaseYear` filter maps 
 `primary_release_date.*`, and the `Date`-granular `releaseDateMin`/`releaseDateMax`
 maps to `release_date.*`.
 
+### `with_companies` takes `|` for OR
+
+*2026-12-25 (issue #606).* On `/discover/movie` and `/discover/tv`,
+`with_companies=420,7505` asks for titles made by both companies and `420|7505`
+for either, as for genres and keywords. `DiscoverFilterJoin` covers all three.
+
+### `with_origin_country` includes every co-producer
+
+*2026-12-25 (issue #606).* `/discover/movie?with_origin_country=FR` starts with
+*Terminator 2*, because each country with a production company counts.
+`with_original_language=fr` gives what people mean by French films. The language
+codes are ISO 639-1, except that Cantonese is `cn`.
+
 ### `with_runtime.lte` on discover also matches an unknown runtime
 
 *2026-12-25.* TMDb stores an unknown runtime as `0`, so
 `/discover/movie?with_runtime.lte=90` returns every title with no runtime yet,
 and sorted by popularity those are the most anticipated unreleased films
 (*Avengers: Secret Wars* was second for "under 90 minutes"). Send
-`with_runtime.gte=1` with it. The filter is also loose at the top: *Avengers:
-Doomsday* (152 minutes on its details page) matched `with_runtime.lte=150`, so
-do not assert an exact ceiling in a live test. Natural-language search adds the
-floor in `SearchPlanExecutor+Helpers.swift` (PR #602).
+`with_runtime.gte=1` with it. Natural-language search adds the floor in
+`SearchPlanExecutor+Helpers.swift` (PR #602).
+
+### `with_runtime` on `discover/movie` matches the runtime of any translation
+
+*2026-12-26.* A film's translations each have a `runtime`, and one that is in
+range is enough. *Sully* is 96 minutes and matches `with_runtime.gte=121`
+because its Slovak translation says 125. For Tom Hanks and that floor, 7 of 36
+results were 120 minutes or less, and 12 of the 60 most popular films for 90 to
+120 minutes were outside it. `language`, `region` and `with_original_language`
+make no difference. Where the range has to hold, read `runtime` from each
+film's details, as natural-language search does in
+`SearchPlanExecutor+Minimums.swift` (issue #610).
 
 ### `region` on `discover/movie` swaps the release date, and narrows only with a date window
 

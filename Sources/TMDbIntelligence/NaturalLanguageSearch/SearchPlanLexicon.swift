@@ -170,6 +170,13 @@ enum SearchPlanLexicon {
         byPersonPrefixes.contains { text.hasPrefix($0) } || contains(text, anyOf: filmographyLeads)
     }
 
+    /// Whether a prompt says that the name in it is a person's, wherever it says so:
+    /// "popular movies with X".
+    static func saysNameIsPersons(_ prompt: String) -> Bool {
+        let leads = byPersonPrefixes.map { $0.trimmingCharacters(in: .whitespaces) } + filmographyLeads
+        return contains(normalize(prompt), anyOf: leads)
+    }
+
     /// Whether normalized text has the "X movies" shape, where X may be a person.
     static func endsLikePersonsWork(_ text: String) -> Bool {
         // Trim a trailing date/runtime/rating clause so "Tom Hanks movies from the
@@ -224,6 +231,30 @@ enum SearchPlanLexicon {
         }
         return words.dropLast().contains { !articles.contains($0.lowercased()) }
     }
+
+    /// Whether what follows a title lead is one title and a word for a series: "the
+    /// office tv show", "Fargo the series", "the Chernobyl series".
+    ///
+    /// Unlike "movie" this needs no capital, because "shows" is how people ask for a
+    /// person's TV work. "Series" is plural too, so by itself it needs a "the" to be
+    /// about one: "Pedro Pascal series" is not.
+    static func isSeriesTitleAfterLead(_ title: String) -> Bool {
+        let words = title.split(whereSeparator: \.isWhitespace).prefix { !isSlotStart(normalize(String($0))) }
+        let normalized = words.map { normalize(String($0)) }
+        guard let last = normalized.last, ["series", "show"].contains(last) else {
+            return false
+        }
+        let isSingular = last == "show" || normalized.contains("the")
+            || normalized.dropLast().last.map(tvWords.contains) == true || words.last?.hasPrefix("(") == true
+        let name = normalized.dropLast().filter { !articles.contains($0) && !tvWords.contains($0) }
+        guard isSingular, let first = name.first else {
+            return false
+        }
+        return !["best", "top", "latest", "newest"].contains(first)
+            && !DescribedTitle.isNetwork(name) && !name.allSatisfy(["new", "original"].contains)
+    }
+
+    private static let tvWords: Set = ["tv", "television"]
 
     private static func isCapitalizedMovieWord(_ word: String) -> Bool {
         word.first?.isUppercase == true && ["movie", "film"].contains(word.lowercased())

@@ -186,6 +186,15 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
         )
     }
 
+    func runtime(ofMovie id: Movie.ID) async throws -> Duration? {
+        do {
+            return try await movies.details(forMovie: id).runtime
+        } catch .notFound {
+            // Discover can list a movie for a while after TMDb deletes it.
+            return nil
+        }
+    }
+
     func movieCredits(forMovie id: Movie.ID) async throws -> ShowCredits {
         try await movies.credits(forMovie: id)
     }

@@ -14,7 +14,15 @@ import Foundation
 extension MockNaturalLanguageSearchDataSource {
 
     var lastMovieFilter: DiscoverMovieFilter? {
-        withLock { $0.lastMovieFilter }
+        withLock { $0.movieFilters.last }
+    }
+
+    var movieFilters: [DiscoverMovieFilter] {
+        withLock { $0.movieFilters }
+    }
+
+    var movieRuntimeIDs: [Movie.ID] {
+        withLock { $0.movieRuntimeIDs }
     }
 
     var lastTVFilter: DiscoverTVSeriesFilter? {
@@ -37,6 +45,10 @@ extension MockNaturalLanguageSearchDataSource {
         withLock { $0.searchMoviesQueries }
     }
 
+    var searchTVSeriesQueries: [String] {
+        withLock { $0.searchTVSeriesQueries }
+    }
+
     var movieCreditsIDs: [Movie.ID] {
         withLock { $0.movieCreditsIDs }
     }
@@ -55,6 +67,10 @@ extension MockNaturalLanguageSearchDataSource {
 
     var searchAllQueries: [String] {
         withLock { $0.searchAllQueries }
+    }
+
+    var discoverMoviesSorts: [MovieSort?] {
+        withLock { $0.discoverMoviesSorts }
     }
 
     var discoverMoviesCallCount: Int {

@@ -98,8 +98,10 @@ struct SearchPlanExecutorPromptAsTitleTests {
         #expect(result.movies.map(\.id) == [9])
     }
 
-    @Test("a film-maker's name before their job is that person, not a film about them")
-    func personAndJob() async throws {
+    @Test("a film-maker's name before their job is that person, not a film about them", arguments: [
+        "greta gerwig director", "greta  gerwig  director"
+    ])
+    func personAndJob(prompt: String) async throws {
         dataSource.searchMoviesResult = [NLSFixture.movie(id: 1, title: "Greta Gerwig")]
         dataSource.searchPeopleResult = [
             NLSFixture.person(id: 45400, name: "Greta Gerwig", knownFor: "Directing", popularity: 5)
@@ -107,7 +109,7 @@ struct SearchPlanExecutorPromptAsTitleTests {
 
         let result = try await execute(
             SearchPlan(intent: .crewRole, title: "greta gerwig", crewRole: "Director"),
-            promptAsTitle: "greta gerwig director"
+            promptAsTitle: prompt
         )
 
         #expect(result.people.map(\.id) == [45400])

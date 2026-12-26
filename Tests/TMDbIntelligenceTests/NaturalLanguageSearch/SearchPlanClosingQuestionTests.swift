@@ -93,6 +93,18 @@ struct SearchPlanClosingQuestionTests {
         #expect(plan?.mediaType == mediaType)
     }
 
+    @Test("words that say which title is meant stay for the executor to read", arguments: [
+        ("the Chernobyl series cast", "the Chernobyl series"), ("Fargo tv series cast", "Fargo tv series"),
+        ("the Netflix show Dark cast", "the Netflix show Dark"), ("the 1984 Dune director", "the 1984 Dune"),
+        ("I Love the 80s cast", "I Love the 80s"), ("The American director", "The American")
+    ])
+    func describedTitle(_ prompt: String, title: String) {
+        let plan = planner.confidentPlan(for: prompt)
+
+        #expect(plan?.title == title)
+        #expect(plan?.promptAsTitle == prompt)
+    }
+
     @Test("the whole prompt is kept, because it may be a title", arguments: [
         "Death Cast", "The Ghost Writer", "Jaws director"
     ])
@@ -105,14 +117,16 @@ struct SearchPlanClosingQuestionTests {
         "famous director", "great director", "music director", "The Best Cast", "voice cast", "female director",
         "quién es el director", "películas del mismo director", "wie zit er in de cast", "chi è nel cast",
         "who's the director?", "what is the cast", "full cast", "Cast Away", "French directors",
-        "which movies have the best cast"
+        "which movies have the best cast", "French director", "British cast", "south korean writer",
+        "Korean tv series cast",
+        "a famous French director", "the best Italian cast"
     ])
     func noTitle(_ prompt: String) {
         #expect(planner.confidentPlan(for: prompt) == SearchPlan(intent: .find, title: prompt))
     }
 
     @Test("a description is not taken for a title", arguments: [
-        "horror director", "horror movie director", "90s cast", "superhero movie cast",
+        "horror director", "horror movie director", "horror tv show cast", "90s cast", "superhero movie cast",
         "a gripping crime movie with a great cast", "a feel-good comedy with a great cast",
         "a tense 90s drama with a strong ensemble cast", "sci-fi by a female director", "a thriller with great cast"
     ])

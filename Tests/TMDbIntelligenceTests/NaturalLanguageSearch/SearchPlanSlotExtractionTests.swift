@@ -104,10 +104,10 @@ struct RuntimeRatingParserTests {
 
     @Test("parses runtime ceilings")
     func runtime() {
-        #expect(RuntimeRatingParser.runtimeMaxMinutes(normalize("under 90 minutes")) == 90)
-        #expect(RuntimeRatingParser.runtimeMaxMinutes(normalize("under 2 hours")) == 120)
-        #expect(RuntimeRatingParser.runtimeMaxMinutes(normalize("less than 100 minutes")) == 100)
-        #expect(RuntimeRatingParser.runtimeMaxMinutes(normalize("horror movies")) == nil)
+        #expect(RuntimeRatingParser.runtime(normalize("under 90 minutes")).max == 90)
+        #expect(RuntimeRatingParser.runtime(normalize("under 2 hours")).max == 120)
+        #expect(RuntimeRatingParser.runtime(normalize("less than 100 minutes")).max == 100)
+        #expect(RuntimeRatingParser.runtime(normalize("horror movies")).max == nil)
     }
 
     @Test("parses minimum rating")

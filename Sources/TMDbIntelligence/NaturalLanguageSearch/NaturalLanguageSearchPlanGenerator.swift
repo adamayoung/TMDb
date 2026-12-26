@@ -58,7 +58,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
 
         case .castOf:
             return closingQuestionPlan(prompt: prompt)
-                ?? titlePlan(.castOf, extraction: TitleExtractor.extract(
+                ?? titlePlan(.castOf, extraction: Self.titleExtraction(
                     from: prompt,
                     strippingLeads: SearchPlanLexicon.castLeads
                 ))
@@ -80,6 +80,23 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         case .mood:
             return nil
         }
+    }
+
+    /// Reads "tom hanks movies" and "Lord of the Rings movies" as a name. The first
+    /// looks the same as "time travel movies", and the second as "The Best movies",
+    /// which the fallback answers better, so neither is a confident plan. A single
+    /// word is left out as it is mostly a description ("zombie movies").
+    func tentativePlan(for prompt: String) -> SearchPlan? {
+        let prompt = SearchPlanLexicon.droppingCourtesy(prompt)
+        let normalized = SearchPlanLexicon.normalize(prompt)
+        guard !languageDetector.isConfidentlyNonEnglish(prompt), classifier.classify(prompt) == .byPerson,
+              let name = Self.wordsBeforeSuffix(prompt: prompt, normalized: normalized)
+                .map(TitleExtractor.droppingArticleBeforeRequest),
+              TitleExtractor.droppingRequestWords(name).contains(" ")
+        else {
+            return nil
+        }
+        return filteredPlan(.byPerson, people: [name], normalized: normalized)
     }
 
     private func findPlan(prompt: String) -> SearchPlan? {
@@ -106,7 +123,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         )
     }
 
-    /// A curated list narrowed by a date or runtime, answered by a discover query.
+    /// A curated list narrowed by a date, runtime or rating, answered by a discover query.
     /// Discover sorts by popularity, and "top rated" becomes a minimum rating.
     ///
     /// Abstains when the filter is one the parsers cannot express ("classic"),
@@ -114,16 +131,22 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     private func filteredListPlan(normalized: String) -> SearchPlan? {
         let mediaType = SearchPlanLexicon.mediaType(in: normalized)
         let date = RelativeDateParser.parse(normalized)
-        let runtime = RuntimeRatingParser.runtimeMaxMinutes(normalized)
-        guard mediaType != .person, date != nil || runtime != nil else {
+        let runtime = RuntimeRatingParser.runtime(normalized)
+        let hasFilter = date != nil || !runtime.isEmpty || RuntimeRatingParser.numericRating(normalized) != nil
+        // A date takes the place of "upcoming" or "now playing".
+        let list = SearchPlanLexicon.listKind(in: normalized)
+            .flatMap { date == nil && SearchPlanLexicon.isAboutReleaseDates($0) ? $0 : nil }
+        guard mediaType != .person, hasFilter, list == nil || mediaType != .tv else {
             return nil
         }
         return SearchPlan(
             intent: .browse,
             mediaType: mediaType,
             date: date,
-            runtimeMaxMinutes: runtime,
-            minRating: RuntimeRatingParser.minRating(normalized)
+            runtimeMinMinutes: runtime.min,
+            runtimeMaxMinutes: runtime.max,
+            minRating: RuntimeRatingParser.minRating(normalized),
+            list: list
         )
     }
 
@@ -133,7 +156,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         }
         var plan = titlePlan(
             .crewRole,
-            extraction: TitleExtractor.extract(from: prompt, strippingLeads: [role.lead]),
+            extraction: Self.titleExtraction(from: prompt, strippingLeads: [role.lead]),
             crewRole: role.job
         )
         plan?.promptAsTitle = promptAsTitle(prompt, normalized: normalized)
@@ -161,6 +184,10 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         let request = ListRequest.personPrompt(in: prompt) ?? prompt
         let normalizedRequest = SearchPlanLexicon.normalize(request)
 
+        if let origin = Self.origin(prompt: request, normalized: normalizedRequest) {
+            return filteredPlan(.browse, origin: origin, normalized: normalized)
+        }
+
         // The prompt's shape comes first because name recognition cuts, pads and
         // splits names ("Michael" for "Michael B. Jordan"). Recognition finds the
         // names the shape cannot, as in "films Bruce Willis has been in", and the
@@ -181,13 +208,40 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         // leading genre cue abstains), so it is not extracted here. A directing or
         // writing lead ("films directed by X") sets a crew role so the executor
         // filters by crew rather than cast.
-        return SearchPlan(
-            intent: .byPerson,
-            mediaType: titleMediaType(normalized),
+        return filteredPlan(
+            .byPerson,
             people: people,
             crewRole: SearchPlanLexicon.crewRoleForByPerson(normalizedRequest),
+            normalized: normalized
+        )
+    }
+
+    /// A plan answered by a discover query, with the filters the prompt gives.
+    private func filteredPlan(
+        _ intent: SearchPlan.Intent,
+        people: [String] = [],
+        crewRole: String? = nil,
+        origin: SearchPlanLexicon.Origin? = nil,
+        normalized: String
+    ) -> SearchPlan {
+        var originalLanguage: String?
+        var originCountry: String?
+        switch origin {
+        case .language(let code): originalLanguage = code
+        case .country(let code): originCountry = code
+        case nil: break
+        }
+        let runtime = RuntimeRatingParser.runtime(normalized)
+        return SearchPlan(
+            intent: intent,
+            mediaType: titleMediaType(normalized),
+            people: people,
+            crewRole: crewRole,
+            originalLanguage: originalLanguage,
+            originCountry: originCountry,
             date: RelativeDateParser.parse(normalized),
-            runtimeMaxMinutes: RuntimeRatingParser.runtimeMaxMinutes(normalized),
+            runtimeMinMinutes: runtime.min,
+            runtimeMaxMinutes: runtime.max,
             minRating: RuntimeRatingParser.minRating(normalized),
             list: SearchPlanLexicon.listKind(in: normalized)
         )
@@ -200,32 +254,57 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             let name = TitleExtractor.personName(from: prompt, strippingLeads: SearchPlanLexicon.byPersonPrefixes)
             return name.isEmpty ? [] : [name]
         }
+        guard let name = wordsBeforeSuffix(prompt: prompt, normalized: normalized) else {
+            return []
+        }
+        // "Best Tom Hanks movies" asks for Tom Hanks and "Top Gun movies" does
+        // not ask for a person called Gun. Only TMDb can tell, so the words in
+        // front stay in the name for the executor, and are set aside here only
+        // to see whether a name follows them at all ("Best movies").
+        let core = TitleExtractor.droppingRequestWords(name)
+        // In the bare suffix form ("Scarlett Johansson films") there is no lead
+        // vouching for a person, so require a proper-noun initial to avoid
+        // inventing a person from a common noun ("superhero movies"), and
+        // refuse an article, which names do not contain ("The Hobbit movies").
+        guard let first = core.first, first.isUppercase,
+              !SearchPlanLexicon.contains(
+                  SearchPlanLexicon.normalize(core),
+                  anyOf: Array(SearchPlanLexicon.articles)
+              )
+        else {
+            return []
+        }
+        return [name]
+    }
+
+    /// The nationality in front of "movies", as in "the best French films".
+    static func origin(prompt: String, normalized: String) -> SearchPlanLexicon.Origin? {
+        wordsBeforeSuffix(prompt: prompt, normalized: normalized)
+            .map(TitleExtractor.droppingArticleBeforeRequest)
+            .map(TitleExtractor.droppingRequestWords)
+            .flatMap(SearchPlanLexicon.origin)
+    }
+
+    /// The words in front of "movies", "films" or "shows", as typed. Nil when the
+    /// prompt does not have that shape.
+    private static func wordsBeforeSuffix(prompt: String, normalized: String) -> String? {
         let core = SearchPlanLexicon.trimmingTrailingSlots(normalized)
         for suffix in SearchPlanLexicon.byPersonSuffixes where core.hasSuffix(suffix) {
             guard let range = prompt.range(of: suffix, options: [.caseInsensitive, .backwards]) else {
                 continue
             }
-            let name = prompt[..<range.lowerBound].split(whereSeparator: \.isWhitespace).joined(separator: " ")
-            // "Best Tom Hanks movies" asks for Tom Hanks and "Top Gun movies" does
-            // not ask for a person called Gun. Only TMDb can tell, so the words in
-            // front stay in the name for the executor, and are set aside here only
-            // to see whether a name follows them at all ("Best movies").
-            let core = TitleExtractor.droppingRequestWords(name)
-            // In the bare suffix form ("Scarlett Johansson films") there is no lead
-            // vouching for a person, so require a proper-noun initial to avoid
-            // inventing a person from a common noun ("superhero movies"), and
-            // refuse an article, which names do not contain ("The Hobbit movies").
-            guard let first = core.first, first.isUppercase,
-                  !SearchPlanLexicon.contains(
-                      SearchPlanLexicon.normalize(core),
-                      anyOf: Array(SearchPlanLexicon.articles)
-                  )
-            else {
-                return []
-            }
-            return [name]
+            return prompt[..<range.lowerBound].split(whereSeparator: \.isWhitespace).joined(separator: " ")
         }
-        return []
+        return nil
+    }
+
+    /// A decade can only say which release is meant here, so it is left in the title
+    /// for the executor to look for "I Love the 80s" first.
+    private static func titleExtraction(
+        from prompt: String,
+        strippingLeads leads: [String]
+    ) -> TitleExtractor.Extraction {
+        TitleExtractor.extract(from: prompt, strippingLeads: leads, keepingClosingDecade: true)
     }
 
     private func titlePlan(

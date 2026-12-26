@@ -129,6 +129,77 @@ Of 313 titles tried live, 65 changed. The one that arguably got worse is
 Ghosts*. Of the 1,106 prompts used to verify the search in December 2026, only
 "movies like Ocean's 11" resolved differently.
 
+## Amendment, 2026-12-26: a numbered sequel whose title has no number
+
+"Avengers 3" resolved to *The Avengers* (issue #614). Nothing in *Avengers:
+Infinity War* says it is the third film, so all the results were `other` matches and
+the first film had the most votes. Two rules now apply to a title that ends in a
+number from 2 to 99:
+
+- **A film that is plainly not the one asked for gives way to a likelier one.** This
+  applies when the best movie is an `other` match that is the series' title alone
+  (*Thor* for "Thor 3") or carries another number (*Shrek 2* for "Shrek 3"). TMDb's
+  first result takes its place, or else the best result that begins with the series'
+  title. Neither can be such a film itself, and either needs at least a tenth of the
+  score: *Avatar: Fire and Ash* (4,880) replaces *Avatar* (35,296), but *The Thing
+  with Two Heads* (49) does not replace *The Thing* (3,438).
+- **The 100-times rule does not hold back a respelled result that is known by the
+  respelled title**: any match but `other`, with 100 votes or more. "Halloween 3"
+  finds *Halloween III: Season of the Witch* (1,652) over *The Nightmare Before
+  Christmas* (11,082), and "Matrix 2" still does not find *Matrix II* (0).
+
+A TV series keeps its place, because a number after its name is usually a season.
+"Thor 1" is the first film, so it is left alone too.
+
+Tried on 669 sequels typed as "cast of" the name of their TMDb collection and their
+place in it, 547 resolved to the right film before and 559 after, and none of the 547
+moved. None of the 1,106 prompts used to verify the search in December 2026 resolved
+differently.
+
+- Ranking the first film below every other loose match was tried, and sends "The
+  Thing 2" to *The Thing with Two Heads* and "Ocean's 2" to *The Little Mermaid II*.
+- Considering only films that TMDb ranks above the first one was tried too, and
+  loses "How to Train Your Dragon 3" and "Aladdin 3".
+- Between two sequels with no number, the one with more votes can still win,
+  whichever was asked for: "Alvin and the Chipmunks 3" finds the second film.
+- "Blade 3" still finds *Blade Runner 2049*, which begins with "Blade" as much as
+  *Blade: Trinity* does.
+
+## Amendment, 2026-12-26: words that describe a title
+
+"the 1984 Dune", "the original Suspiria", "the Netflix show Dark" and "Alien again"
+found nothing or an unrelated title, because the describing words were searched
+for as part of the name (issue #611). `DescribedTitle` reads them, and the executor
+uses that reading only when TMDb has no known title of the name as typed. So "The
+New Mutants", "the truman show" and "I Love the 80s" stay whole with no list of
+exceptions. It runs in the executor, not the planner, because titles from the
+on-device model carry the same words.
+
+- **A word that may be the title's own is taken out last.** "New Girl tv show" is
+  looked up as "New Girl" before "Girl", and "the Netflix series New Amsterdam" as
+  "New Amsterdam" before "Amsterdam". Each step can cost another search.
+- **An exact described title needs a fiftieth of the typed one's votes.** Otherwise
+  "the Mario movie" goes from *The Super Mario Bros. Movie* (11,451) to a 2018 film
+  called *Mario* (160).
+- **"Original", "new" and "remake of" pick by date, but only among namesakes with a
+  fiftieth of the votes of the best known.** Strict date order picks a 1914
+  *Cinderella* (27 votes) and a 2025 *Nosferatu* (1). A fiftieth is as high as the
+  floor can go: the 1937 *A Star Is Born* has 252 votes against 12,588, or 2.0%.
+  *Aladdin* (1986) has 1.9% of the 1992 film's, so a lower one picks that. Only the
+  top 8 results count, which leaves out the 1941 *Superman* short (133).
+- **An exact title with fewer than 10 votes can lose to the described one.** TMDb
+  has a 2025 "The Barbie Movie" with one vote. It takes 100 times the score, and
+  "The New Avengers" (1976, 53 votes) is not up for it.
+- **"Series" needs a "the" or "tv" to get a plan**, because it is plural too. "Cast
+  of Pedro Pascal series" still gets none. "Cast of the new Pedro Pascal series"
+  does, and finds nothing, because it has the shape of "the new Shogun series".
+- **Known limits.** "The new Little Women" is the 2022 series, not the 2019 film. A
+  remake in its first days has too few votes to be "the new" one. "The new Fantastic
+  Four" is the 2015 film, because the 2025 one has a longer title.
+
+Of the 1,106 prompts used to verify the search in December 2026, 22 resolved
+differently, all of them described titles that were wrong or had no plan before.
+
 ## Alternatives considered
 
 - **Take TMDb's first result.** Right for "E.T." but wrong for "Alien 3",

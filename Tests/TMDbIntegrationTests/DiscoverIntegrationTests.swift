@@ -111,6 +111,19 @@ struct DiscoverIntegrationTests {
         #expect(orTotal >= andTotal)
     }
 
+    @Test("movies with companies joined by OR match more than either company alone")
+    func moviesWithCompaniesJoinedByOr() async throws {
+        let either = try await discoverService.movies(
+            filter: DiscoverMovieFilter().withCompanies([420, 3], joinedBy: .or)
+        )
+        let first = try await discoverService.movies(filter: DiscoverMovieFilter().withCompanies([420]))
+        let second = try await discoverService.movies(filter: DiscoverMovieFilter().withCompanies([3]))
+
+        let eitherTotal = either.totalResults
+        #expect(eitherTotal > first.totalResults)
+        #expect(eitherTotal > second.totalResults)
+    }
+
     /// The `Date`-granular bounds are accepted and applied by TMDb.
     ///
     /// Deliberately **not** asserting that every returned `releaseDate` falls
@@ -243,6 +256,19 @@ struct DiscoverIntegrationTests {
         let tvSeriesList = try await discoverService.tvSeries(filter: filter)
 
         #expect(!tvSeriesList.results.isEmpty)
+    }
+
+    @Test("TV series with companies joined by OR match more than either company alone")
+    func tvSeriesWithCompaniesJoinedByOr() async throws {
+        let either = try await discoverService.tvSeries(
+            filter: DiscoverTVSeriesFilter().withCompanies([420, 3268], joinedBy: .or)
+        )
+        let first = try await discoverService.tvSeries(filter: DiscoverTVSeriesFilter().withCompanies([420]))
+        let second = try await discoverService.tvSeries(filter: DiscoverTVSeriesFilter().withCompanies([3268]))
+
+        let eitherTotal = either.totalResults
+        #expect(eitherTotal > first.totalResults)
+        #expect(eitherTotal > second.totalResults)
     }
 
     @Test("TV series AND join is at least as restrictive as OR join")

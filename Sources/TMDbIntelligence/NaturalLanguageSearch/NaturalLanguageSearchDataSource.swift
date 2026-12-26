@@ -91,6 +91,9 @@ protocol NaturalLanguageSearchDataSource: Sendable {
     /// Trending people.
     func trendingPeople(inTimeWindow timeWindow: TrendingTimeWindowFilterType) async throws -> [PersonListItem]
 
+    /// A movie's own runtime, or nil when TMDb does not know it.
+    func runtime(ofMovie id: Movie.ID) async throws -> Duration?
+
     /// Popular people.
     func popularPeople() async throws -> [PersonListItem]
 

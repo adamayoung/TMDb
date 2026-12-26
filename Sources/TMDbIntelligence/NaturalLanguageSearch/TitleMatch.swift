@@ -83,12 +83,26 @@ enum TitleMatch: Equatable {
         return .other
     }
 
+    /// Whether a phrase appears in a name as whole words: "Disney" in "Walt Disney
+    /// Pictures", but not "Mar" in "Marvel Studios". A hyphen separates words, so
+    /// "Hanna Barbera" is in "Hanna-Barbera Productions".
+    static func isPhrase(_ phrase: String, in name: String) -> Bool {
+        let phraseWords = words(in: phrase).flatMap { $0.split(separator: "-") }
+        let nameWords = words(in: name).flatMap { $0.split(separator: "-") }
+        guard !phraseWords.isEmpty, phraseWords.count <= nameWords.count else {
+            return false
+        }
+        return (0 ... nameWords.count - phraseWords.count).contains {
+            nameWords[$0 ..< $0 + phraseWords.count] == phraseWords[...]
+        }
+    }
+
     /// Each space-separated word reduced to its letters, digits and hyphens,
     /// lowercased and without accents. Punctuation inside a word does not split it,
     /// so "A.I." is "ai" and not the article "a" followed by "i". An ampersand on its
     /// own is the word "and" ("Law & Order"). The hyphens are for `TitleNumber`, and
     /// the comparison ignores them.
-    private static func words(in text: String) -> [String] {
+    static func words(in text: String) -> [String] {
         text.decomposedStringWithCompatibilityMapping
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
             .split(whereSeparator: \.isWhitespace)
@@ -97,7 +111,7 @@ enum TitleMatch: Equatable {
     }
 
     /// A title made only of articles ("The The") keeps them.
-    private static func droppingArticles(from words: [String]) -> [String] {
+    static func droppingArticles(from words: [String]) -> [String] {
         let significantWords = words.filter { !SearchPlanLexicon.articles.contains($0) }
         return significantWords.isEmpty ? words : significantWords
     }

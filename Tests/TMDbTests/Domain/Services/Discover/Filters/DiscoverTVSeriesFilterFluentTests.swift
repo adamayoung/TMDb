@@ -72,6 +72,15 @@ struct DiscoverTVSeriesFilterFluentTests {
         let filter = DiscoverTVSeriesFilter().withCompanies([5, 6, 7])
 
         #expect(filter.companies == [5, 6, 7])
+        #expect(filter.companiesJoin == .and)
+    }
+
+    @Test("withCompanies joined by or sets the companies join")
+    func withCompaniesJoinedByOrSetsCompaniesJoin() {
+        let filter = DiscoverTVSeriesFilter().withCompanies([5, 6], joinedBy: .or)
+
+        #expect(filter.companies == [5, 6])
+        #expect(filter.companiesJoin == .or)
     }
 
     @Test("originalLanguage sets original language")
@@ -201,7 +210,8 @@ struct DiscoverTVSeriesFilterFluentTests {
             withoutWatchProviders: [9],
             includeNullFirstAirDates: true,
             genresJoin: .or,
-            keywordsJoin: .or
+            keywordsJoin: .or,
+            companiesJoin: .or
         )
     }
 

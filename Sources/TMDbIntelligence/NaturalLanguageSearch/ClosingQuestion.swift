@@ -43,7 +43,9 @@ struct ClosingQuestion {
         }
 
         let subject = words.dropLast(question.words.count).joined(separator: " ")
-        let title = TitleExtractor.extract(from: Self.droppingPossessive(subject), strippingLeads: [])
+        let title = TitleExtractor.extract(
+            from: Self.droppingPossessive(subject), strippingLeads: [], keepingClosingDecade: true
+        )
         guard Self.mayBeTitle(title.title) else {
             return nil
         }
@@ -108,7 +110,9 @@ extension ClosingQuestion {
         }
         let text = SearchPlanLexicon.normalize(title)
         guard !descriptions.contains(text),
-              !title.split(separator: " ").contains(where: { requestedKinds.contains(String($0)) }),
+              !isOrigin(title),
+              SearchPlanLexicon.isSeriesTitleAfterLead(title)
+              || !title.split(separator: " ").contains(where: { requestedKinds.contains(String($0)) }),
               !articles.contains(text.split(separator: " ").last.map(String.init) ?? ""),
               !(SearchPlanLexicon.hasDiscoverCue(text) && SearchPlanLexicon.contains(text, anyOf: remarks))
         else {
@@ -116,8 +120,20 @@ extension ClosingQuestion {
         }
         return !SearchPlanLexicon.droppingGenresAndMoods(text).split(separator: " ").map(String.init).allSatisfy {
             questionWords.contains($0) || SearchPlanLexicon.articles.contains($0)
-                || ["film", "movie", "tv"].contains($0) || SearchPlanLexicon.isDecade($0)
+                || kindWords.contains($0) || SearchPlanLexicon.isDecade($0)
         }
+    }
+
+    private static let kindWords: Set = ["film", "movie", "tv", "series", "show"]
+
+    /// Whether a title says only where the people or titles asked for come from:
+    /// "French", "a famous Korean", "British tv series". "The American" is a film.
+    private static func isOrigin(_ title: String) -> Bool {
+        let words = SearchPlanLexicon.normalize(TitleExtractor.droppingArticleBeforeRequest(title))
+            .split(separator: " ").map(String.init)
+            .drop { ["a", "an"].contains($0) || descriptions.contains($0) || TitleExtractor.requestWords.contains($0) }
+            .filter { !kindWords.contains($0) }
+        return SearchPlanLexicon.origin(words.joined(separator: " ")) != nil
     }
 
 }

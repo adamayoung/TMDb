@@ -23,12 +23,13 @@ enum NLSFixture {
         originalTitle: String? = nil,
         genreIDs: [Genre.ID] = [],
         year: Int? = nil,
-        votes: Int? = nil
+        votes: Int? = nil,
+        rating: Double? = nil
     ) -> MovieListItem {
         MovieListItem(
             id: id, title: title, originalTitle: originalTitle ?? title, originalLanguage: "en",
             overview: "", genreIDs: genreIDs, releaseDate: year.map { date(year: $0) },
-            voteCount: votes
+            voteAverage: rating, voteCount: votes
         )
     }
 

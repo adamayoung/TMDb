@@ -48,6 +48,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   an episode is credited in `"Directing"` and known for `"Acting"`. The
   natural-language search now reports this department for a series' crew.
 
+- `SearchPlan.runtimeMinMinutes` (in `TMDbIntelligence`) — the shortest runtime
+  a natural-language search asks for. "at least 2 hours" gives `120` and "over 2
+  hours" gives `121`. A plan can hold a minimum and a maximum, as in "between 90
+  minutes and 2 hours" (#610).
+
+- `DiscoverMovieFilter.companiesJoin` and `DiscoverTVSeriesFilter.companiesJoin`
+  — match titles by any of the `companies` (`.or`) instead of all of them, as
+  `genresJoin` and `keywordsJoin` already do. Also available as
+  `withCompanies(_:joinedBy:)` (#606).
+
+- `SearchPlan.originalLanguage` and `SearchPlan.originCountry` (in
+  `TMDbIntelligence`) — where a prompt such as "French films" or "British tv
+  shows" asks for titles to come from (#606).
+
 ### Changed
 
 - **Breaking:** `HTTPRequest.Method` is now a struct with static members
@@ -180,6 +194,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     searched for in digits and then in Roman numerals. A title that is only a
     number still matches as typed, because *Nine* and *9* are different films
     (#603).
+  - A sequel with no number in its own title is found by its number, so "cast of
+    Avengers 3" is *Avengers: Infinity War* and "cast of Thor 3" is *Thor:
+    Ragnarok*. They found the first film, which has more votes. "cast of Halloween
+    3" finds *Halloween III: Season of the Witch* (#614).
   - A question about a title ending in "Movie" now finds that title, such as "cast
     of Bee Movie", "who directed The LEGO Movie" or "movies like Bee Movie". It
     needs the capital, as "Bee Movie" on its own does (#597).
@@ -247,6 +265,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Two names are two people: "movies with Tom Hanks and Meg Ryan", "Brad Pitt &
     George Clooney movies". They were searched for as one name, found nobody,
     and returned the popular list.
+  - "Marvel movies", "Star Wars films" and "Harry Potter movies" no longer return
+    the films of an unknown person of that name. The name is looked up as a
+    person, a title and a studio, and the best known of them wins, so "Tom Hanks
+    movies" and "Cher movies" are still theirs (#606).
+  - "French films", "Korean movies" and "British tv shows" return titles in that
+    language or from that country. They were read as a person's name (#606).
+  - Both work beside a list word: "popular Marvel movies", "upcoming French
+    films" (#606).
+  - "tom hanks movies" returns the same films as "Tom Hanks movies" on a device
+    without the on-device model. It was searched for as a title (#606).
   - Words around a name are no longer part of it: "Show me Tom Hanks movies",
     "Best Tom Hanks movies", "movies with Tom Hanks that are critically
     acclaimed". "Best movies" and "New movies" no longer search for a person
@@ -295,6 +323,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - "popular movies people love" returns movies instead of people (#607).
   - A minimum rating now applies to a person's TV series, as it does to their
     films (#607).
+  - "over 2 hours", "longer than", "at least" and "between 90 minutes and 2
+    hours" are read as a minimum runtime. "Tom Hanks movies over 2 hours" used to
+    return all his films, and the on-device model took "over 2 hours" for a
+    maximum (#610).
+  - "rated over 8", "rated 7 or higher" and "with a rating above 7.5" set that
+    minimum rating (#610).
+  - A movie search with a runtime returns only movies of that length. TMDb also
+    matches the runtime of a movie's translations, so films well outside it were
+    returned. The check takes one request for each movie found (#610).
+  - A minimum rating, "highly rated" included, leaves out titles with fewer than
+    200 votes, as TMDb's own top rated lists do. If that finds nothing, 20 votes
+    are enough (#610).
+  - Films in cinemas or coming soon are narrowed by a runtime or a rating
+    ("movies now playing rated over 7") and keep to those release dates (#610).
+  - Words that describe a title rather than name it no longer hide it: "who
+    directed the 1984 Dune", "the original Suspiria", "the new Nosferatu", "the
+    Netflix show Dark", "cast of Fargo the series", "who directed Alien again?".
+    TMDb is searched for the title as typed first, so "The New Mutants" is still
+    that film. "The original" is the earliest release of the name that is known
+    well enough, and "the new" or "the remake of" the latest (#611).
+  - "cast of the office tv show" and "who directed the Chernobyl series" get a
+    plan, and "cast of I Love the 80s" finds that series (#611).
   - On Apple platforms, an English prompt with a foreign title or name is no
     longer taken for another language. "cast of La vita è bella", "movies like
     Cidade de Deus" and "Meg Ryan films" found nothing without the on-device

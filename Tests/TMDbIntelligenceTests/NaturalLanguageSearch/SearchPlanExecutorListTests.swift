@@ -312,7 +312,8 @@ struct SearchPlanExecutorListTVSeriesTests {
     private func rated(_ id: Int, _ voteAverage: Double?, year: Int = 2020) -> TVSeriesListItem {
         TVSeriesListItem(
             id: id, name: "Series \(id)", originalName: "Series \(id)", originalLanguage: "en", overview: "",
-            genreIDs: [], firstAirDate: NLSFixture.date(year: year), originCountries: [], voteAverage: voteAverage
+            genreIDs: [], firstAirDate: NLSFixture.date(year: year), originCountries: [],
+            voteAverage: voteAverage, voteCount: 1000
         )
     }
 
