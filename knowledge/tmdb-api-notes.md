@@ -582,6 +582,18 @@ episode endpoint and the series credits all omit the same credit. A sweep of
 3,787 seasons found two (the other is 82873 season 3); no crew credit failed.
 `TVEpisode` skips and counts such a credit — see the ADR-0019 amendment.
 
+### A person's credits list films TMDb has deleted, without `genre_ids`
+
+*2026-12-26, #639.* `/person/{id}/movie_credits` and `/combined_credits` keep a
+credit on a film that `/movie/{id}` answers with a 404. The row still has the title,
+overview, language, poster and credit fields. It has no `genre_ids`, `popularity`,
+`release_date`, `softcore`, `video`, `vote_average` or `vote_count`. Live example:
+1173608 in Peter Jackson's (108) cast credits. A sweep of about 6,000 people found
+seven such films in 180,000 movie credits, and no TV credit without `genre_ids` or
+any other required key in 116,000. So a film in somebody's credits may have no
+details to fetch. Every model with `genreIDs` reads them through
+`KeyedDecodingContainer.decodeGenreIDs(forKey:)`, which takes a missing list as empty.
+
 ### A TV series' `/credits` is its latest season; `/aggregate_credits` is the series
 
 *2026-12-25.* `GET /tv/{id}/credits` returns the cast and series-level crew of

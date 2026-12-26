@@ -140,6 +140,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   release dates, reviews, videos and changes (#559).
 - `Show` now encodes its `media_type`, so a saved `Show`, or a `PersonListItem`
   with known-for shows, can be decoded again (#560).
+- A person's movie and combined credits decode when one of the films has been
+  deleted from TMDb. TMDb still lists such a film, without its genres, and that one
+  credit failed the whole response for people such as Peter Jackson and Lana
+  Wachowski. Its `genreIDs` is now empty. "Peter Jackson movies" also failed for this
+  reason in natural-language search (#639).
 - `PersonCombinedCredits.allShows` no longer drops a movie or TV series when the
   two share an ID, such as Steven Spielberg's *The Color Purple* and *Columbo*
   (#556).
