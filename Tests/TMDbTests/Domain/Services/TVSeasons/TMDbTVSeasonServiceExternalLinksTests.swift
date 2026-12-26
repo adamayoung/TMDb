@@ -46,7 +46,7 @@ struct TMDbTVSeasonServiceExternalLinksTests {
     }
 
     @Test("externalLinks when errors throws error")
-    func externalLinksWhenErrorsThrowsError() async throws {
+    func externalLinksWhenErrorsThrowsError() async {
         let seasonNumber = 2
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))

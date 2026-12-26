@@ -119,7 +119,7 @@ extension TMDbAccountServiceWatchlistTests {
     }
 
     @Test("movingWatchlist when error throws error")
-    func moviesWatchlistWhenErrorThrowsError() async throws {
+    func moviesWatchlistWhenErrorThrowsError() async {
         let accountID = 123
         let session = Session.mock()
         apiClient.addResponse(.failure(.unknown))
@@ -150,7 +150,7 @@ extension TMDbAccountServiceWatchlistTests {
     }
 
     @Test("addToWatchlist when adding movie errors throws error")
-    func addMovieToWatchlistWhenErrorsThrowsError() async throws {
+    func addMovieToWatchlistWhenErrorsThrowsError() async {
         let movieID = 550
         let accountID = 123
         let session = Session.mock()
@@ -184,7 +184,7 @@ extension TMDbAccountServiceWatchlistTests {
     }
 
     @Test("removeFromWatchlist when removing movie errors throws error")
-    func removeFavouriteTVSeriesWhenErrorsThrowsError() async throws {
+    func removeFavouriteTVSeriesWhenErrorsThrowsError() async {
         let movieID = 550
         let accountID = 123
         let session = Session.mock()
@@ -294,7 +294,7 @@ extension TMDbAccountServiceWatchlistTests {
     }
 
     @Test("tvSeriesWatchlist when error throws error")
-    func tvSeriesWatchlistWhenErrorThrowsError() async throws {
+    func tvSeriesWatchlistWhenErrorThrowsError() async {
         let accountID = 123
         let session = Session.mock()
         apiClient.addResponse(.failure(.unknown))
@@ -327,7 +327,7 @@ extension TMDbAccountServiceWatchlistTests {
     }
 
     @Test("addToWatchlist when adding TV series to watchlist errors throws error")
-    func addTVSeriesToWatchlistWhenErrorsThrowsError() async throws {
+    func addTVSeriesToWatchlistWhenErrorsThrowsError() async {
         let tvSeriesID = 101
         let accountID = 123
         let session = Session.mock()
@@ -363,7 +363,7 @@ extension TMDbAccountServiceWatchlistTests {
     }
 
     @Test("removeFromWatchlist when removing TV series from watchlist errors throws error")
-    func removeTVSeriesFromWatchlistWhenErrorsThrowsError() async throws {
+    func removeTVSeriesFromWatchlistWhenErrorsThrowsError() async {
         let tvSeriesID = 101
         let accountID = 123
         let session = Session.mock()

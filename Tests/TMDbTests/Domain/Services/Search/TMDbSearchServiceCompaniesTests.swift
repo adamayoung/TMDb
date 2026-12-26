@@ -64,7 +64,7 @@ struct TMDbSearchServiceCompaniesTests {
     }
 
     @Test("searchCompanies when errors throws error")
-    func searchCompaniesWhenErrorsThrowsError() async throws {
+    func searchCompaniesWhenErrorsThrowsError() async {
         let query = "marvel"
         apiClient.addResponse(.failure(.unknown))
 

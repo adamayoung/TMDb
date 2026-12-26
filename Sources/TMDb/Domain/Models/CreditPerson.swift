@@ -11,7 +11,7 @@ import Foundation
 /// A model representing a person in a credit response.
 ///
 public struct CreditPerson: Identifiable, Codable, Equatable,
-Hashable, Sendable {
+                            Hashable, Sendable {
 
     ///
     /// Person identifier.

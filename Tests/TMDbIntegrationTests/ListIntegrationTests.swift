@@ -136,7 +136,7 @@ struct ListIntegrationTests {
     }
 
     @Test("create with empty name throws bad request")
-    func createWithEmptyNameThrowsBadRequest() async throws {
+    func createWithEmptyNameThrowsBadRequest() async {
         let session = Session(success: true, sessionID: "test-session")
 
         await #expect(throws: TMDbError.self) {

@@ -34,7 +34,7 @@ struct TMDbMovieServiceReleaseDatesTests {
     }
 
     @Test("releaseDates when errors throws error")
-    func releaseDatesWhenErrorsThrowsError() async throws {
+    func releaseDatesWhenErrorsThrowsError() async {
         let movieID = 550
         apiClient.addResponse(.failure(.unknown))
 

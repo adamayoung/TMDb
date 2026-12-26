@@ -57,7 +57,7 @@ struct TMDbTrendingServiceAllTests {
     }
 
     @Test("allTrending when errors throws error")
-    func allTrendingWhenErrorsThrowsError() async throws {
+    func allTrendingWhenErrorsThrowsError() async {
         let timeWindow = TrendingTimeWindowFilterType.day
         apiClient.addResponse(.failure(.unknown))
 

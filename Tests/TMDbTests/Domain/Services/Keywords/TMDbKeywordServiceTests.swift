@@ -35,7 +35,7 @@ struct TMDbKeywordServiceTests {
     }
 
     @Test("details when errors throws error")
-    func detailsWhenErrorsThrowsError() async throws {
+    func detailsWhenErrorsThrowsError() async {
         let keywordID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -75,7 +75,7 @@ struct TMDbKeywordServiceTests {
     }
 
     @Test("movies when errors throws error")
-    func moviesWhenErrorsThrowsError() async throws {
+    func moviesWhenErrorsThrowsError() async {
         let keywordID = 1
         apiClient.addResponse(.failure(.unknown))
 

@@ -51,7 +51,7 @@ struct TMDbCollectionServiceMediaTests {
     }
 
     @Test("images when errors throws error")
-    func imagesWhenErrorsThrowsError() async throws {
+    func imagesWhenErrorsThrowsError() async {
         let collectionID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -78,7 +78,7 @@ struct TMDbCollectionServiceMediaTests {
     }
 
     @Test("translations when errors throws error")
-    func translationsWhenErrorsThrowsError() async throws {
+    func translationsWhenErrorsThrowsError() async {
         let collectionID = 1
         apiClient.addResponse(.failure(.unknown))
 

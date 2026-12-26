@@ -48,7 +48,7 @@ struct TMDbTVSeriesServiceReviewsTests {
     }
 
     @Test("reviews when errors returns error")
-    func reviewsWhenErrorsThrowsError() async throws {
+    func reviewsWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))
 

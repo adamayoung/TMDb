@@ -44,7 +44,7 @@ struct TMDbNaturalLanguageSearchServiceTests {
     }
 
     @Test("search throws when the model is unavailable")
-    func searchUnavailable() async throws {
+    func searchUnavailable() async {
         planner.availability = .unavailable(.notEnabled)
 
         await #expect(throws: NaturalLanguageSearchError.self) {
@@ -76,7 +76,7 @@ struct TMDbNaturalLanguageSearchServiceTests {
     }
 
     @Test("disabling the fallback rethrows guardrail violations")
-    func fallbackDisabledRethrows() async throws {
+    func fallbackDisabledRethrows() async {
         planner.planError = .guardrailViolation(nil)
 
         await #expect(throws: NaturalLanguageSearchError.self) {
@@ -86,7 +86,7 @@ struct TMDbNaturalLanguageSearchServiceTests {
     }
 
     @Test("rate limiting is not rescued by the fallback")
-    func rateLimitedNotRescued() async throws {
+    func rateLimitedNotRescued() async {
         planner.planError = .rateLimited
 
         await #expect(throws: NaturalLanguageSearchError.self) {
@@ -96,7 +96,7 @@ struct TMDbNaturalLanguageSearchServiceTests {
     }
 
     @Test("out-of-scope is not rescued by the fallback")
-    func outOfScopeNotRescued() async throws {
+    func outOfScopeNotRescued() async {
         planner.planResult = SearchPlan(intent: .browse, isInScope: false)
 
         await #expect(throws: NaturalLanguageSearchError.self) {
@@ -106,7 +106,7 @@ struct TMDbNaturalLanguageSearchServiceTests {
     }
 
     @Test("plan(for:) throws when unavailable")
-    func planForUnavailable() async throws {
+    func planForUnavailable() async {
         planner.availability = .unavailable(.deviceNotEligible)
 
         await #expect(throws: NaturalLanguageSearchError.self) {
@@ -115,7 +115,7 @@ struct TMDbNaturalLanguageSearchServiceTests {
     }
 
     @Test("a cancelled plan surfaces as cancelled, not a planning failure")
-    func cancelledPlanSurfacesAsCancelled() async throws {
+    func cancelledPlanSurfacesAsCancelled() async {
         planner.planUntypedError = CancellationError()
 
         await #expect(throws: NaturalLanguageSearchError.cancelled) {
@@ -124,7 +124,7 @@ struct TMDbNaturalLanguageSearchServiceTests {
     }
 
     @Test("a cancelled plan is never rescued by the literal-search fallback")
-    func cancelledPlanIsNotRescuedByFallback() async throws {
+    func cancelledPlanIsNotRescuedByFallback() async {
         // The regression this exists for: cancellation used to be wrapped as
         // `.planningFailed`, which IS fallback-eligible, so a cancelled search
         // went on to issue three fresh live searches — doing the very work the
@@ -139,7 +139,7 @@ struct TMDbNaturalLanguageSearchServiceTests {
     }
 
     @Test("a cancelled plan(for:) surfaces as cancelled")
-    func cancelledPlanForSurfacesAsCancelled() async throws {
+    func cancelledPlanForSurfacesAsCancelled() async {
         planner.planUntypedError = CancellationError()
 
         await #expect(throws: NaturalLanguageSearchError.cancelled) {
@@ -149,7 +149,7 @@ struct TMDbNaturalLanguageSearchServiceTests {
 
     /// 19. regression guard: cancellation still wins over `.searchFailed`
     @Test("cancellation during plan execution surfaces as cancelled")
-    func cancellationDuringExecutionSurfacesAsCancelled() async throws {
+    func cancellationDuringExecutionSurfacesAsCancelled() async {
         // Planning succeeds; the cancellation happens in `executor.execute(plan)`,
         // which reaches the service through an untyped `throws` as a
         // `TMDbError.cancelled`.
@@ -172,7 +172,7 @@ struct TMDbNaturalLanguageSearchServiceTests {
 
     /// 18. a TMDb failure during plan execution surfaces as `.searchFailed`
     @Test("a TMDb failure during plan execution surfaces as searchFailed")
-    func tmdbFailureDuringExecutionSurfacesAsSearchFailed() async throws {
+    func tmdbFailureDuringExecutionSurfacesAsSearchFailed() async {
         // The bug: a TMDb 429 during execution was reported as `.planningFailed`,
         // whose description claims the prompt could not be interpreted — so a
         // consumer branching on rate limiting missed TMDb's real 429 entirely.
@@ -191,7 +191,7 @@ struct TMDbNaturalLanguageSearchServiceTests {
 
     /// 22. a `.searchFailed` is never rescued by the literal-search fallback
     @Test("a searchFailed plan is never rescued by the literal-search fallback")
-    func searchFailedPlanIsNotRescuedByFallback() async throws {
+    func searchFailedPlanIsNotRescuedByFallback() async {
         // Raised from the PLANNING stage, so `canFallBack(from:)` really is
         // consulted. Were its `.searchFailed` arm to return true, the fallback
         // would run and this would return results instead of throwing — retrying
@@ -207,7 +207,7 @@ struct TMDbNaturalLanguageSearchServiceTests {
 
     /// 20. a TMDb failure in the literal fallback surfaces as `.searchFailed`
     @Test("a TMDb failure in the literal fallback surfaces as searchFailed")
-    func tmdbFailureInLiteralFallbackSurfacesAsSearchFailed() async throws {
+    func tmdbFailureInLiteralFallbackSurfacesAsSearchFailed() async {
         planner.planError = .guardrailViolation("rephrase")
         dataSource.searchAllError = TMDbError.tooManyRequests()
 
@@ -222,7 +222,7 @@ struct TMDbNaturalLanguageSearchServiceTests {
 
     /// 21. cancellation in the literal fallback surfaces as cancelled
     @Test("cancellation in the literal fallback surfaces as cancelled")
-    func cancellationInLiteralFallbackSurfacesAsCancelled() async throws {
+    func cancellationInLiteralFallbackSurfacesAsCancelled() async {
         planner.planError = .guardrailViolation("rephrase")
         dataSource.searchAllError = TMDbError.cancelled
 
@@ -233,7 +233,7 @@ struct TMDbNaturalLanguageSearchServiceTests {
 
     /// 23. an unrecognised error still surfaces as a planning failure
     @Test("an error that is neither a TMDbError nor an NLS error still surfaces as planningFailed")
-    func unrecognisedErrorStillSurfacesAsPlanningFailed() async throws {
+    func unrecognisedErrorStillSurfacesAsPlanningFailed() async {
         struct Unrecognised: Error {}
 
         planner.planUntypedError = Unrecognised()

@@ -92,7 +92,7 @@ struct APIConfigurationStoreTests {
     }
 
     @Test("apiConfiguration when the fetch fails throws the error")
-    func apiConfigurationWhenFetchFailsThrowsError() async throws {
+    func apiConfigurationWhenFetchFailsThrowsError() async {
         let configurationService = CountingConfigurationService()
         configurationService.enqueue(.failure(.unknown))
         let store = APIConfigurationStore(configurationProvider: configurationService)

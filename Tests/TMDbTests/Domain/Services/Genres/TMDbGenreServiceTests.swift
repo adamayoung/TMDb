@@ -48,7 +48,7 @@ struct TMDbGenreServiceTests {
     }
 
     @Test("movingGenres when errors throws error")
-    func movieGenresWhenErrorsThrowsError() async throws {
+    func movieGenresWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -84,7 +84,7 @@ struct TMDbGenreServiceTests {
     }
 
     @Test("tvSeriesGenres when errors throws error")
-    func tvSeriesGenresWhenErrorsThrowsError() async throws {
+    func tvSeriesGenresWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {

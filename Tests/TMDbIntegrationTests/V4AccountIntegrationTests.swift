@@ -23,9 +23,11 @@ import TMDb
     .integrationGate,
     .serialized,
     .tags(.account),
-    .enabled(if: CredentialHelper.shared.hasAccessToken
-        && CredentialHelper.shared.hasUserAccessToken
-        && CredentialHelper.shared.v4AccountObjectID != nil)
+    .enabled(
+        if: CredentialHelper.shared.hasAccessToken
+            && CredentialHelper.shared.hasUserAccessToken
+            && CredentialHelper.shared.v4AccountObjectID != nil
+    )
 )
 struct V4AccountIntegrationTests {
 

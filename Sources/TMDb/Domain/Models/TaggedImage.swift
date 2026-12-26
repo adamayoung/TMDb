@@ -11,7 +11,7 @@ import Foundation
 /// A model representing a tagged image for a person.
 ///
 public struct TaggedImage: Identifiable, Codable, Equatable, Hashable,
-Sendable {
+                           Sendable {
 
     ///
     /// Tagged image identifier.

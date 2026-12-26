@@ -203,10 +203,7 @@ enum SearchPlanLexicon {
     static func isMovieTitle(_ prompt: String) -> Bool {
         let words = prompt.split(whereSeparator: \.isWhitespace)
             .map { $0.trimmingCharacters(in: edgePunctuation) }
-        guard words.count >= 2, let first = words.first, let last = words.last else {
-            return false
-        }
-        guard isCapitalizedMovieWord(last) else {
+        guard words.count >= 2, let first = words.first, let last = words.last, isCapitalizedMovieWord(last) else {
             return false
         }
         return words.count == 2 || articles.contains(first.lowercased())

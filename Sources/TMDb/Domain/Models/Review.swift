@@ -11,7 +11,7 @@ import Foundation
 /// A model representing a review.
 ///
 public struct Review: Identifiable, Codable, Equatable, Hashable,
-Sendable {
+                      Sendable {
 
     ///
     /// Review identifier.

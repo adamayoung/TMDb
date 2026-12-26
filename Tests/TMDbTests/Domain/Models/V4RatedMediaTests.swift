@@ -49,7 +49,7 @@ struct V4RatedMediaTests {
     }
 
     @Test("a movie without account_rating is not a rated movie")
-    func movieWithoutRatingThrows() throws {
+    func movieWithoutRatingThrows() {
         let data = Data(#"""
         {"id": 1, "title": "T", "original_title": "T", "original_language": "en", "overview": ""}
         """#.utf8)

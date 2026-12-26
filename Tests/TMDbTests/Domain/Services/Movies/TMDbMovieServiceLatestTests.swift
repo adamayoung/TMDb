@@ -33,7 +33,7 @@ struct TMDbMovieServiceLatestTests {
     }
 
     @Test("latest when errors throws error")
-    func latestWhenErrorsThrowsError() async throws {
+    func latestWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {

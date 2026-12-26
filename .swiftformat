@@ -12,10 +12,12 @@
 --funcattributes prev-line
 --typeattributes prev-line
 --varattributes same-line
+--complexattributes prev-line
 
 --disable wrapMultilineStatementBraces
 --disable redundantLetError
 --disable unusedArguments
 --disable blankLinesAtStartOfScope
+--disable extensionAttributes
 
 --header \n {file}\n TMDb\n\n Copyright © 2026 Adam Young.\n

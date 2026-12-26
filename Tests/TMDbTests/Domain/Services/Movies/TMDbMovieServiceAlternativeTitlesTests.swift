@@ -61,7 +61,7 @@ struct TMDbMovieServiceAlternativeTitlesTests {
     }
 
     @Test("alternativeTitles when errors throws error")
-    func alternativeTitlesWhenErrorsThrowsError() async throws {
+    func alternativeTitlesWhenErrorsThrowsError() async {
         let movieID = 1
         apiClient.addResponse(.failure(.unknown))
 

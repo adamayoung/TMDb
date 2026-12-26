@@ -71,7 +71,7 @@ struct TMDbTVEpisodeServiceTests {
     }
 
     @Test("details when errors throws error")
-    func detailsWhenErrorsThrowsError() async throws {
+    func detailsWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         let seasonNumber = 2
         let episodeNumber = 3
@@ -137,7 +137,7 @@ struct TMDbTVEpisodeServiceTests {
     }
 
     @Test("credits when errors throws error")
-    func creditsWhenErrorsThrowsError() async throws {
+    func creditsWhenErrorsThrowsError() async {
         let episodeNumber = 3
         let seasonNumber = 2
         let tvSeriesID = 1
@@ -204,7 +204,7 @@ struct TMDbTVEpisodeServiceTests {
     }
 
     @Test("images when errors throws error")
-    func imagesWhenErrorsThrowsError() async throws {
+    func imagesWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         let seasonNumber = 2
         let episodeNumber = 3
@@ -271,7 +271,7 @@ struct TMDbTVEpisodeServiceTests {
     }
 
     @Test("video when errors throws error")
-    func videosWhenErrorsThrowsError() async throws {
+    func videosWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         let seasonNumber = 2
         let episodeNumber = 3

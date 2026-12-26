@@ -76,7 +76,7 @@ struct TMDbListServiceManagementTests {
     }
 
     @Test("create when errors throws TMDbError")
-    func createWhenErrorsThrowsTMDbError() async throws {
+    func createWhenErrorsThrowsTMDbError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -102,7 +102,7 @@ struct TMDbListServiceManagementTests {
     }
 
     @Test("delete when errors throws TMDbError")
-    func deleteWhenErrorsThrowsTMDbError() async throws {
+    func deleteWhenErrorsThrowsTMDbError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -127,7 +127,7 @@ struct TMDbListServiceManagementTests {
     }
 
     @Test("addItem when errors throws TMDbError")
-    func addItemWhenErrorsThrowsTMDbError() async throws {
+    func addItemWhenErrorsThrowsTMDbError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -152,7 +152,7 @@ struct TMDbListServiceManagementTests {
     }
 
     @Test("removeItem when errors throws TMDbError")
-    func removeItemWhenErrorsThrowsTMDbError() async throws {
+    func removeItemWhenErrorsThrowsTMDbError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -172,7 +172,7 @@ struct TMDbListServiceManagementTests {
     }
 
     @Test("clear when errors throws TMDbError")
-    func clearWhenErrorsThrowsTMDbError() async throws {
+    func clearWhenErrorsThrowsTMDbError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -181,7 +181,7 @@ struct TMDbListServiceManagementTests {
     }
 
     @Test("create with empty name throws bad request and performs no request")
-    func createWithEmptyNameThrowsBadRequest() async throws {
+    func createWithEmptyNameThrowsBadRequest() async {
         await #expect(throws: TMDbError.badRequest(TMDbErrorContext(statusMessage: "List name must not be empty"))) {
             _ = try await service.create(name: "", session: session)
         }
@@ -190,7 +190,7 @@ struct TMDbListServiceManagementTests {
     }
 
     @Test("create with whitespace name throws bad request and performs no request")
-    func createWithWhitespaceNameThrowsBadRequest() async throws {
+    func createWithWhitespaceNameThrowsBadRequest() async {
         await #expect(throws: TMDbError.badRequest(TMDbErrorContext(statusMessage: "List name must not be empty"))) {
             _ = try await service.create(name: " \t\n ", session: session)
         }

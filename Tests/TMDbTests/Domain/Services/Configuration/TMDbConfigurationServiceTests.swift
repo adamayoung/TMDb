@@ -46,7 +46,7 @@ struct TMDbConfigurationServiceTests {
     }
 
     @Test("apiConfiguration when errors throws error")
-    func apiConfigurationWhenErrorsThrowsError() async throws {
+    func apiConfigurationWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -80,7 +80,7 @@ struct TMDbConfigurationServiceTests {
     }
 
     @Test("countries when errors throws error")
-    func countriesWhenErrorsThrowsError() async throws {
+    func countriesWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -101,7 +101,7 @@ struct TMDbConfigurationServiceTests {
     }
 
     @Test("jobByDepartment when errors throws error")
-    func jobsByDepartmentWhenErrorsThrows() async throws {
+    func jobsByDepartmentWhenErrorsThrows() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -122,7 +122,7 @@ struct TMDbConfigurationServiceTests {
     }
 
     @Test("language when errors throws error")
-    func languagesWhenErrorsThrowsError() async throws {
+    func languagesWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -147,7 +147,7 @@ struct TMDbConfigurationServiceTests {
     }
 
     @Test("primaryTranslations when errors throws error")
-    func primaryTranslationsWhenErrorsThrowsError() async throws {
+    func primaryTranslationsWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -171,7 +171,7 @@ struct TMDbConfigurationServiceTests {
     }
 
     @Test("timezones when errors throws error")
-    func timezonesWhenErrorsThrowsError() async throws {
+    func timezonesWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {

@@ -55,7 +55,7 @@ struct TMDbTrendingServiceTests {
     }
 
     @Test("movies when errors throws error")
-    func moviesWhenErrorsThrowsError() async throws {
+    func moviesWhenErrorsThrowsError() async {
         let timeWindow = TrendingTimeWindowFilterType.day
         apiClient.addResponse(.failure(.unknown))
 
@@ -99,7 +99,7 @@ struct TMDbTrendingServiceTests {
     }
 
     @Test("tvSeries when errors throws error")
-    func tvSeriesWhenErrorsThrowsError() async throws {
+    func tvSeriesWhenErrorsThrowsError() async {
         let timeWindow = TrendingTimeWindowFilterType.day
         apiClient.addResponse(.failure(.unknown))
 
@@ -143,7 +143,7 @@ struct TMDbTrendingServiceTests {
     }
 
     @Test("people when errors throws error")
-    func peopleWhenErrorsThrowsError() async throws {
+    func peopleWhenErrorsThrowsError() async {
         let timeWindow = TrendingTimeWindowFilterType.day
         apiClient.addResponse(.failure(.unknown))
 
