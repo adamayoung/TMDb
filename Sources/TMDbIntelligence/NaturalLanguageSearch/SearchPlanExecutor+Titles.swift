@@ -71,7 +71,7 @@ extension SearchPlanExecutor {
         }
         let isFiltered = try await narrow(&titles, by: plan, into: &degradations)
         if isRelaxed || !isFiltered {
-            degradations.append(.relaxedConstraints)
+            degradations.noteRelaxed()
         }
 
         let movies = applyExclusions(titles.movies, plan: plan, name: \.title, into: &degradations)

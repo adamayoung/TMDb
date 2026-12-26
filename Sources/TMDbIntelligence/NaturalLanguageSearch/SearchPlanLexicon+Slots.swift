@@ -210,7 +210,7 @@ extension SearchPlanLexicon {
     /// Markers that are two words, so that "Markie Post" and "Up" stay names.
     private static let pairedSlotStarts: Set = [
         "up to", "prior to", "newer than", "older than", "later than", "earlier than", "shorter than",
-        "less than", "this year", "last year", "past year"
+        "less than", "this year", "last year", "past year", "next year"
     ]
 
     private static func isSlotStart(_ words: [String], at index: Int) -> Bool {

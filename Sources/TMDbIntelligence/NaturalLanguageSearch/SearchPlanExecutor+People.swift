@@ -299,8 +299,8 @@ extension SearchPlanExecutor {
     }
 
     func noteRelaxed(_ taste: Taste, from asked: Taste, into degradations: inout [SearchDegradation]) {
-        if taste.genreIDs != asked.genreIDs, !degradations.contains(.relaxedConstraints) {
-            degradations.append(.relaxedConstraints)
+        if taste.genreIDs != asked.genreIDs {
+            degradations.noteRelaxed()
         }
     }
 

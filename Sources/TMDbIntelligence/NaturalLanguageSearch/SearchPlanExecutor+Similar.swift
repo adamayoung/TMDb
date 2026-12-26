@@ -76,8 +76,8 @@ extension SearchPlanExecutor {
         movies = narrowed(movies, by: filter, into: &degradations)
         tvSeries = narrowed(tvSeries, by: filter, into: &degradations)
         var found = TitleSearch(movies: movies, tvSeries: tvSeries)
-        if try await !narrowRuntime(of: &found, by: plan), !degradations.contains(.relaxedConstraints) {
-            degradations.append(.relaxedConstraints)
+        if try await !narrowRuntime(of: &found, by: plan) {
+            degradations.noteRelaxed()
         }
         movies = applyExclusions(found.movies, plan: plan, name: { $0.title }, into: &degradations)
         tvSeries = applyExclusions(tvSeries, plan: plan, name: { $0.name }, into: &degradations)
@@ -119,7 +119,7 @@ extension SearchPlanExecutor {
                 degradations.append(.similarityApproximated)
                 return released
             }
-            degradations.append(.relaxedConstraints)
+            degradations.noteRelaxed()
             // "Upcoming in 2027" is one condition, and "in cinemas from the 90s" is two.
             if isAhead {
                 filter.bounds = nil

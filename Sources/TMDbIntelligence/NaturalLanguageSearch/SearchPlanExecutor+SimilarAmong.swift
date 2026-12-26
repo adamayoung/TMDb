@@ -41,7 +41,7 @@ extension SearchPlanExecutor {
             degradations += notes.filter { if case .unresolvedPerson = $0 { true } else { false } }
             return nil
         }
-        degradations += [.similarityApproximated] + notes
+        degradations += [.similarityApproximated] + notes.filter { [degradations] in !degradations.contains($0) }
 
         // Horror has no equivalent among the genres of TV series.
         let genreIDs = try await traits(of: show).genreIDs
@@ -58,8 +58,8 @@ extension SearchPlanExecutor {
         var tvSeries: [TVSeriesListItem] = []
         if plan.mediaType == .tv {
             // Discover cannot find series by who is in them.
-            if !inputs.personIDs.isEmpty, !degradations.contains(.relaxedConstraints) {
-                degradations.append(.relaxedConstraints)
+            if !inputs.personIDs.isEmpty {
+                degradations.noteRelaxed()
             }
             tvSeries = try await discoverTVSeries(for: plan, relaxing: inputs, into: &degradations)
         } else {

@@ -245,6 +245,11 @@ extension SearchPlanExecutor {
         return calendar.component(.year, from: now())
     }
 
+    /// Whether a plan's date has more years in it than its prompt asks for.
+    static func isDateWidened(in plan: SearchPlan, prompt: String?) -> Bool {
+        plan.date != nil && prompt.map { RelativeDateParser.widensRange(SearchPlanLexicon.normalize($0)) } == true
+    }
+
     /// Whether a plan's date begins after the current year, so that hardly anything it
     /// covers is out or has votes.
     func isDatedAfterThisYear(_ plan: SearchPlan) -> Bool {
@@ -360,6 +365,17 @@ extension SearchPlanExecutor {
             popularity: crew.popularity,
             isAdultOnly: crew.isAdultOnly
         )
+    }
+
+}
+
+extension [SearchDegradation] {
+
+    /// Notes, once, that something the prompt asks for was left out or widened.
+    mutating func noteRelaxed() {
+        if !contains(.relaxedConstraints) {
+            append(.relaxedConstraints)
+        }
     }
 
 }

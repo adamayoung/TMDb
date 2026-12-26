@@ -211,11 +211,11 @@ enum TitleExtractor {
         return (text, "")
     }
 
-    /// Whether a prompt closes with "this year" or "last year" and no marker word
+    /// Whether a prompt closes with a phrase such as "this year" and no marker word
     /// before it. The small letters tell "movies like Heat last year" from the title
     /// "My Last Year".
     private static func isRelativeYear(_ clause: String) -> Bool {
-        ["this year", "last year", "past year"]
+        ["this year", "last year", "past year", "next year"]
             .contains(clause.trimmingCharacters(in: SearchPlanLexicon.edgePunctuation))
     }
 

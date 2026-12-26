@@ -60,7 +60,7 @@ struct SearchPlanExecutor {
         if let prompt = plan.promptAsTitle {
             return try await executeQuestion(plan, unlessTitled: prompt)
         }
-        var degradations: [SearchDegradation] = []
+        var degradations = Self.isDateWidened(in: plan, prompt: prompt) ? [SearchDegradation.relaxedConstraints] : []
 
         // Switched over the internal representation, not the public `Intent`, so
         // the compiler still requires an arm for every intent we model.
@@ -80,7 +80,7 @@ struct SearchPlanExecutor {
         case .similar where plan.title != nil:
             let names = try await weighNames(in: plan, prompt: prompt, into: &degradations)
             if let titles = names.titles {
-                degradations.append(.relaxedConstraints)
+                degradations.noteRelaxed()
                 return try await result(for: titles, names: names, degradations: &degradations)
             }
             return try await executeSimilar(names, degradations: &degradations)
@@ -299,7 +299,7 @@ extension SearchPlanExecutor {
         // credits instead of discover.
         if plan.intent == .byPerson, plan.mediaType == .tv, !plan.people.isEmpty {
             if !names.studioIDs.isEmpty {
-                degradations.append(.relaxedConstraints)
+                degradations.noteRelaxed()
             }
             return try await executeByPersonTVSeries(plan, known: names.people, degradations: &degradations)
         }
@@ -366,8 +366,8 @@ extension SearchPlanExecutor {
         for (level, inputs) in ladder.enumerated() {
             let items = try await find(inputs)
             guard items.isEmpty else {
-                if level > 0, !degradations.contains(.relaxedConstraints) {
-                    degradations.append(.relaxedConstraints)
+                if level > 0 {
+                    degradations.noteRelaxed()
                 }
                 return items
             }

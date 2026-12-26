@@ -19,24 +19,20 @@ import TMDb
 enum RelativeDateParser {
 
     static func parse(_ normalized: String) -> SearchPlan.RelativeDate? {
-        let words = normalized.split { $0 == " " || $0 == "–" || $0 == "—" }.map(String.init)
+        let words = words(of: normalized)
         let terms = terms(in: words)
 
-        if let range = range(terms, in: words) {
+        if let range = range(terms, in: words) ?? countedRange(words) {
             return range
         }
         if let date = lastNYears(words, besideOtherDate: !terms.isEmpty) {
             return date
         }
-        if let ending = recentYear(endingRangeFrom: terms, in: words) {
-            // Nothing but "since" can have a year on one side and count from now on the other.
-            return ending.offset == 0 ? .since(ending.start) : nil
+        if let range = rangeToCountedYear(terms, in: words) {
+            return .since(range.start)
         }
         if let date = bounded(terms, in: words) {
             return date
-        }
-        if joinsLastYearToThis(words) {
-            return .lastNYears(1)
         }
         if let date = thisYear(words) {
             return date
@@ -48,6 +44,17 @@ enum RelativeDateParser {
             return .recent
         }
         return nil
+    }
+
+    /// Whether the date of a prompt has more years in it than were asked for. "From 2010
+    /// to last year" has a named year and one counted from now, which no date holds.
+    static func widensRange(_ normalized: String) -> Bool {
+        let words = words(of: normalized)
+        return rangeToCountedYear(terms(in: words), in: words).map { $0.end != 0 } ?? false
+    }
+
+    private static func words(of normalized: String) -> [String] {
+        normalized.split { $0 == " " || $0 == "–" || $0 == "—" }.map(String.init)
     }
 
 }
@@ -148,23 +155,23 @@ extension RelativeDateParser {
         return nil
     }
 
-    /// The first year of a range that ends this year or last year, and which of them it
-    /// is, counted from the current one: "from 2010 to this year".
-    private static func recentYear(
-        endingRangeFrom terms: [Term],
-        in words: [String]
-    ) -> (start: Int, offset: Int)? {
-        guard let term = terms.first, words.count >= term.words.upperBound + 3,
-              rangeJoins.contains(words[term.words.upperBound]),
-              ["year", "year's"].contains(words[term.words.upperBound + 2])
-        else {
-            return nil
+    /// A range from a named year to one counted from the current one, as in "from 2010 to
+    /// this year" and "after the 90s until last year".
+    private static func rangeToCountedYear(_ terms: [Term], in words: [String]) -> (start: Int, end: Int)? {
+        for term in terms {
+            let join = term.words.upperBound
+            let isBetween = term.words.lowerBound > 0 && words[term.words.lowerBound - 1] == "between"
+            guard join < words.count, rangeJoins.contains(words[join]), words[join] != "and" || isBetween,
+                  let end = countedYears(in: words).first(where: { $0.words.lowerBound == join + 1 })
+            else {
+                continue
+            }
+            if case .lower(let year) = bound(of: term, in: words) {
+                return (year, end.offset)
+            }
+            return (term.years.lowerBound, end.offset)
         }
-        switch words[term.words.upperBound + 1] {
-        case "this": return (term.years.lowerBound, 0)
-        case "last", "past": return (term.years.lowerBound, -1)
-        default: return nil
-        }
+        return nil
     }
 
 }

@@ -16,6 +16,7 @@ extension RelativeDateParser {
 
     private static let lastWords: Set = ["last", "past"]
     private static let yearWords: Set = ["year", "year's"]
+    private static let yearOffsets = ["this": 0, "last": -1, "past": -1, "next": 1]
     private static let vagueCounts = ["couple": 2, "few": 3]
 
     /// Words after which "last year" at the start of a prompt is a title:
@@ -73,15 +74,21 @@ extension RelativeDateParser {
 
     /// Reads "two years ago". "A few years ago" names no year.
     static func yearsAgo(_ words: [String]) -> SearchPlan.RelativeDate? {
-        guard let ago = words.firstIndex(of: "ago"), ago >= 2, words[ago - 1].hasPrefix("year"),
-              let count = RuntimeRatingParser.number(words[ago - 2]), count > 0
-        else {
+        let found = words.indices.lazy.compactMap { index in
+            countOfYearsAgo(at: index, in: words).map { (index: index, count: $0) }
+        }.first
+        guard let (index, count) = found else {
             return nil
         }
-        if let date = openEnded(-count ... -count, at: ago - 2, in: words) {
+        if let date = openEnded(-count ... -count, at: index, in: words) {
             return date
         }
-        guard DateComparison(before: ago - 2, in: words) != .since else {
+        let before = words[..<index].suffix(2)
+        if before.last == "over" || before.elementsEqual(["more", "than"]) {
+            return .yearsFromNow(start: nil, end: -count - 1)
+        }
+        if before.last == "under" || before.elementsEqual(["less", "than"])
+            || DateComparison(before: index, in: words) == .since {
             return .lastNYears(count)
         }
         return count == 1 ? .lastYear : .yearsFromNow(start: -count, end: -count)
@@ -125,12 +132,37 @@ extension RelativeDateParser {
         }
     }
 
-    /// Whether a prompt joins last year to this one: "from last year until this year".
-    static func joinsLastYearToThis(_ words: [String]) -> Bool {
-        guard let last = lastYearIndex(in: words), let this = thisYearIndex(in: words), this == last + 3 else {
-            return false
+    /// A year counted from the current one, which is `0`, and the words that name it.
+    static func countedYears(in words: [String]) -> [(offset: Int, words: Range<Int>)] {
+        words.indices.dropLast().compactMap { index in
+            if yearWords.contains(words[index + 1]), let offset = yearOffsets[words[index]] {
+                return (offset, index ..< index + 2)
+            }
+            return countOfYearsAgo(at: index, in: words).map { (-$0, index ..< index + 3) }
         }
-        return rangeJoins.contains(words[last + 2])
+    }
+
+    /// Two years counted from now that are joined: "from last year until this year".
+    static func countedRange(_ words: [String]) -> SearchPlan.RelativeDate? {
+        let years = countedYears(in: words)
+        for (first, second) in zip(years, years.dropFirst()) {
+            let joins = words[first.words.upperBound ..< second.words.lowerBound]
+            guard joins.count == 1, joins.allSatisfy(rangeJoins.contains) else {
+                continue
+            }
+            let (start, end) = (min(first.offset, second.offset), max(first.offset, second.offset))
+            return end == 0 ? .lastNYears(-start) : .yearsFromNow(start: start, end: end)
+        }
+        return nil
+    }
+
+    private static func countOfYearsAgo(at index: Int, in words: [String]) -> Int? {
+        guard index + 2 < words.count, words[index + 1].hasPrefix("year"), words[index + 2] == "ago",
+              let count = RuntimeRatingParser.number(words[index]), count > 0
+        else {
+            return nil
+        }
+        return count
     }
 
     private static func isOpening(_ index: Int, in words: [String]) -> Bool {

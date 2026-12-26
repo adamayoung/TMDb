@@ -144,7 +144,7 @@ extension SearchPlanExecutor {
         let isUnrated = isDatedAfterThisYear(plan)
         let minRating = isUnrated ? nil : plan.minRating
         if minRating != plan.minRating {
-            degradations.append(.relaxedConstraints)
+            degradations.noteRelaxed()
         }
         guard let term = plan.moodTerm, let mapping = MoodLexicon.mapping(for: term) else {
             return Taste(genreIDs: named, minRating: minRating)
@@ -192,9 +192,8 @@ extension SearchPlanExecutor {
                 inputs.crewFilmsInAnyJob = films.inAnyJob
             } else {
                 inputs.crewFilms = films.inAnyJob
-                if films.inJob != nil, films.inAnyJob?.isEmpty == false,
-                   !degradations.contains(.relaxedConstraints) {
-                    degradations.append(.relaxedConstraints)
+                if films.inJob != nil, films.inAnyJob?.isEmpty == false {
+                    degradations.noteRelaxed()
                 }
             }
         }

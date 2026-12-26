@@ -221,8 +221,8 @@ extension SearchPlanExecutor {
         let candidates = asked.isEmpty ? items : asked
         let votes = floor > 0 ? [Self.ratedVoteCount, Self.fewestRatedVotes] : [0]
         let rated = votes.map { minVotes in candidates.filter { (rating($0, minVotes) ?? 0) >= floor } }
-        if !items.isEmpty, asked.isEmpty || rated[0].isEmpty, !degradations.contains(.relaxedConstraints) {
-            degradations.append(.relaxedConstraints)
+        if !items.isEmpty, asked.isEmpty || rated[0].isEmpty {
+            degradations.noteRelaxed()
         }
         return rated.first { !$0.isEmpty } ?? candidates
     }
