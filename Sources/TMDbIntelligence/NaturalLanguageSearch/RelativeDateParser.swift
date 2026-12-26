@@ -155,18 +155,13 @@ extension RelativeDateParser {
     /// "Last Year at Marienbad", "The Last Year of Darkness".
     private static let titleJoins: Set = ["at", "in", "of"]
 
-    /// Whether a normalized prompt names this year.
-    ///
-    /// True as well for "before this year", which ``parse(_:)`` cannot express, and
-    /// false for the opening of a title.
+    /// Whether a normalized prompt names this year, and not as the opening of a title.
     static func hasThisYear(_ normalized: String) -> Bool {
         thisYearIndex(in: normalized.split(separator: " ").map(String.init)) != nil
     }
 
-    /// Whether a normalized prompt names last year or the last few years.
-    ///
-    /// True as well for a phrase that ``parse(_:)`` cannot express ("before last
-    /// year"), and false for one that opens a title.
+    /// Whether a normalized prompt names last year or the last few years, and not as
+    /// the opening of a title.
     static func hasLastYears(_ normalized: String) -> Bool {
         let words = normalized.split(separator: " ").map(String.init)
         if lastYearIndex(in: words) != nil {
@@ -179,30 +174,43 @@ extension RelativeDateParser {
     }
 
     private static func thisYear(_ words: [String]) -> SearchPlan.RelativeDate? {
-        guard let index = thisYearIndex(in: words), !isOutside(index, in: words) else {
-            return nil
-        }
-        return .thisYear
+        thisYearIndex(in: words).map { openEnded(0 ... 0, at: $0, in: words) ?? .thisYear }
     }
 
     private static func lastYear(_ words: [String]) -> SearchPlan.RelativeDate? {
-        guard let index = lastYearIndex(in: words), !isOutside(index, in: words) else {
+        guard let index = lastYearIndex(in: words) else {
             return nil
         }
-        return since.isDisjoint(with: leadingPhrases(index, in: words)) ? .lastYear : .lastNYears(1)
+        return openEnded(-1 ... -1, at: index, in: words)
+            ?? (since.isDisjoint(with: leadingPhrases(index, in: words)) ? .lastYear : .lastNYears(1))
     }
 
     private static func lastNYears(_ words: [String]) -> SearchPlan.RelativeDate? {
-        guard let count = yearCount(in: words), !isOutside(count.index, in: words) else {
-            return nil
-        }
-        return .lastNYears(count.years)
+        yearCount(in: words).map { openEnded(-$0.years ... 0, at: $0.index, in: words) ?? .lastNYears($0.years) }
     }
 
-    /// Whether the prompt asks for the years around the phrase at `index` and not
-    /// for the phrase itself ("before last year"), which no date expresses.
-    private static func isOutside(_ index: Int, in words: [String]) -> Bool {
-        !before.union(until).union(after).isDisjoint(with: leadingPhrases(index, in: words))
+    /// The date for the years around the phrase at `index` ("before last year"), or
+    /// `nil` when the prompt asks for the phrase itself.
+    ///
+    /// `years` is what the phrase covers, counted from the current year.
+    private static func openEnded(
+        _ years: ClosedRange<Int>,
+        at index: Int,
+        in words: [String]
+    ) -> SearchPlan.RelativeDate? {
+        let leading = leadingPhrases(index, in: words)
+        if !after.isDisjoint(with: leading) {
+            let start = years.upperBound + 1
+            return start == 0 ? .thisYear : .yearsFromNow(start: start, end: nil)
+        }
+        // "Until last year" has that year in it. "Until the last few years" stops short of them.
+        if !until.isDisjoint(with: leading), years.count == 1 {
+            return .yearsFromNow(start: nil, end: years.upperBound)
+        }
+        guard !before.union(until).isDisjoint(with: leading) else {
+            return nil
+        }
+        return .yearsFromNow(start: nil, end: years.lowerBound - 1)
     }
 
     private static func leadingPhrases(_ index: Int, in words: [String]) -> [String] {

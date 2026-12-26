@@ -55,7 +55,7 @@ extension SearchPlanLexicon {
             return date != nil || hasDateCue(text)
         }
         switch date {
-        case .decade, .exactYear, .between, .lastYear, .lastNYears, .since, .upTo: return true
+        case .decade, .exactYear, .between, .lastYear, .lastNYears, .since, .upTo, .yearsFromNow: return true
         case .thisYear, .recent, .none: return false
         }
     }

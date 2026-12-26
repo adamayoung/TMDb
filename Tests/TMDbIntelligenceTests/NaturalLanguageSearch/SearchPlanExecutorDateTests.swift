@@ -64,6 +64,27 @@ struct SearchPlanExecutorDateTests {
         #expect(executor.yearBounds(for: .upTo(1979)) == (from: 1874, to: 1979))
     }
 
+    @Test("years counted from the current one are resolved against it")
+    func yearsFromNowBounds() {
+        #expect(executor.yearBounds(for: .yearsFromNow(start: nil, end: -1)) == (from: 1874, to: 2025))
+        #expect(executor.yearBounds(for: .yearsFromNow(start: nil, end: 0)) == (from: 1874, to: 2026))
+        #expect(executor.yearBounds(for: .yearsFromNow(start: -2, end: -2)) == (from: 2024, to: 2024))
+        #expect(executor.yearBounds(for: .yearsFromNow(start: 1, end: nil)) == (from: 2027, to: 9999))
+        #expect(executor.yearBounds(for: .yearsFromNow(start: nil, end: nil)) == (from: 1874, to: 9999))
+        #expect(executor.yearBounds(for: .yearsFromNow(start: -1, end: -3)) == (from: 2023, to: 2025))
+    }
+
+    @Test("before this year asks TMDb for nothing from it")
+    func beforeThisYear() async throws {
+        dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1, year: 2025)]
+
+        _ = try await executor.execute(
+            SearchPlan(intent: .browse, date: .yearsFromNow(start: nil, end: -1))
+        )
+
+        #expect(dataSource.lastMovieFilter?.primaryReleaseYear == .between(start: 1874, end: 2025))
+    }
+
     @Test("a runtime ceiling leaves out titles with no runtime")
     func runtimeCeilingLeavesOutUnknownRuntimes() async throws {
         dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1)]

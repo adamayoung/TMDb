@@ -354,3 +354,26 @@ extension NaturalLanguagePlannerIntegrationTests {
     }
 
 }
+
+extension NaturalLanguagePlannerIntegrationTests {
+
+    @Test("the years around this one leave it out", arguments: [
+        ("Tom Hanks movies before this year", nil, -1),
+        ("popular movies before last year", nil, -2),
+        ("popular movies after this year", 1, nil)
+    ] as [(String, Int?, Int?)])
+    func aroundThisYear(_ prompt: String, first: Int?, last: Int?) async throws {
+        let result = try await search(prompt)
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let thisYear = Calendar(identifier: .gregorian).component(.year, from: .now)
+        let released = try result.movies.map {
+            try calendar.component(.year, from: #require($0.releaseDate)) - thisYear
+        }
+        #expect(released.count > 1)
+        #expect(released.allSatisfy { $0 >= first ?? .min && $0 <= last ?? .max })
+        #expect(result.degradations.isEmpty)
+    }
+
+}
