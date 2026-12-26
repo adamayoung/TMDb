@@ -112,7 +112,8 @@ extension SearchPlanExecutor {
     /// The studio in "animated movies by Studio Ghibli", or nil when a person is meant.
     private func studioReading(in plan: SearchPlan) async throws -> NameReading? {
         guard plan.people.count == 1, let name = plan.people.first,
-              let reading = try await reading(of: name, in: plan, mayBeStudio: true), case .studio = reading
+              let reading = try await reading(of: name, in: plan, mayBeStudio: true, mayBeCollection: false),
+              case .studio = reading
         else {
             return nil
         }
@@ -142,7 +143,8 @@ extension SearchPlanExecutor {
     private func reading(
         of name: String,
         in plan: SearchPlan,
-        mayBeStudio: Bool
+        mayBeStudio: Bool,
+        mayBeCollection: Bool = true
     ) async throws -> NameReading? {
         let mediaType = plan.mediaType
         let minimum = !plan.isAnswerableWithoutName ? 0 : NameEvidence.minimumBesideListWord(for: mediaType)
@@ -159,39 +161,56 @@ extension SearchPlanExecutor {
         }
         if best?.evidence ?? 0 < NameEvidence.decisive {
             async let namedStudio = mayBeStudio ? studio(named: name, mediaType: mediaType) : nil
-            async let namedCollection = collection(named: name, mediaType: mediaType)
+            async let namedCollection = mayBeCollection ? collection(named: name, mediaType: mediaType) : nil
             let (studio, collection) = try await (namedStudio, namedCollection)
             if let studio, studio.evidence > best?.evidence ?? 0 {
                 best = (.studio(studio.ids), studio.evidence)
             }
             if let collection, collection.evidence > best?.evidence ?? 0 {
-                best = (.titles(collection.films, isAlsoPerson: person != nil), collection.evidence)
+                // A collection can lack a film that has the name, such as one not out yet.
+                let others = titles.movies.filter { TitleMatch(title: $0.title, query: name) != .other }
+                let films = TitleSearch(movies: collection.films + others)
+                best = (.titles(films, isAlsoPerson: person != nil), collection.evidence)
             }
         }
         return best?.evidence ?? 0 >= minimum ? best?.reading : nil
     }
 
-    /// The films of the collection with a name, best known first, and the evidence
+    /// The films of the collections with a name, best known first, and the evidence
     /// that they are what it means. TMDb has no collections of TV series.
     private func collection(
         named name: String,
         mediaType: SearchPlan.MediaType?
-    ) async throws -> (films: TitleSearch, evidence: Double)? {
+    ) async throws -> (films: [MovieListItem], evidence: Double)? {
         guard mediaType != .tv else {
             return nil
         }
         let matches = try await dataSource.searchCollections(query: name).compactMap { collection in
             NameEvidence.collectionWeight(collection, name: name).map { (id: collection.id, weight: $0) }
         }
-        guard let match = matches.first(where: { $0.weight == 1 }) ?? matches.first else {
+        // TMDb has "Hercule Poirot" once for each actor. Those that only end with the
+        // name have nothing to do with each other, so the first is used.
+        let whole = matches.filter { $0.weight == 1 }.prefix(3)
+        let chosen = whole.isEmpty ? matches.prefix(1) : whole
+        guard let weight = chosen.first?.weight else {
             return nil
         }
 
-        let films = try await dataSource.movies(inCollection: match.id)
+        let films = try await films(inCollections: chosen.map(\.id))
             .filter { $0.isAdultOnly != true }
             .sorted { $0.voteCount ?? 0 > $1.voteCount ?? 0 }
-        let votes = films.first?.voteCount ?? 0
-        return (TitleSearch(movies: films), Double(votes) * match.weight)
+        return (films, Double(films.first?.voteCount ?? 0) * weight)
+    }
+
+    private func films(inCollections ids: [TMDb.Collection.ID]) async throws -> [MovieListItem] {
+        try await withThrowingTaskGroup(of: [MovieListItem].self) { group in
+            for id in ids {
+                group.addTask {
+                    try await dataSource.movies(inCollection: id)
+                }
+            }
+            return try await group.reduce(into: []) { $0 += $1 }
+        }
     }
 
     /// The companies of a name, and the evidence that they are what it means.

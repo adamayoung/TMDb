@@ -78,7 +78,8 @@ The same comparison has a fourth reading, a TMDb collection, for the franchises
 missed above.
 
 - It is looked up with the studio, when the person and the title have under 5,000
-  votes, and only for films. That adds up to two requests.
+  votes, and only for films. That is one more request, and one for each
+  collection used.
 - Its evidence is the votes of its best known film. That counts in full when the
   collection is called just the name, leaving out "Collection", "Trilogy" and
   anything in brackets, and for a third when it only ends with it.
@@ -92,6 +93,12 @@ missed above.
 
 - A tie goes to the title, whose search finds the same films.
 - The films are sorted by votes, since 27 Bond films do not fit in the 20 results.
+- TMDb splits some series, such as "Hercule Poirot (Peter Ustinov) Collection" and
+  "(Kenneth Branagh)", so up to three collections of just the name are joined. Of
+  those that only end with it, the first is used.
+- Films the title search found for the name are added at the end, because a
+  collection can lack one: *Jack Ryan: Shadow Recruit* is in none.
+- "animated movies by X" names a maker, so it is not looked up as a collection.
 - On 522 names, every name in the table above kept its reading. "Indiana Jones",
   "Bourne" and "Rambo" changed from the title to the collection, which adds
   *Raiders of the Lost Ark* and *First Blood*.

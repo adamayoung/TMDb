@@ -103,7 +103,21 @@ struct SearchPlanExecutorCollectionTests {
 
         let result = try await executor.execute(SearchPlan(intent: .byPerson, people: ["Indiana Jones"]))
 
-        #expect(result.movies.map(\.id) == [50])
+        #expect(result.movies.map(\.id) == [50, 60])
+    }
+
+    @Test("a film of the name that is not in the series is kept, and one that only mentions it is not")
+    func filmOutsideCollection() async throws {
+        dataSource.searchMoviesResult = [
+            NLSFixture.movie(id: 60, title: "Jack Ryan: Shadow Recruit", votes: 3270),
+            NLSFixture.movie(id: 50, title: "Film", votes: 3907),
+            NLSFixture.movie(id: 61, title: "The Making of Jack Ryan")
+        ]
+        stub(collection: "The Jack Ryan Collection", votes: 3907)
+
+        let result = try await executor.execute(SearchPlan(intent: .byPerson, people: ["Jack Ryan"]))
+
+        #expect(result.movies.map(\.id) == [50, 60])
     }
 
     @Test("titles are kept when the best known film has the name itself")
@@ -144,8 +158,7 @@ struct SearchPlanExecutorCollectionTests {
     func wholeNameFirst() async throws {
         dataSource.searchCollectionsResult = [
             NLSFixture.collection(id: 4, name: "Zapped Zorro Collection"),
-            NLSFixture.collection(id: 5, name: "Zorro Collection"),
-            NLSFixture.collection(id: 6, name: "Zorro (Serial) Collection")
+            NLSFixture.collection(id: 5, name: "Zorro Collection")
         ]
         dataSource.collectionMovies = [5: [NLSFixture.movie(id: 50, votes: 4575)]]
 
@@ -153,6 +166,22 @@ struct SearchPlanExecutorCollectionTests {
 
         #expect(result.movies.map(\.id) == [50])
         #expect(dataSource.collectionIDs == [5])
+    }
+
+    @Test("every series of exactly the name is used, the best known film first")
+    func severalCollections() async throws {
+        dataSource.searchCollectionsResult = [
+            NLSFixture.collection(id: 4, name: "Hercule Poirot (Peter Ustinov) Collection"),
+            NLSFixture.collection(id: 5, name: "Hercule Poirot (Kenneth Branagh) Collection")
+        ]
+        dataSource.collectionMovies = [
+            4: [NLSFixture.movie(id: 40, votes: 984)],
+            5: [NLSFixture.movie(id: 50, votes: 10957), NLSFixture.movie(id: 51, votes: 300)]
+        ]
+
+        let result = try await executor.execute(SearchPlan(intent: .byPerson, people: ["Hercule Poirot"]))
+
+        #expect(result.movies.map(\.id) == [50, 40, 51])
     }
 
     @Test("a name that is already well known is not looked up as a series")

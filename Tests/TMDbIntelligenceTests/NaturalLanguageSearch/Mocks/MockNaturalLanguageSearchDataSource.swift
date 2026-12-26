@@ -132,11 +132,6 @@ extension MockNaturalLanguageSearchDataSource {
         set { withLock { $0.searchPeopleResult = newValue } }
     }
 
-    var searchCompaniesResult: [ProductionCompany] {
-        get { withLock { $0.searchCompaniesResult } }
-        set { withLock { $0.searchCompaniesResult = newValue } }
-    }
-
     var searchAllResult: SearchAllResult {
         get { withLock { $0.searchAllResult } }
         set { withLock { $0.searchAllResult = newValue } }
@@ -294,13 +289,6 @@ extension MockNaturalLanguageSearchDataSource {
         }
 
         return handler?(query) ?? result
-    }
-
-    func searchCompanies(query: String) async throws -> [ProductionCompany] {
-        withLock { storage in
-            storage.searchCompaniesQueries.append(query)
-            return storage.searchCompaniesResult
-        }
     }
 
     func searchAll(query: String) async throws -> SearchAllResult {

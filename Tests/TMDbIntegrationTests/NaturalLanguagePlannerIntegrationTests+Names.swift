@@ -57,7 +57,9 @@ extension NaturalLanguagePlannerIntegrationTests {
         ("James Bond movies from the 60s", "Goldfinger"),
         ("Narnia movies", "The Chronicles of Narnia: The Lion, the Witch and the Wardrobe"),
         ("Hannibal Lecter films", "The Silence of the Lambs"),
-        ("Jack Ryan movies", "The Hunt for Red October")
+        ("Jack Ryan movies", "The Hunt for Red October"),
+        ("Jack Ryan movies", "Jack Ryan: Shadow Recruit"),
+        ("Hercule Poirot movies", "Death on the Nile")
     ])
     func filmsByCollection(_ prompt: String, title: String) async throws {
         let result = try await search(prompt)
