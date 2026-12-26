@@ -59,6 +59,9 @@ extension SearchPlanExecutor {
     /// left out of those searches and picks the release, as in "Halloween 2 2009".
     /// Respelled results are compared with each other on score alone.
     ///
+    /// A numbered title that finds only the first film of its series resolves to a
+    /// later one: see `sequel(replacing:in:query:)`.
+    ///
     /// - Parameters:
     ///   - title: The title as typed.
     ///   - mediaType: The kind of title asked for, if the prompt said.
@@ -84,13 +87,16 @@ extension SearchPlanExecutor {
             }
         }
 
-        let scoreToBeat = (closest?.score ?? 0) * Self.typedSpellingAdvantage
+        let typedSpelling = closest
         for respelledTitle in TitleNumber.respellings(of: title) {
             guard closest?.isExact != true else {
                 break
             }
             let respelled = try await bestCandidate(title: respelledTitle, released: released, mediaType: mediaType)
-            if let respelled, respelled.score > max(scoreToBeat, closest?.score ?? 0) {
+            guard let respelled, respelled.score > closest?.score ?? 0 else {
+                continue
+            }
+            if respelled.isKnownByTitle || respelled.score > (typedSpelling?.score ?? 0) * Self.typedSpellingAdvantage {
                 closest = respelled
             }
         }
@@ -102,15 +108,26 @@ extension SearchPlanExecutor {
     /// "Matrix 2" already finds "The Matrix Reloaded" (12,714 votes) and must not
     /// become the obscure "Matrix II" (0). "Die Hard 2" (6,797) still replaces "Die
     /// Hard: With a Vengeance" (7,050).
+    ///
+    /// A result that is known by the respelled title only needs the higher score:
+    /// "Halloween III: Season of the Witch" (1,652) replaces "The Nightmare Before
+    /// Christmas" (11,082) for "Halloween 3".
     private static let typedSpellingAdvantage = 100.0
 
     private struct Candidate {
         let show: ResolvedShow
         let match: TitleMatch
+        let voteCount: Int
         let score: Double
 
         var isExact: Bool {
             match == .exact || match == .exactIgnoringArticles
+        }
+
+        /// Whether its own title carries the typed one, and enough people have voted
+        /// on it that this is unlikely to be a namesake nobody meant.
+        var isKnownByTitle: Bool {
+            match != .other && voteCount >= 100
         }
     }
 
@@ -141,14 +158,26 @@ extension SearchPlanExecutor {
         }
 
         let movie = Self.best(movies, query: title, names: { [$0.title, $0.originalTitle] })
-            .map { Candidate(show: .movie($0.id), match: $0.match, score: $0.score) }
+            .map { best in
+                let sequel = Self.sequel(replacing: best, in: movies, query: title)
+                return Candidate(
+                    show: .movie(sequel ?? best.id), match: best.match, voteCount: best.voteCount, score: best.score
+                )
+            }
         let tv = Self.best(tvSeries, query: title, names: { [$0.name, $0.originalName] })
-            .map { Candidate(show: .tvSeries($0.id), match: $0.match, score: $0.score) }
+            .map { Candidate(show: .tvSeries($0.id), match: $0.match, voteCount: $0.voteCount, score: $0.score) }
         guard let movie, let tv else {
             return movie ?? tv
         }
         // A tie resolves in favour of the movie.
         return tv.score > movie.score ? tv : movie
+    }
+
+    private struct BestMatch<ID> {
+        let id: ID
+        let match: TitleMatch
+        let voteCount: Int
+        let score: Double
     }
 
     /// The best-scoring candidate among the top results, by `TitleMatch.score(voteCount:)`.
@@ -162,18 +191,59 @@ extension SearchPlanExecutor {
         _ items: [Item],
         query: String,
         names: (Item) -> [String]
-    ) -> (id: Item.ID, match: TitleMatch, score: Double)? {
-        var best: (id: Item.ID, match: TitleMatch, score: Double)?
-        for item in items.prefix(8) {
+    ) -> BestMatch<Item.ID>? {
+        var best: BestMatch<Item.ID>?
+        for item in items.prefix(searchDepth) {
             for name in names(item) {
                 let match = TitleMatch(title: name, query: query)
                 let score = match.score(voteCount: item.voteCount)
                 if best.map({ score > $0.score }) ?? true {
-                    best = (id: item.id, match: match, score: score)
+                    best = BestMatch(id: item.id, match: match, voteCount: item.voteCount ?? 0, score: score)
                 }
             }
         }
         return best
     }
+
+    /// The film to use instead when the best match for a numbered title is plainly not
+    /// it: "Thor: Ragnarok" when "Thor 3" matched "Thor", which has more votes.
+    ///
+    /// That is TMDb's first result ("The Empire Strikes Back" for "Star Wars V"), or
+    /// else the best-known film whose title begins with the series' title. Either needs
+    /// at least a tenth of the votes, which lets in "Avatar: Fire and Ash" (4,880,
+    /// against 35,296 for "Avatar") and keeps "The Thing with Two Heads" (49) from
+    /// being the sequel to "The Thing" (3,438).
+    ///
+    /// TV series are left alone, because the number typed after one is usually a
+    /// season.
+    private static func sequel(
+        replacing bestMatch: BestMatch<Movie.ID>,
+        in movies: [MovieListItem],
+        query: String
+    ) -> Movie.ID? {
+        guard bestMatch.match == .other, let numberedTitle = NumberedTitle(query) else {
+            return nil
+        }
+
+        func relations(of movie: MovieListItem) -> [NumberedTitle.Relation] {
+            [movie.title, movie.originalTitle].map(numberedTitle.relation(to:))
+        }
+
+        let results = movies.prefix(searchDepth)
+        let possibleSequels = results.filter { !relations(of: $0).contains(.differentFilm) }
+        guard !possibleSequels.contains(where: { $0.id == bestMatch.id }) else {
+            return nil
+        }
+
+        let firstResult = possibleSequels.filter { $0.id == results.first?.id }
+        let sameSeries = possibleSequels.filter { relations(of: $0).contains(.sameSeries) }
+        return [firstResult, sameSeries]
+            .compactMap { best($0, query: query, names: { [$0.title, $0.originalTitle] }) }
+            .first { $0.score * 10 >= bestMatch.score }?
+            .id
+    }
+
+    /// How many of TMDb's results are considered.
+    private static let searchDepth = 8
 
 }
