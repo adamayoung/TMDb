@@ -39,6 +39,7 @@ enum PromptGrounder {
         }
         let excludeTitles = plan.excludeTitles.filter(present)
         let filters = filterWords(in: haystack, titles: excludeTitles + [title].compactMap(\.self))
+        let similarFilters = SimilarPrompt.deniesList(filters) ? "" : filters
         let runtime = RuntimeRatingParser.runtime(filters)
 
         var grounded = SearchPlan(
@@ -64,8 +65,9 @@ enum PromptGrounder {
             runtimeMaxMinutes: runtime.max,
             minRating: minRating(in: filters, generated: plan.minRating),
             // Beside a person a list narrows their films, so one the model filled in
-            // unasked would hide most of them.
-            list: plan.intent == .list ? plan.list : SearchPlanLexicon.listKind(in: haystack)
+            // unasked would hide most of them. A title can have a list word in it.
+            list: plan.intent == .list
+                ? plan.list : SearchPlanLexicon.listKind(in: plan.intent == .similar ? similarFilters : haystack)
         )
         grounded.isCrewRoleImplied = grounded.crewRole == "Director"
             && SearchPlanLexicon.crewRoleForByPerson(haystack)?.isImplied == true

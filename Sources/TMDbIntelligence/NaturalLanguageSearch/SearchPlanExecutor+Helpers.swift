@@ -145,7 +145,7 @@ extension SearchPlanExecutor {
 
     /// The days a series on now has an episode on. TMDb's own list of series on the
     /// air covers a week.
-    private func episodeDates(for plan: SearchPlan) -> (first: Date, last: Date)? {
+    func episodeDates(for plan: SearchPlan) -> (first: Date, last: Date)? {
         guard plan.list == .airingToday || plan.list == .nowPlaying,
               let today = day(fromToday: 0),
               let last = plan.list == .airingToday ? today : day(fromToday: 6)

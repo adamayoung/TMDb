@@ -49,6 +49,12 @@ protocol NaturalLanguageSearchDataSource: Sendable {
     /// Searches for companies by name.
     func searchCompanies(query: String) async throws -> [ProductionCompany]
 
+    /// Searches for collections, which are series of films, by name.
+    func searchCollections(query: String) async throws -> [CollectionListItem]
+
+    /// The films in a collection.
+    func movies(inCollection id: Collection.ID) async throws -> [MovieListItem]
+
     /// Searches across movies, TV series, and people (literal fallback).
     func searchAll(
         query: String

@@ -51,6 +51,23 @@ extension NaturalLanguagePlannerIntegrationTests {
         #expect(result.movies.contains { $0.title == title })
     }
 
+    @Test("a series of films is found by a name its titles do not start with", arguments: [
+        ("James Bond movies", "Skyfall"),
+        ("popular James Bond movies", "Casino Royale"),
+        ("James Bond movies from the 60s", "Goldfinger"),
+        ("Narnia movies", "The Chronicles of Narnia: The Lion, the Witch and the Wardrobe"),
+        ("Hannibal Lecter films", "The Silence of the Lambs"),
+        ("Jack Ryan movies", "The Hunt for Red October"),
+        ("Jack Ryan movies", "Jack Ryan: Shadow Recruit"),
+        ("Hercule Poirot movies", "Death on the Nile")
+    ])
+    func filmsByCollection(_ prompt: String, title: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(result.movies.contains { $0.title == title })
+        #expect(!result.degradations.contains(.relaxedConstraints))
+    }
+
     @Test("a language gives films in it", arguments: [
         ("French films", "fr"), ("popular French movies", "fr"), ("Japanese films", "ja"), ("Korean movies", "ko"), (
             "Cantonese movies",

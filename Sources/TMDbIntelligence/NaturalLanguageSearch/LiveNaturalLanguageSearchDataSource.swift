@@ -25,6 +25,7 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
     private let tvSeries: any TVSeriesService
     private let people: any PersonService
     private let trending: any TrendingService
+    private let collections: any CollectionService
 
     init(
         discover: any DiscoverService,
@@ -33,7 +34,8 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
         movies: any MovieService,
         tvSeries: any TVSeriesService,
         people: any PersonService,
-        trending: any TrendingService
+        trending: any TrendingService,
+        collections: any CollectionService
     ) {
         self.discover = discover
         self.search = search
@@ -42,6 +44,7 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
         self.tvSeries = tvSeries
         self.people = people
         self.trending = trending
+        self.collections = collections
     }
 
     func movieGenres() async throws -> [Genre] {
@@ -82,6 +85,19 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
 
     func searchCompanies(query: String) async throws -> [ProductionCompany] {
         try await search.searchCompanies(query: query).results
+    }
+
+    func searchCollections(query: String) async throws -> [CollectionListItem] {
+        try await search.searchCollections(query: query).results
+    }
+
+    func movies(inCollection id: Collection.ID) async throws -> [MovieListItem] {
+        do {
+            return try await collections.details(forCollection: id, language: nil).parts
+        } catch .notFound {
+            // Search can list a collection for a while after TMDb deletes it.
+            return []
+        }
     }
 
     func searchAll(

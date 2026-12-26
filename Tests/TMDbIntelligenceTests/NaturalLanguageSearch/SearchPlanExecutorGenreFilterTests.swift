@@ -170,6 +170,20 @@ struct SearchPlanExecutorGenreFilterTests {
         #expect(dataSource.lastMovieFilter?.genres == [16])
     }
 
+    @Test("a series of films does not take the place of a studio that is named as the maker")
+    func studioNotCollectionAfterGenre() async throws {
+        dataSource.searchCompaniesResult = [NLSFixture.company(id: 7, name: "Hammer Film")]
+        dataSource.discoverMoviesResult = (1 ... 5).map { NLSFixture.movie(id: $0, votes: 9000) }
+        dataSource.searchCollectionsResult = [NLSFixture.collection(id: 5, name: "Hammer Collection")]
+        dataSource.collectionMovies = [5: [NLSFixture.movie(id: 50, votes: 4000)]]
+
+        _ = try await executor.execute(SearchPlan(
+            intent: .byPerson, people: ["Hammer"], crewRole: "Director", genres: ["Animation"]
+        ), prompt: "animated movies by Hammer")
+
+        #expect(dataSource.lastMovieFilter?.companies == [7])
+    }
+
     // MARK: - Genres of a mood
 
     @Test("the genres a mood stands for are dropped before the genre that was asked for")

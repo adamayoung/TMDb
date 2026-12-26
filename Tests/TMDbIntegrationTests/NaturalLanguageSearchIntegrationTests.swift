@@ -38,7 +38,8 @@ struct NaturalLanguageSearchIntegrationTests {
             movies: client.movies,
             tvSeries: client.tvSeries,
             people: client.people,
-            trending: client.trending
+            trending: client.trending,
+            collections: client.collections
         )
         self.executor = SearchPlanExecutor(dataSource: dataSource)
     }

@@ -389,6 +389,14 @@ measure of size. A studio is usually split, with Marvel as Marvel Studios (420),
 Marvel Entertainment (7505) and more, each with its own films. To get a studio's
 films, search for "X" and "X Pictures" and join every match with `|`.
 
+### A collection has no votes, and only its `original_name` stays in English
+
+*2026-12-26 (issue #627).* `search/collection` returns neither votes nor
+popularity, so how well known a collection is has to come from the `parts` of
+`collection/{id}`. `name` follows `language`, along with the word for
+"Collection": "James Bond Filmreihe" in German, "James Bond 007 - Saga" in French.
+`original_name` is "James Bond Collection" in each. Compare a typed name with both.
+
 ## Discover
 
 ### `discover/movie` has *two* distinct release-date filters
