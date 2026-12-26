@@ -14,7 +14,8 @@ import TMDb
 ///
 /// When the deterministic planner is confident, its plan is used. Otherwise, if
 /// a fallback (Foundation Models) is available, it is consulted and its output
-/// is grounded against the prompt. Failing both, the prompt is run as a plain
+/// is grounded against the prompt. Without one, the deterministic planner's
+/// tentative plan is used, and failing that the prompt is run as a plain
 /// `find`. Availability is `.available` whenever this planner exists (the
 /// NaturalLanguage layer is always present on Apple platforms) — the fallback's
 /// availability is only an internal gate condition, never surfaced.
@@ -43,7 +44,11 @@ struct GatedSearchPlanGenerator: SearchPlanGenerating {
             return PromptGrounder.ground(raw, prompt: prompt)
         }
 
-        // No confident plan and no fallback: run the prompt as a plain search.
+        if let tentative = deterministic.tentativePlan(for: prompt) {
+            return tentative
+        }
+
+        // No plan at all and no fallback: run the prompt as a plain search.
         return SearchPlan(intent: .find, title: prompt.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 

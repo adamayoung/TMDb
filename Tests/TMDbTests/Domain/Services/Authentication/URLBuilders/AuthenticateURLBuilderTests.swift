@@ -39,8 +39,7 @@ struct AuthenticateURLBuilderTests {
         let redirectURL = try #require(URL(string: "https://my.domain.com/auth/callback"))
         let expectedURL = try #require(
             URL(
-                string:
-                "https://some.domain.com/authenticate/\(requestToken)?redirect_to=\(redirectURL.absoluteString)"
+                string: "https://some.domain.com/authenticate/\(requestToken)?redirect_to=\(redirectURL.absoluteString)"
             )
         )
 

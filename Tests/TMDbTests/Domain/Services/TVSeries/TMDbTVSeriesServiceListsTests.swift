@@ -57,7 +57,7 @@ struct TMDbTVSeriesServiceListsTests {
     }
 
     @Test("recommendations when errors throws error")
-    func recommendationsWhenErrorsThrowsError() async throws {
+    func recommendationsWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -97,7 +97,7 @@ struct TMDbTVSeriesServiceListsTests {
     }
 
     @Test("similar when errors throws error")
-    func similarWhenErrorsThrowsError() async throws {
+    func similarWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -133,7 +133,7 @@ struct TMDbTVSeriesServiceListsTests {
     }
 
     @Test("popular when errors throws error")
-    func popularWhenErrorsThrowsError() async throws {
+    func popularWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -177,7 +177,7 @@ struct TMDbTVSeriesServiceListsTests {
     }
 
     @Test("airingToday when errors throws error")
-    func airingTodayWhenErrorsThrowsError() async throws {
+    func airingTodayWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -221,7 +221,7 @@ struct TMDbTVSeriesServiceListsTests {
     }
 
     @Test("onTheAir when errors throws error")
-    func onTheAirWhenErrorsThrowsError() async throws {
+    func onTheAirWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -256,7 +256,7 @@ struct TMDbTVSeriesServiceListsTests {
     }
 
     @Test("topRated when errors throws error")
-    func topRatedWhenErrorsThrowsError() async throws {
+    func topRatedWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {

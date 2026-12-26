@@ -64,8 +64,7 @@
                 let byCountry = try await fetch(arguments.mediaType, id: arguments.id)
                 guard let match = byCountry.first(
                     where: { $0.countryCode.caseInsensitiveCompare(country) == .orderedSame }
-                )
-                else {
+                ) else {
                     return "No watch providers found for id \(arguments.id) in \(country)."
                 }
 

@@ -45,7 +45,7 @@ struct TMDbTVEpisodeGroupServiceTests {
     }
 
     @Test("details when errors throws error")
-    func detailsWhenErrorsThrowsError() async throws {
+    func detailsWhenErrorsThrowsError() async {
         let groupID = "invalid"
         apiClient.addResponse(.failure(.unknown))
 
@@ -57,21 +57,21 @@ struct TMDbTVEpisodeGroupServiceTests {
     }
 
     @Test("details with empty ID throws bad request and performs no request")
-    func detailsWithEmptyIDThrowsBadRequest() async throws {
+    func detailsWithEmptyIDThrowsBadRequest() async {
         await #expect(throws: TMDbError
             .badRequest(TMDbErrorContext(statusMessage: "TV episode group ID must not be empty"))) {
-            _ = try await service.details(forTVEpisodeGroup: "")
-        }
+                _ = try await service.details(forTVEpisodeGroup: "")
+            }
 
         #expect(apiClient.requests.isEmpty)
     }
 
     @Test("details with whitespace ID throws bad request and performs no request")
-    func detailsWithWhitespaceIDThrowsBadRequest() async throws {
+    func detailsWithWhitespaceIDThrowsBadRequest() async {
         await #expect(throws: TMDbError
             .badRequest(TMDbErrorContext(statusMessage: "TV episode group ID must not be empty"))) {
-            _ = try await service.details(forTVEpisodeGroup: "  \n ")
-        }
+                _ = try await service.details(forTVEpisodeGroup: "  \n ")
+            }
 
         #expect(apiClient.requests.isEmpty)
     }

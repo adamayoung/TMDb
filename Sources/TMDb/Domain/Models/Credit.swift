@@ -11,7 +11,7 @@ import Foundation
 /// A model representing a credit.
 ///
 public struct Credit: Identifiable, Codable, Equatable, Hashable,
-Sendable {
+                      Sendable {
 
     ///
     /// Credit identifier.

@@ -41,14 +41,17 @@ struct SearchPlanExecutor {
     ///
     /// Executes a plan and returns the matching entities.
     ///
-    /// - Parameter plan: The plan to execute.
+    /// - Parameters:
+    ///   - plan: The plan to execute.
+    ///   - prompt: The prompt it was made from, which can say more about a name than
+    ///     the plan does: "movies starring Elvis" are not the films called Elvis.
     ///
     /// - Throws: ``NaturalLanguageSearchError/outOfScope`` if the plan is not in
     ///   scope; otherwise an error from the underlying data source.
     ///
     /// - Returns: The matching movies, TV series, and people.
     ///
-    func execute(_ rawPlan: SearchPlan) async throws -> NaturalLanguageSearchResult {
+    func execute(_ rawPlan: SearchPlan, prompt: String? = nil) async throws -> NaturalLanguageSearchResult {
         guard rawPlan.isInScope else {
             throw NaturalLanguageSearchError.outOfScope
         }
@@ -74,9 +77,12 @@ struct SearchPlanExecutor {
         case .list:
             return try await executeList(plan)
 
+        case .byPerson:
+            return try await executeByPerson(plan, prompt: prompt, degradations: &degradations)
+
         // `.crewRole` / `.similar` without a title can't look up credits or
         // recommendations, so they deliberately fall through to the discover path.
-        case .browse, .byPerson, .mood, .crewRole, .similar:
+        case .browse, .mood, .crewRole, .similar:
             return try await executeDiscover(plan, degradations: &degradations)
         }
     }
@@ -118,6 +124,8 @@ struct SearchPlanExecutor {
             genres: plan.genres,
             excludeTitles: plan.excludeTitles,
             companies: plan.companies,
+            originalLanguage: plan.originalLanguage,
+            originCountry: plan.originCountry,
             moodTerm: plan.moodTerm,
             date: plan.date,
             runtimeMaxMinutes: plan.runtimeMaxMinutes,
@@ -140,6 +148,15 @@ extension SearchPlanExecutor {
 
         let found = try await dataSource.searchAll(query: query)
 
+        // "Something Like Summer" is a film, and "Something Like The Matrix" is not.
+        if let similar = SimilarPrompt.fromSomethingLike(query),
+           !Self.names(of: found.movies, found.tvSeries).contains(where: {
+               TitleMatch(title: $0, query: query) != .other
+           }) {
+            var degradations: [SearchDegradation] = []
+            return try await executeSimilar(similar.plan, degradations: &degradations)
+        }
+
         // Narrow to a single bucket when the model inferred a media type,
         // otherwise return movies, TV series, and people (like a multi-search).
         let movies = plan.mediaType == nil || plan.mediaType == .movie ? found.movies : []
@@ -152,6 +169,10 @@ extension SearchPlanExecutor {
             tvSeries: cap(tvSeries),
             people: cap(people)
         )
+    }
+
+    private static func names(of movies: [MovieListItem], _ tvSeries: [TVSeriesListItem]) -> [String] {
+        movies.flatMap { [$0.title, $0.originalTitle] } + tvSeries.flatMap { [$0.name, $0.originalName] }
     }
 
 }
@@ -186,126 +207,36 @@ extension SearchPlanExecutor {
 
 }
 
-// MARK: - Similar
-
-extension SearchPlanExecutor {
-
-    private func executeSimilar(
-        _ plan: SearchPlan,
-        degradations: inout [SearchDegradation]
-    ) async throws -> NaturalLanguageSearchResult {
-        let bounds = plan.date.map(yearBounds(for:))
-
-        guard let title = plan.title,
-              let show = try await resolveShow(title: title, mediaType: plan.mediaType)
-        else {
-            return NaturalLanguageSearchResult(interpretation: plan.title)
-        }
-
-        switch show {
-        case .tvSeries(let id):
-            var series = try await dataSource.recommendedTVSeries(forTVSeries: id)
-            series = filterByYear(series, bounds: bounds, date: { $0.firstAirDate })
-            series = applyExclusions(series, plan: plan, name: { $0.name }, into: &degradations)
-            return NaturalLanguageSearchResult(
-                interpretation: plan.title,
-                tvSeries: cap(dedupe(series)),
-                degradations: degradations
-            )
-
-        case .movie(let id):
-            var movies = try await dataSource.recommendedMovies(forMovie: id)
-            movies = filterByYear(movies, bounds: bounds, date: { $0.releaseDate })
-            movies = applyExclusions(movies, plan: plan, name: { $0.title }, into: &degradations)
-            return NaturalLanguageSearchResult(
-                interpretation: plan.title,
-                movies: cap(dedupe(movies)),
-                degradations: degradations
-            )
-        }
-    }
-
-}
-
-// MARK: - Lists
-
-extension SearchPlanExecutor {
-
-    private func executeList(_ plan: SearchPlan) async throws -> NaturalLanguageSearchResult {
-        guard let kind = plan.list else {
-            var degradations: [SearchDegradation] = []
-            return try await executeUnderspecified(plan, degradations: &degradations)
-        }
-
-        switch plan.mediaType {
-        case .person:
-            // TMDb keeps two lists of people. Every other kind is about now.
-            let people = kind == .popular || kind == .topRated
-                ? try await dataSource.popularPeople()
-                : try await dataSource.trendingPeople()
-            return NaturalLanguageSearchResult(interpretation: plan.interpretationText, people: cap(people))
-
-        case .tv:
-            return try await NaturalLanguageSearchResult(
-                interpretation: plan.interpretationText,
-                tvSeries: cap(dataSource.curatedTVSeries(kind))
-            )
-
-        case .movie, .none:
-            return try await NaturalLanguageSearchResult(
-                interpretation: plan.interpretationText,
-                movies: cap(dataSource.curatedMovies(kind))
-            )
-        }
-    }
-
-    func executeUnderspecified(
-        _ plan: SearchPlan,
-        degradations: inout [SearchDegradation]
-    ) async throws -> NaturalLanguageSearchResult {
-        degradations.append(.underspecified)
-
-        if plan.mediaType == .tv {
-            return try await NaturalLanguageSearchResult(
-                interpretation: plan.interpretationText,
-                tvSeries: cap(dataSource.curatedTVSeries(.popular)),
-                degradations: degradations
-            )
-        }
-
-        return try await NaturalLanguageSearchResult(
-            interpretation: plan.interpretationText,
-            movies: cap(dataSource.curatedMovies(.popular)),
-            degradations: degradations
-        )
-    }
-
-}
-
 // MARK: - Discover (browse / byPerson / mood)
 
 extension SearchPlanExecutor {
 
-    private func executeDiscover(
+    /// Answers a plan from TMDb's discover queries.
+    ///
+    /// - Parameters:
+    ///   - plan: The plan to answer.
+    ///   - reading: What the plan's name was found to stand for, when that has been
+    ///     decided already.
+    ///   - degradations: Receives a note for each part of the plan that was not met.
+    ///
+    func executeDiscover(
         _ plan: SearchPlan,
+        reading: NameReading? = nil,
         degradations: inout [SearchDegradation]
     ) async throws -> NaturalLanguageSearchResult {
         // TMDb's discover/tv cannot filter by person, so a "by person" TV query
         // (e.g. "shows with Pedro Pascal") is answered from the person's TV
         // credits instead of discover.
-        if plan.intent == .byPerson, plan.mediaType == .tv {
-            return try await executeByPersonTVSeries(plan, degradations: &degradations)
+        if plan.intent == .byPerson, plan.mediaType == .tv, reading?.studioIDs.isEmpty ?? true {
+            return try await executeByPersonTVSeries(plan, person: reading?.person, degradations: &degradations)
         }
 
-        let inputs = try await resolveInputs(for: plan, into: &degradations)
+        let inputs = try await resolveInputs(for: plan, reading: reading, into: &degradations)
 
-        let nothingResolved = inputs.genreIDs.isEmpty && inputs.companyIDs.isEmpty
-            && inputs.castIDs.isEmpty && inputs.crewIDs.isEmpty && inputs.bounds == nil && inputs.minRating == nil
-            && inputs.runtimeMax == nil
         // When nothing resolved (including a `.byPerson` plan whose people all
         // failed to resolve), degrade rather than issuing an unconstrained
         // discover that would return a broad popularity dump.
-        if nothingResolved {
+        guard Self.hasFilter(inputs, for: plan) else {
             return try await executeUnresolvedPerson(plan, degradations: &degradations)
         }
 
@@ -319,7 +250,10 @@ extension SearchPlanExecutor {
             var relaxed = false
             for (level, variant) in ladder.enumerated() {
                 let filter = tvFilter(plan: plan, inputs: variant)
-                let series = try await dataSource.discoverTVSeries(filter: filter, sortedBy: nil)
+                let window = plan.list == .upcoming ? variant.releaseWindow : nil
+                let series = try await dataSource.discoverTVSeries(filter: filter, sortedBy: nil).filter {
+                    window?.contains($0.firstAirDate) ?? true
+                }
                 if !series.isEmpty || level == ladder.count - 1 {
                     chosen = series
                     relaxed = level > 0 && !series.isEmpty
@@ -340,6 +274,7 @@ extension SearchPlanExecutor {
         for (level, variant) in ladder.enumerated() {
             let filter = movieFilter(plan: plan, inputs: variant)
             let movies = try await dataSource.discoverMovies(filter: filter, sortedBy: nil)
+                .filter { variant.releaseWindow?.contains($0.releaseDate) ?? true }
             if !movies.isEmpty || level == ladder.count - 1 {
                 chosen = movies
                 relaxed = level > 0 && !movies.isEmpty
@@ -355,39 +290,24 @@ extension SearchPlanExecutor {
         )
     }
 
+    /// Whether anything in a plan resolved to a filter.
     ///
-    /// Builds progressively relaxed inputs: full, then dropping companies, the
-    /// date window, genres, the rating floor, and finally the runtime ceiling.
-    /// Only adds a step when it actually drops something, so legitimate
-    /// single-constraint queries aren't re-run. Genre, rating, and runtime — the
-    /// constraints closest to user intent — are relaxed last.
-    ///
-    static func relaxationLadder(_ inputs: ResolvedInputs) -> [ResolvedInputs] {
-        var ladder = [inputs]
-        var current = inputs
+    /// A rating beside a list word is the list word's own ("highly rated"), so it
+    /// does not stand for a request when the name with it is nobody's.
+    private static func hasFilter(_ inputs: ResolvedInputs, for plan: SearchPlan) -> Bool {
+        let isListWordRating = plan.list != nil && !plan.people.isEmpty
+        return !(isListWordRating ? inputs.dropping(rating: true) : inputs).isEmpty
+    }
 
-        if !current.companyIDs.isEmpty {
-            current = current.dropping(companies: true)
-            ladder.append(current)
-        }
-        if current.bounds != nil {
-            current = current.dropping(bounds: true)
-            ladder.append(current)
-        }
-        if !current.genreIDs.isEmpty {
-            current = current.dropping(genres: true)
-            ladder.append(current)
-        }
-        if current.minRating != nil {
-            current = current.dropping(rating: true)
-            ladder.append(current)
-        }
-        if current.runtimeMax != nil {
-            current = current.dropping(runtime: true)
-            ladder.append(current)
-        }
+}
 
-        return ladder
+// MARK: - Interpretation
+
+extension SearchPlan {
+
+    /// A short, human-readable restatement of the plan for display.
+    var interpretationText: String? {
+        title
     }
 
 }

@@ -36,7 +36,7 @@ struct TMDbTVSeriesServiceScreenedTheatricallyTests {
     }
 
     @Test("screenedTheatrically when errors throws error")
-    func screenedTheatricallyWhenErrorsThrowsError() async throws {
+    func screenedTheatricallyWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))
 

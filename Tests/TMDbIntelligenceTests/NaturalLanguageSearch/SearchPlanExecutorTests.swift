@@ -287,7 +287,7 @@ struct SearchPlanExecutorTests {
 
     /// 20. out of scope throws.
     @Test("out-of-scope plan throws")
-    func outOfScopeThrows() async throws {
+    func outOfScopeThrows() async {
         await #expect(throws: NaturalLanguageSearchError.self) {
             try await executor.execute(SearchPlan(intent: .browse, isInScope: false))
         }

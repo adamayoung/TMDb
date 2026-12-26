@@ -42,22 +42,48 @@ extension SearchPlanExecutor {
     ///     of one name.
     ///   - mediaType: The kind of title the plan asks for, which is where a name
     ///     that may be a title is looked up.
+    ///   - list: The list word beside the names. With one, a word that finds only
+    ///     somebody obscure is not taken for a name.
     ///   - degradations: Receives a note for each name nobody has.
     ///
     func resolvePeople(
         _ names: [String],
         crewRole: String? = nil,
         mediaType: SearchPlan.MediaType? = nil,
+        list: SearchPlan.ListKind? = nil,
         into degradations: inout [SearchDegradation]
     ) async throws -> [PersonListItem] {
         var people: [PersonListItem] = []
         for name in names {
             let found = try await self.people(named: name, crewRole: crewRole, mediaType: mediaType)
+            if list != nil, found.people.count == 1, !Self.isKnownPerson(found.people[0], named: name) {
+                degradations.append(.unresolvedPerson(name))
+                continue
+            }
             people += found.people
             degradations += found.missing.map(SearchDegradation.unresolvedPerson)
         }
 
         return people
+    }
+
+    /// The people a plan names, which is the one person already found for it if
+    /// there is one.
+    func people(
+        for plan: SearchPlan,
+        known person: PersonListItem?,
+        into degradations: inout [SearchDegradation]
+    ) async throws -> [PersonListItem] {
+        if let person {
+            return [person]
+        }
+        return try await resolvePeople(
+            plan.people,
+            crewRole: plan.crewRole,
+            mediaType: plan.mediaType,
+            list: plan.list,
+            into: &degradations
+        )
     }
 
     /// The people one name from a prompt stands for, and the parts of it nobody
@@ -110,18 +136,22 @@ extension SearchPlanExecutor {
 
     /// The person one of several names stands for. In "Tom Hanks and dogs" the
     /// capitals say that "dogs" is not a name, so a word without one counts only
-    /// when it is the whole of somebody's name: "Tom Hanks and meg ryan".
+    /// when it is the whole of somebody's name: "Tom Hanks and meg ryan". Without
+    /// any capitals to go by, "vampires and werewolves" still finds two people, so
+    /// there they have to be known: "denzel and zendaya".
     private func person(
         named name: String,
         amongNames names: [String],
         crewRole: String?
     ) async throws -> PersonListItem? {
         let person = try await person(named: name, crewRole: crewRole)
-        let isCapitalised = name.contains(where: \.isUppercase)
-        guard !isCapitalised, names.contains(where: { $0.contains(where: \.isUppercase) }) else {
+        guard let person, !name.contains(where: \.isUppercase) else {
             return person
         }
-        return person.flatMap { TitleMatch(title: $0.name, query: name) == .exact ? $0 : nil }
+        let isName = names.contains { $0.contains(where: \.isUppercase) }
+            ? TitleMatch(title: person.name, query: name) == .exact
+            : Self.isKnownPerson(person, named: name)
+        return isName ? person : nil
     }
 
     /// The people name recognition finds in a name nobody has, such as Sean
@@ -158,16 +188,15 @@ extension SearchPlanExecutor {
     /// called this or begins with it. A title that only mentions the words does
     /// not count: "The Best of Tom Hanks" is not what "Best Tom Hanks" names.
     private func isTitle(_ name: String, mediaType: SearchPlan.MediaType?) async throws -> Bool {
-        let titles = mediaType == .tv
-            ? try await dataSource.searchTVSeries(query: name).map(\.name)
-            : try await dataSource.searchMovies(query: name).map(\.title)
+        let found = try await searchTitles(name, mediaType: mediaType)
+        let titles = found.movies.map(\.title) + found.tvSeries.map(\.name)
         return titles.contains { TitleMatch(title: $0, query: name) != .other }
     }
 
     /// TMDb's best match for a name. Where several people share that name and the
     /// plan asks about a job, the one known for that kind of work is meant:
     /// "directed by Steve McQueen" is the director, not the actor.
-    private func person(named name: String, crewRole: String?) async throws -> PersonListItem? {
+    func person(named name: String, crewRole: String?) async throws -> PersonListItem? {
         let matches = try await dataSource.searchPeople(query: name)
         guard let first = matches.first else {
             return nil
@@ -214,16 +243,18 @@ extension SearchPlanExecutor {
     /// Answers a "by person" TV query from the person's TV credits, since TMDb's
     /// discover/tv cannot filter by person. Credits arrive ranked by relevance
     /// (episode count) from the data source, so that order is preserved.
+    ///
+    /// - Parameters:
+    ///   - plan: The plan to answer.
+    ///   - person: The person the plan's name stands for, when already known.
+    ///   - degradations: Receives a note for each part of the plan that was not met.
+    ///
     func executeByPersonTVSeries(
         _ plan: SearchPlan,
+        person: PersonListItem?,
         degradations: inout [SearchDegradation]
     ) async throws -> NaturalLanguageSearchResult {
-        let people = try await resolvePeople(
-            plan.people,
-            crewRole: plan.crewRole,
-            mediaType: plan.mediaType,
-            into: &degradations
-        )
+        let people = try await people(for: plan, known: person, into: &degradations)
         guard !people.isEmpty else {
             return try await executeUnresolvedPerson(plan, degradations: &degradations)
         }
@@ -238,8 +269,15 @@ extension SearchPlanExecutor {
             series += wanted.isEmpty ? other : wanted
         }
 
-        let bounds = plan.date.map(yearBounds(for:))
+        let bounds = bounds(for: plan)
         series = filterByYear(series, bounds: bounds, date: { $0.firstAirDate })
+        series = try await narrowed(
+            series,
+            minRating: plan.minRating,
+            rating: \.voteAverage,
+            into: &degradations,
+            isAsked: isTVSeriesAsked(for: plan)
+        )
         series = applyExclusions(series, plan: plan, name: { $0.name }, into: &degradations)
         return NaturalLanguageSearchResult(
             interpretation: plan.interpretationText,
@@ -265,28 +303,15 @@ extension SearchPlanExecutor {
         guard plan.intent == .byPerson, !query.isEmpty else {
             return try await executeUnderspecified(plan, degradations: &degradations)
         }
-
-        if plan.mediaType == .tv {
-            let series = try await dataSource.searchTVSeries(query: query)
-            guard !series.isEmpty else {
-                return try await executeUnderspecified(plan, degradations: &degradations)
-            }
-            return NaturalLanguageSearchResult(
-                interpretation: plan.interpretationText,
-                tvSeries: cap(dedupe(series)),
-                degradations: degradations
-            )
+        guard plan.list == nil else {
+            return try await executeListWord(plan, besideTitle: query, degradations: &degradations)
         }
 
-        let movies = try await dataSource.searchMovies(query: query)
-        guard !movies.isEmpty else {
+        let titles = try await searchTitles(query, mediaType: plan.mediaType)
+        guard !titles.isEmpty else {
             return try await executeUnderspecified(plan, degradations: &degradations)
         }
-        return NaturalLanguageSearchResult(
-            interpretation: plan.interpretationText,
-            movies: cap(dedupe(movies)),
-            degradations: degradations
-        )
+        return try await result(for: titles, plan: plan, degradations: &degradations)
     }
 
 }

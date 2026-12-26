@@ -63,7 +63,7 @@ struct TMDbTVSeasonServiceTests {
     }
 
     @Test("details when errors throws error")
-    func detailsWhenErrorsThrowsError() async throws {
+    func detailsWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         let seasonNumber = 2
         apiClient.addResponse(.failure(.unknown))
@@ -118,7 +118,7 @@ struct TMDbTVSeasonServiceTests {
     }
 
     @Test("aggregateCredits when errors throws error")
-    func aggregateCreditsWhenErrorsThrowsError() async throws {
+    func aggregateCreditsWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         let seasonNumber = 2
         apiClient.addResponse(.failure(.unknown))
@@ -173,7 +173,7 @@ struct TMDbTVSeasonServiceTests {
     }
 
     @Test("credits when errors throws error")
-    func creditsWhenErrorsThrowsError() async throws {
+    func creditsWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         let seasonNumber = 2
         apiClient.addResponse(.failure(.unknown))
@@ -227,7 +227,7 @@ struct TMDbTVSeasonServiceTests {
     }
 
     @Test("images when errors throws error")
-    func imagesWhenErrorsThrowsError() async throws {
+    func imagesWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         let seasonNumber = 2
         apiClient.addResponse(.failure(.unknown))
@@ -281,7 +281,7 @@ struct TMDbTVSeasonServiceTests {
     }
 
     @Test("videos when errors throws error")
-    func videosWhenErrorsThrowsError() async throws {
+    func videosWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         let seasonNumber = 2
         apiClient.addResponse(.failure(.unknown))

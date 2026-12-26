@@ -23,7 +23,7 @@ struct TMDbSearchServiceValidationTests {
     static let expectedError = TMDbError.badRequest(TMDbErrorContext(statusMessage: "Search query must not be empty"))
 
     @Test("searchAll with empty query throws bad request and performs no request")
-    func searchAllWithEmptyQueryThrowsBadRequest() async throws {
+    func searchAllWithEmptyQueryThrowsBadRequest() async {
         await #expect(throws: Self.expectedError) {
             _ = try await service.searchAll(query: "")
         }
@@ -32,7 +32,7 @@ struct TMDbSearchServiceValidationTests {
     }
 
     @Test("searchAll with whitespace query throws bad request and performs no request")
-    func searchAllWithWhitespaceQueryThrowsBadRequest() async throws {
+    func searchAllWithWhitespaceQueryThrowsBadRequest() async {
         await #expect(throws: Self.expectedError) {
             _ = try await service.searchAll(query: "   ")
         }
@@ -41,7 +41,7 @@ struct TMDbSearchServiceValidationTests {
     }
 
     @Test("searchMovies with empty query throws bad request and performs no request")
-    func searchMoviesWithEmptyQueryThrowsBadRequest() async throws {
+    func searchMoviesWithEmptyQueryThrowsBadRequest() async {
         await #expect(throws: Self.expectedError) {
             _ = try await service.searchMovies(query: "")
         }
@@ -50,7 +50,7 @@ struct TMDbSearchServiceValidationTests {
     }
 
     @Test("searchMovies with whitespace query throws bad request and performs no request")
-    func searchMoviesWithWhitespaceQueryThrowsBadRequest() async throws {
+    func searchMoviesWithWhitespaceQueryThrowsBadRequest() async {
         await #expect(throws: Self.expectedError) {
             _ = try await service.searchMovies(query: "\t\n ")
         }
@@ -59,7 +59,7 @@ struct TMDbSearchServiceValidationTests {
     }
 
     @Test("searchTVSeries with empty query throws bad request and performs no request")
-    func searchTVSeriesWithEmptyQueryThrowsBadRequest() async throws {
+    func searchTVSeriesWithEmptyQueryThrowsBadRequest() async {
         await #expect(throws: Self.expectedError) {
             _ = try await service.searchTVSeries(query: "")
         }
@@ -68,7 +68,7 @@ struct TMDbSearchServiceValidationTests {
     }
 
     @Test("searchTVSeries with whitespace query throws bad request and performs no request")
-    func searchTVSeriesWithWhitespaceQueryThrowsBadRequest() async throws {
+    func searchTVSeriesWithWhitespaceQueryThrowsBadRequest() async {
         await #expect(throws: Self.expectedError) {
             _ = try await service.searchTVSeries(query: "  \t")
         }
@@ -77,7 +77,7 @@ struct TMDbSearchServiceValidationTests {
     }
 
     @Test("searchPeople with empty query throws bad request and performs no request")
-    func searchPeopleWithEmptyQueryThrowsBadRequest() async throws {
+    func searchPeopleWithEmptyQueryThrowsBadRequest() async {
         await #expect(throws: Self.expectedError) {
             _ = try await service.searchPeople(query: "")
         }
@@ -86,7 +86,7 @@ struct TMDbSearchServiceValidationTests {
     }
 
     @Test("searchPeople with whitespace query throws bad request and performs no request")
-    func searchPeopleWithWhitespaceQueryThrowsBadRequest() async throws {
+    func searchPeopleWithWhitespaceQueryThrowsBadRequest() async {
         await #expect(throws: Self.expectedError) {
             _ = try await service.searchPeople(query: " \n ")
         }
@@ -95,7 +95,7 @@ struct TMDbSearchServiceValidationTests {
     }
 
     @Test("searchCollections with empty query throws bad request and performs no request")
-    func searchCollectionsWithEmptyQueryThrowsBadRequest() async throws {
+    func searchCollectionsWithEmptyQueryThrowsBadRequest() async {
         await #expect(throws: Self.expectedError) {
             _ = try await service.searchCollections(query: "")
         }
@@ -104,7 +104,7 @@ struct TMDbSearchServiceValidationTests {
     }
 
     @Test("searchCollections with whitespace query throws bad request and performs no request")
-    func searchCollectionsWithWhitespaceQueryThrowsBadRequest() async throws {
+    func searchCollectionsWithWhitespaceQueryThrowsBadRequest() async {
         await #expect(throws: Self.expectedError) {
             _ = try await service.searchCollections(query: "\t")
         }
@@ -113,7 +113,7 @@ struct TMDbSearchServiceValidationTests {
     }
 
     @Test("searchCompanies with empty query throws bad request and performs no request")
-    func searchCompaniesWithEmptyQueryThrowsBadRequest() async throws {
+    func searchCompaniesWithEmptyQueryThrowsBadRequest() async {
         await #expect(throws: Self.expectedError) {
             _ = try await service.searchCompanies(query: "")
         }
@@ -122,7 +122,7 @@ struct TMDbSearchServiceValidationTests {
     }
 
     @Test("searchCompanies with whitespace query throws bad request and performs no request")
-    func searchCompaniesWithWhitespaceQueryThrowsBadRequest() async throws {
+    func searchCompaniesWithWhitespaceQueryThrowsBadRequest() async {
         await #expect(throws: Self.expectedError) {
             _ = try await service.searchCompanies(query: "   \n")
         }
@@ -131,7 +131,7 @@ struct TMDbSearchServiceValidationTests {
     }
 
     @Test("searchKeywords with empty query throws bad request and performs no request")
-    func searchKeywordsWithEmptyQueryThrowsBadRequest() async throws {
+    func searchKeywordsWithEmptyQueryThrowsBadRequest() async {
         await #expect(throws: Self.expectedError) {
             _ = try await service.searchKeywords(query: "")
         }
@@ -140,7 +140,7 @@ struct TMDbSearchServiceValidationTests {
     }
 
     @Test("searchKeywords with whitespace query throws bad request and performs no request")
-    func searchKeywordsWithWhitespaceQueryThrowsBadRequest() async throws {
+    func searchKeywordsWithWhitespaceQueryThrowsBadRequest() async {
         await #expect(throws: Self.expectedError) {
             _ = try await service.searchKeywords(query: "\n\t ")
         }

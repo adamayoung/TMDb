@@ -16,7 +16,7 @@ import Foundation
 /// request.
 ///
 public struct TVSeasonDetailsResponse: Equatable, Hashable,
-Sendable {
+                                       Sendable {
 
     ///
     /// The TV season details.

@@ -48,7 +48,7 @@ struct TMDbPersonServiceTests {
     }
 
     @Test("details when errors throws error")
-    func detailsWhenErrorsThrowsError() async throws {
+    func detailsWhenErrorsThrowsError() async {
         let personID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -87,7 +87,7 @@ struct TMDbPersonServiceTests {
     }
 
     @Test("combinedCredits when errors throws error")
-    func combinedCreditsWhenErrorsThrowsError() async throws {
+    func combinedCreditsWhenErrorsThrowsError() async {
         let personID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -126,7 +126,7 @@ struct TMDbPersonServiceTests {
     }
 
     @Test("movieCredits when errors throws error")
-    func movieCreditsWhenErrorsThrowsError() async throws {
+    func movieCreditsWhenErrorsThrowsError() async {
         let personID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -165,7 +165,7 @@ struct TMDbPersonServiceTests {
     }
 
     @Test("tvSeriesCredits when errors throws error")
-    func tvSeriesCreditsWhenErrorsThrowsError() async throws {
+    func tvSeriesCreditsWhenErrorsThrowsError() async {
         let personID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -188,7 +188,7 @@ struct TMDbPersonServiceTests {
     }
 
     @Test("images when errors throws error")
-    func imagesWhenErrorsThrowsError() async throws {
+    func imagesWhenErrorsThrowsError() async {
         let personID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -224,7 +224,7 @@ struct TMDbPersonServiceTests {
     }
 
     @Test("popular when errors throws error")
-    func popularWhenErrorsThrowsError() async throws {
+    func popularWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -246,7 +246,7 @@ struct TMDbPersonServiceTests {
     }
 
     @Test("externalLinks when errors throws error")
-    func externalLinksWhenErrorsThrowsError() async throws {
+    func externalLinksWhenErrorsThrowsError() async {
         let personID = 115_440
         apiClient.addResponse(.failure(.unknown))
 

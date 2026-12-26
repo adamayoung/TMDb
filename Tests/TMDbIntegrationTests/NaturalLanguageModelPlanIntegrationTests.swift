@@ -29,6 +29,10 @@ struct NaturalLanguageModelPlanIntegrationTests {
         func confidentPlan(for _: String) -> SearchPlan? {
             nil
         }
+
+        func tentativePlan(for _: String) -> SearchPlan? {
+            nil
+        }
     }
 
     private struct FixedPlan: SearchPlanGenerating {
@@ -57,7 +61,7 @@ struct NaturalLanguageModelPlanIntegrationTests {
 
     private func search(_ prompt: String, modelPlan: SearchPlan) async throws -> NaturalLanguageSearchResult {
         let planner = GatedSearchPlanGenerator(deterministic: Abstains(), fallback: FixedPlan(plan: modelPlan))
-        return try await executor.execute(planner.plan(for: prompt))
+        return try await executor.execute(planner.plan(for: prompt), prompt: prompt)
     }
 
     @Test("a person's films are not limited to this year")

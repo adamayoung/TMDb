@@ -101,7 +101,7 @@ enum TitleExtractor {
     /// Words in front of "Tom Hanks movies" that may ask for the films or describe
     /// them rather than start the name: "Show me", "Best". They start titles too
     /// ("Top Gun", "Get Out"), so dropping them is the executor's decision.
-    private static let requestWords: Set = [
+    static let requestWords: Set = [
         "show", "me", "find", "get", "give", "list", "see", "watch", "search", "for", "recommend", "suggest",
         "any", "all", "some", "more", "most", "best", "top", "good", "great", "new", "newest", "latest", "watched"
     ]
@@ -114,7 +114,19 @@ enum TitleExtractor {
             .joined(separator: " ")
     }
 
-    private static func splitting(_ prompt: String, afterLeads leads: [String]) -> (lead: String, rest: String) {
+    /// Removes "the" from "the best Tom Hanks", where it goes with "best". In "The
+    /// Office" it is part of the title.
+    static func droppingArticleBeforeRequest(_ name: String) -> String {
+        let words = name.split(separator: " ").map { SearchPlanLexicon.normalize(String($0)) }
+        guard words.count > 1, SearchPlanLexicon.articles.contains(words[0]), requestWords.contains(words[1]) else {
+            return name
+        }
+        return name.split(separator: " ").dropFirst().joined(separator: " ")
+    }
+
+    /// Splits a prompt after the phrase that introduces the title. The first part
+    /// keeps whatever came before that phrase.
+    static func splitting(_ prompt: String, afterLeads leads: [String]) -> (lead: String, rest: String) {
         // Leads are written with a straight apostrophe; iOS types a curly one. The
         // match is made on a folded copy and mapped back by character offset, so
         // apostrophes in the rest of the prompt are left as typed.

@@ -73,11 +73,7 @@ extension RetryHTTPClient {
     }
 
     private func isMalformedSuccessResponse(_ response: HTTPResponse) -> Bool {
-        guard configuration.retryableErrors.contains(.serverErrors) else {
-            return false
-        }
-
-        guard (200 ... 299).contains(response.statusCode) else {
+        guard configuration.retryableErrors.contains(.serverErrors), (200 ... 299).contains(response.statusCode) else {
             return false
         }
 

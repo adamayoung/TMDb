@@ -12,7 +12,7 @@ import Foundation
 /// IDs and links for a TV season.
 ///
 public struct TVSeasonExternalLinksCollection: Identifiable,
-Codable, Equatable, Hashable, Sendable {
+                                               Codable, Equatable, Hashable, Sendable {
 
     ///
     /// The TMDb TV season identifier.

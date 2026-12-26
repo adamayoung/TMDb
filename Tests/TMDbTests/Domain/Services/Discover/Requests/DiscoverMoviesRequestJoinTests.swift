@@ -64,4 +64,21 @@ struct DiscoverMoviesRequestJoinTests {
         #expect(request.queryItems == ["with_keywords": "10,20"])
     }
 
+    @Test("companies with OR join produces pipe-separated value")
+    func companiesWithOrJoinProducesPipeSeparatedValue() {
+        let filter = DiscoverMovieFilter()
+            .withCompanies([420, 7505], joinedBy: .or)
+        let request = DiscoverMoviesRequest(filter: filter)
+
+        #expect(request.queryItems == ["with_companies": "420|7505"])
+    }
+
+    @Test("memberwise init companies still produce comma-separated value")
+    func memberwiseInitCompaniesStillProduceCommaSeparatedValue() {
+        let filter = DiscoverMovieFilter(companies: [420, 7505])
+        let request = DiscoverMoviesRequest(filter: filter)
+
+        #expect(request.queryItems == ["with_companies": "420,7505"])
+    }
+
 }

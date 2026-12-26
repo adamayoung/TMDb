@@ -87,7 +87,7 @@ struct TMDbListServiceDetailsTests {
     }
 
     @Test("details when errors throws TMDbError")
-    func detailsWhenErrorsThrowsTMDbError() async throws {
+    func detailsWhenErrorsThrowsTMDbError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -133,7 +133,7 @@ struct TMDbListServiceDetailsTests {
     }
 
     @Test("items when errors throws TMDbError")
-    func itemsWhenErrorsThrowsTMDbError() async throws {
+    func itemsWhenErrorsThrowsTMDbError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -156,7 +156,7 @@ struct TMDbListServiceDetailsTests {
     }
 
     @Test("itemStatus when errors throws TMDbError")
-    func itemStatusWhenErrorsThrowsTMDbError() async throws {
+    func itemStatusWhenErrorsThrowsTMDbError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {

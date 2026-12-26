@@ -131,7 +131,7 @@ struct MockV4ListServiceTests {
     }
 
     @Test("details throws the injected failure")
-    func detailsThrowsInjectedFailure() async throws {
+    func detailsThrowsInjectedFailure() async {
         service.detailsResult = .failure(.notFound(TMDbErrorContext()))
 
         await #expect(throws: TMDbError.notFound(TMDbErrorContext())) {
@@ -153,7 +153,7 @@ struct MockV4ListServiceTests {
     }
 
     @Test("delete throws the injected failure")
-    func deleteThrowsInjectedFailure() async throws {
+    func deleteThrowsInjectedFailure() async {
         service.deleteResult = .failure(.unauthorised(TMDbErrorContext()))
 
         await #expect(throws: TMDbError.unauthorised(TMDbErrorContext())) {

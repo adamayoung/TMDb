@@ -8,83 +8,6 @@
 import Foundation
 import TMDb
 
-// MARK: - Resolved inputs
-
-extension SearchPlanExecutor {
-
-    struct ResolvedInputs {
-        let genreIDs: [Genre.ID]
-        let companyIDs: [Company.ID]
-        /// The people whose films are those they are in.
-        let castIDs: [Person.ID]
-        /// The people whose films are those they worked on.
-        let crewIDs: [Person.ID]
-        let bounds: (from: Int, to: Int)?
-        let runtimeMax: Int?
-        let minRating: Double?
-
-        /// Returns a copy with the named constraints removed (for relaxation).
-        func dropping(
-            companies: Bool = false,
-            bounds dropBounds: Bool = false,
-            genres: Bool = false,
-            runtime: Bool = false,
-            rating: Bool = false
-        ) -> ResolvedInputs {
-            ResolvedInputs(
-                genreIDs: genres ? [] : genreIDs,
-                companyIDs: companies ? [] : companyIDs,
-                castIDs: castIDs,
-                crewIDs: crewIDs,
-                bounds: dropBounds ? nil : bounds,
-                runtimeMax: runtime ? nil : runtimeMax,
-                minRating: rating ? nil : minRating
-            )
-        }
-    }
-
-    func resolveInputs(
-        for plan: SearchPlan,
-        into degradations: inout [SearchDegradation]
-    ) async throws -> ResolvedInputs {
-        var genreNames = plan.genres
-        var minRating = plan.minRating
-        if let term = plan.moodTerm, let mapping = MoodLexicon.mapping(for: term) {
-            genreNames += mapping.genres
-            minRating = minRating ?? mapping.minRating
-            degradations.append(.moodApproximated(term))
-        }
-
-        let genreIDs = try await resolveGenres(
-            genreNames,
-            mediaType: plan.mediaType,
-            into: &degradations
-        )
-        let companyIDs = try await resolveCompanies(plan.companies, into: &degradations)
-        let people = try await resolvePeople(
-            plan.people,
-            crewRole: plan.crewRole,
-            mediaType: plan.mediaType,
-            into: &degradations
-        )
-        // A crew role asks for what they made. Without one, a person's films are
-        // those they are known for: an actor's roles, anyone else's work.
-        let cast = plan.crewRole == nil ? people.filter(\.isActor) : []
-        let crew = plan.crewRole == nil ? people.filter { !$0.isActor } : people
-
-        return ResolvedInputs(
-            genreIDs: genreIDs,
-            companyIDs: companyIDs,
-            castIDs: cast.map(\.id),
-            crewIDs: crew.map(\.id),
-            bounds: plan.date.map(yearBounds(for:)),
-            runtimeMax: Self.sanitizedRuntime(plan.runtimeMaxMinutes),
-            minRating: Self.sanitizedRating(minRating)
-        )
-    }
-
-}
-
 // MARK: - Resolution
 
 extension SearchPlanExecutor {
@@ -153,16 +76,26 @@ extension SearchPlanExecutor {
 extension SearchPlanExecutor {
 
     func movieFilter(plan: SearchPlan, inputs: ResolvedInputs) -> DiscoverMovieFilter {
-        DiscoverMovieFilter(
+        let companies = inputs.studioIDs.isEmpty ? inputs.companyIDs : inputs.studioIDs
+        return DiscoverMovieFilter(
+            originalLanguage: inputs.originalLanguage,
             genres: inputs.genreIDs.isEmpty ? nil : inputs.genreIDs,
-            primaryReleaseYear: inputs.bounds.map(primaryReleaseYear(for:)),
+            primaryReleaseYear: inputs.bounds.map(primaryReleaseYear(for:))
+                ?? inputs.releaseWindow.map(primaryReleaseYear(touching:)),
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
-            companies: inputs.companyIDs.isEmpty ? nil : inputs.companyIDs,
+            companies: companies.isEmpty ? nil : companies,
             runtimeMin: Self.runtimeFloor(below: inputs.runtimeMax),
             runtimeMax: inputs.runtimeMax.map { RuntimeMinutes.duration(fromMinutes: $0) },
             includeAdult: false,
             withCast: inputs.castIDs.isEmpty ? nil : inputs.castIDs,
-            withCrew: inputs.crewIDs.isEmpty ? nil : inputs.crewIDs
+            withCrew: inputs.crewIDs.isEmpty ? nil : inputs.crewIDs,
+            withOriginCountry: inputs.originCountry,
+            // A year holds more French films than fit on a page, so the films outside the
+            // window would leave none of those in it. This also counts a film that is
+            // released again, which the caller drops.
+            releaseDateMin: inputs.releaseWindow?.start,
+            releaseDateMax: inputs.releaseWindow?.end,
+            companiesJoin: inputs.studioIDs.isEmpty ? nil : .or
         )
     }
 
@@ -170,27 +103,53 @@ extension SearchPlanExecutor {
         var firstAirDateYear: Int?
         var firstAirDateMin: Date?
         var firstAirDateMax: Date?
-        if let bounds = inputs.bounds {
+        let upcomingStart = plan.list == .upcoming ? inputs.releaseWindow?.start : nil
+        if let bounds = inputs.bounds, let upcomingStart {
+            // "upcoming British tv shows this year" asks for the rest of the year.
+            firstAirDateMin = startOfYear(bounds.from).map { max($0, upcomingStart) }
+            firstAirDateMax = endOfYear(bounds.to)
+        } else if let bounds = inputs.bounds {
             if bounds.from == bounds.to {
                 firstAirDateYear = bounds.from
             } else {
                 firstAirDateMin = startOfYear(bounds.from)
                 firstAirDateMax = endOfYear(bounds.to)
             }
+        } else {
+            firstAirDateMin = upcomingStart
         }
+        let episodes = inputs.releaseWindow == nil ? nil : episodeDates(for: plan)
 
+        let companies = inputs.studioIDs.isEmpty ? inputs.companyIDs : inputs.studioIDs
         return DiscoverTVSeriesFilter(
+            originalLanguage: inputs.originalLanguage,
             genres: inputs.genreIDs.isEmpty ? nil : inputs.genreIDs,
             firstAirDateYear: firstAirDateYear,
             firstAirDateMin: firstAirDateMin,
             firstAirDateMax: firstAirDateMax,
+            airDateMin: episodes?.first,
+            airDateMax: episodes?.last,
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
-            companies: inputs.companyIDs.isEmpty ? nil : inputs.companyIDs,
+            companies: companies.isEmpty ? nil : companies,
             runtimeMin: Self.runtimeFloor(below: inputs.runtimeMax),
             runtimeMax: inputs.runtimeMax.map { RuntimeMinutes.duration(fromMinutes: $0) },
             includeAdult: false,
-            withPeople: inputs.castIDs.isEmpty && inputs.crewIDs.isEmpty ? nil : inputs.castIDs + inputs.crewIDs
+            withOriginCountry: inputs.originCountry,
+            withPeople: inputs.castIDs.isEmpty && inputs.crewIDs.isEmpty ? nil : inputs.castIDs + inputs.crewIDs,
+            companiesJoin: inputs.studioIDs.isEmpty ? nil : .or
         )
+    }
+
+    /// The days a series on now has an episode on. TMDb's own list of series on the
+    /// air covers a week.
+    private func episodeDates(for plan: SearchPlan) -> (first: Date, last: Date)? {
+        guard plan.list == .airingToday || plan.list == .nowPlaying,
+              let today = day(fromToday: 0),
+              let last = plan.list == .airingToday ? today : day(fromToday: 6)
+        else {
+            return nil
+        }
+        return (today, last)
     }
 
     /// A runtime ceiling on its own also matches every title whose runtime TMDb
@@ -207,6 +166,14 @@ extension SearchPlanExecutor {
         return value
     }
 
+    /// Drops a blank value, which is not a filter.
+    static func nonBlank(_ value: String?) -> String? {
+        guard let value, !value.allSatisfy(\.isWhitespace) else {
+            return nil
+        }
+        return value
+    }
+
     /// Drops an out-of-range rating the model sometimes invents (e.g. 0).
     static func sanitizedRating(_ value: Double?) -> Double? {
         guard let value, value > 0, value <= 10 else {
@@ -215,7 +182,7 @@ extension SearchPlanExecutor {
         return value
     }
 
-    private func primaryReleaseYear(
+    func primaryReleaseYear(
         for bounds: (from: Int, to: Int)
     ) -> DiscoverMovieFilter.PrimaryReleaseYearFilter {
         bounds.from == bounds.to
@@ -280,7 +247,7 @@ extension SearchPlanExecutor {
         calendar().date(from: DateComponents(year: year, month: 12, day: 31))
     }
 
-    private func year(of date: Date) -> Int {
+    func year(of date: Date) -> Int {
         calendar().component(.year, from: date)
     }
 
@@ -293,7 +260,7 @@ extension SearchPlanExecutor {
     /// This was the local zone, to match a formatter that had no explicit zone
     /// at all. Both are now GMT, so a year boundary round-trips exactly instead
     /// of shifting a day.
-    private func calendar() -> Calendar {
+    func calendar() -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         return calendar
@@ -314,14 +281,12 @@ extension SearchPlanExecutor {
             return items
         }
 
-        return items.filter { element in
-            guard let elementDate = date(element) else {
-                return false
-            }
+        return items.filter { isReleased(date($0), within: bounds) }
+    }
 
-            let elementYear = year(of: elementDate)
-            return elementYear >= bounds.from && elementYear <= bounds.to
-        }
+    /// Whether a release date is within a range of years. One TMDb does not know is not.
+    func isReleased(_ date: Date?, within bounds: (from: Int, to: Int)) -> Bool {
+        date.map { (bounds.from ... bounds.to).contains(year(of: $0)) } ?? false
     }
 
     func applyExclusions<Element>(
@@ -383,17 +348,6 @@ extension SearchPlanExecutor {
             popularity: crew.popularity,
             isAdultOnly: crew.isAdultOnly
         )
-    }
-
-}
-
-// MARK: - Interpretation
-
-extension SearchPlan {
-
-    /// A short, human-readable restatement of the plan for display.
-    var interpretationText: String? {
-        title
     }
 
 }

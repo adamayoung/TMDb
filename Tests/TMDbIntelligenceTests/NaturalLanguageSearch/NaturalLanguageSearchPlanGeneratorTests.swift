@@ -156,7 +156,7 @@ struct NaturalLanguageSearchPlanGeneratorTests {
         #expect(tv?.mediaType == .tv)
 
         let movie = make().confidentPlan(for: "movies like Inception")
-        #expect(movie?.mediaType == nil)
+        #expect(movie?.mediaType == .movie)
     }
 
     @Test("who starred in is a cast query, not a plain find")
@@ -265,6 +265,34 @@ struct GatedSearchPlanGeneratorTests {
         let plan = try await gate.plan(for: "feel-good movies")
         #expect(plan.intent == .find)
         #expect(plan.title == "feel-good movies")
+    }
+
+    @Test("a tentative plan is used when there is no fallback, or it is unavailable")
+    func tentativePlan() async throws {
+        let tentative = SearchPlan(intent: .byPerson, people: ["tom hanks"])
+        let det = MockDeterministicSearchPlanning()
+        det.tentativePlan = tentative
+        let unavailable = MockSearchPlanGenerator()
+        unavailable.availability = .unavailable(.deviceNotEligible)
+
+        let withoutFallback = GatedSearchPlanGenerator(deterministic: det, fallback: nil)
+        let withUnavailable = GatedSearchPlanGenerator(deterministic: det, fallback: unavailable)
+
+        #expect(try await withoutFallback.plan(for: "tom hanks movies") == tentative)
+        #expect(try await withUnavailable.plan(for: "tom hanks movies") == tentative)
+    }
+
+    @Test("an available fallback comes before a tentative plan")
+    func fallbackBeforeTentative() async throws {
+        let det = MockDeterministicSearchPlanning()
+        det.tentativePlan = SearchPlan(intent: .byPerson, people: ["time travel"])
+        let fallback = MockSearchPlanGenerator()
+        fallback.planResult = SearchPlan(intent: .browse, genres: ["Science Fiction"])
+
+        let plan = try await GatedSearchPlanGenerator(deterministic: det, fallback: fallback)
+            .plan(for: "time travel movies")
+
+        #expect(plan.genres == ["Science Fiction"])
     }
 
     @Test("abstain with an unavailable fallback runs a plain find")

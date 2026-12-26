@@ -21,13 +21,15 @@ enum NLSFixture {
         id: Int,
         title: String = "Movie",
         originalTitle: String? = nil,
+        genreIDs: [Genre.ID] = [],
         year: Int? = nil,
-        votes: Int? = nil
+        votes: Int? = nil,
+        rating: Double? = nil
     ) -> MovieListItem {
         MovieListItem(
             id: id, title: title, originalTitle: originalTitle ?? title, originalLanguage: "en",
-            overview: "", genreIDs: [], releaseDate: year.map { date(year: $0) },
-            voteCount: votes
+            overview: "", genreIDs: genreIDs, releaseDate: year.map { date(year: $0) },
+            voteAverage: rating, voteCount: votes
         )
     }
 
@@ -35,18 +37,27 @@ enum NLSFixture {
         id: Int,
         name: String = "Series",
         originalName: String? = nil,
+        genreIDs: [Genre.ID] = [],
         year: Int? = nil,
         votes: Int? = nil
     ) -> TVSeriesListItem {
         TVSeriesListItem(
             id: id, name: name, originalName: originalName ?? name, originalLanguage: "en",
-            overview: "", genreIDs: [], firstAirDate: year.map { date(year: $0) },
+            overview: "", genreIDs: genreIDs, firstAirDate: year.map { date(year: $0) },
             originCountries: [], voteCount: votes
         )
     }
 
-    static func person(id: Int, name: String = "Person", knownFor department: String? = nil) -> PersonListItem {
-        PersonListItem(id: id, name: name, originalName: name, knownForDepartment: department, gender: .unknown)
+    static func person(
+        id: Int,
+        name: String = "Person",
+        knownFor department: String? = nil,
+        popularity: Double? = nil
+    ) -> PersonListItem {
+        PersonListItem(
+            id: id, name: name, originalName: name, knownForDepartment: department, gender: .unknown,
+            popularity: popularity
+        )
     }
 
     static func company(id: Int, name: String) -> ProductionCompany {

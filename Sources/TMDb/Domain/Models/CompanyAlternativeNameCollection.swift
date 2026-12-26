@@ -11,7 +11,7 @@ import Foundation
 /// A model representing a collection of alternative names for a company.
 ///
 public struct CompanyAlternativeNameCollection: Identifiable, Codable, Equatable,
-Hashable, Sendable {
+                                                Hashable, Sendable {
 
     ///
     /// Company identifier.

@@ -182,12 +182,9 @@ extension TMDbAPIClient {
         guard urlComponents.query == nil, urlComponents.fragment == nil,
               urlComponents.scheme == nil, urlComponents.host == nil,
               urlComponents.user == nil, urlComponents.password == nil,
-              urlComponents.port == nil
+              urlComponents.port == nil,
+              URLPathSegmentValidator.isSafe(path: urlComponents.percentEncodedPath)
         else {
-            throw TMDbAPIError.invalidURL(redactedPath)
-        }
-
-        guard URLPathSegmentValidator.isSafe(path: urlComponents.percentEncodedPath) else {
             throw TMDbAPIError.invalidURL(redactedPath)
         }
 

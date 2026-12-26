@@ -38,11 +38,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   date range are matched. It is separate from `watchRegion`, which only
   applies to the watch provider filters (#550).
 
+- `SearchPlan.ListKind.trendingThisWeek` (in `TMDbIntelligence`) — TMDb's
+  weekly trending list, which "trending TV shows this week" now asks for.
+  `trending` is still the daily one (#607).
+
 - `AggregateCrewMember.department` — the department a TV series or season
   crew member's jobs are in. TMDb lists a person once for each department they
   worked in, so it can differ from `knownForDepartment`: an actor who directed
   an episode is credited in `"Directing"` and known for `"Acting"`. The
   natural-language search now reports this department for a series' crew.
+
+- `DiscoverMovieFilter.companiesJoin` and `DiscoverTVSeriesFilter.companiesJoin`
+  — match titles by any of the `companies` (`.or`) instead of all of them, as
+  `genresJoin` and `keywordsJoin` already do. Also available as
+  `withCompanies(_:joinedBy:)` (#606).
+
+- `SearchPlan.originalLanguage` and `SearchPlan.originCountry` (in
+  `TMDbIntelligence`) — where a prompt such as "French films" or "British tv
+  shows" asks for titles to come from (#606).
 
 ### Changed
 
@@ -87,6 +100,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   calendar year before the current one (#619). A `switch` over `RelativeDate`
   with no `default:` needs the three new cases. A lone upper bound from the
   on-device model, which used to become `exactYear`, is now `upTo`.
+
+- **Breaking:** `SearchDegradation` (in `TMDbIntelligence`) gains
+  `similarityApproximated`, for a prompt that asks for TV series like a movie or
+  movies like a TV series. A `switch` over it with no `default:` needs the new
+  case. `SearchPlan.mediaType` on a `similar` plan is now always the kind of title
+  to return, so "movies like Inception" gives `movie` where it gave `nil` (#608).
 
 ### Deprecated
 
@@ -241,6 +260,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Two names are two people: "movies with Tom Hanks and Meg Ryan", "Brad Pitt &
     George Clooney movies". They were searched for as one name, found nobody,
     and returned the popular list.
+  - "Marvel movies", "Star Wars films" and "Harry Potter movies" no longer return
+    the films of an unknown person of that name. The name is looked up as a
+    person, a title and a studio, and the best known of them wins, so "Tom Hanks
+    movies" and "Cher movies" are still theirs (#606).
+  - "French films", "Korean movies" and "British tv shows" return titles in that
+    language or from that country. They were read as a person's name (#606).
+  - Both work beside a list word: "popular Marvel movies", "upcoming French
+    films" (#606).
+  - "tom hanks movies" returns the same films as "Tom Hanks movies" on a device
+    without the on-device model. It was searched for as a title (#606).
   - Words around a name are no longer part of it: "Show me Tom Hanks movies",
     "Best Tom Hanks movies", "movies with Tom Hanks that are critically
     acclaimed". "Best movies" and "New movies" no longer search for a person
@@ -266,6 +295,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     (#615).
   - "90 minutes or less" and "max 90 minutes" are read as a maximum runtime
     (#615).
+  - "shows like Inception" finds the film and returns TV series that share its
+    genres and keywords, instead of recommendations for an unrelated series, and
+    "movies like Breaking Bad" returns movies. TMDb only recommends titles of the
+    same kind, so these results carry the new `similarityApproximated` (#608).
+  - "movies like Inception but scarier" no longer looks for a film of that whole
+    name, "Die Hard but funnier" is read the same way, and "I loved Arrival, any
+    movies like it?" is about *Arrival*. "More movies like that one", with no title
+    in it, has no plan (#608).
+  - "Something Like Summer", with those capitals, finds the film of that name
+    (#608).
+  - A date on "movies like X" is applied to up to three pages of recommendations.
+    "movies like Heat from the 80s" returned one film (#608).
+  - A list word such as "popular" or "highly rated" no longer hides the rest of
+    the prompt. "popular movies with Tom Hanks" and "highly rated Tom Hanks
+    movies" return his films, "upcoming Tom Hanks movies" those not released yet,
+    and "Popular Mechanics for Kids" finds that series. These used to return the
+    general list. The plan's `list` is now also set for a person's films, to say
+    which list word was used (#607).
+  - "upcoming TV shows" returns series that have not started, instead of those
+    on the air now (#607).
+  - "popular movies people love" returns movies instead of people (#607).
+  - A minimum rating now applies to a person's TV series, as it does to their
+    films (#607).
   - On Apple platforms, an English prompt with a foreign title or name is no
     longer taken for another language. "cast of La vita è bella", "movies like
     Cidade de Deus" and "Meg Ryan films" found nothing without the on-device

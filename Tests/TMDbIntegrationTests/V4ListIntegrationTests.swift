@@ -32,8 +32,10 @@ import TMDb
     .integrationGate,
     .serialized,
     .tags(.list),
-    .enabled(if: CredentialHelper.shared.hasAccessToken
-        && CredentialHelper.shared.hasUserAccessToken)
+    .enabled(
+        if: CredentialHelper.shared.hasAccessToken
+            && CredentialHelper.shared.hasUserAccessToken
+    )
 )
 final class V4ListIntegrationTests {
 

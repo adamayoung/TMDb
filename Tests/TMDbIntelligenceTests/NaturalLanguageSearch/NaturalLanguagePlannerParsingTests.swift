@@ -232,12 +232,10 @@ struct NaturalLanguagePlannerParsingTests {
         #expect(plan(prompt)?.mediaType == nil)
     }
 
-    @Test("a lead that says movies does not restrict the title to movies", arguments: [
-        "movies like Breaking Bad", "films like Breaking Bad", "cast of Breaking Bad"
-    ])
-    func movieLeadDoesNotPickMovies(_ prompt: String) {
-        #expect(plan(prompt)?.title == "Breaking Bad")
-        #expect(plan(prompt)?.mediaType == nil)
+    @Test("a lead that names no kind does not restrict the title to one")
+    func leadWithoutKind() {
+        #expect(plan("cast of Breaking Bad")?.title == "Breaking Bad")
+        #expect(plan("cast of Breaking Bad")?.mediaType == nil)
     }
 
     // MARK: - Crew

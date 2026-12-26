@@ -35,7 +35,7 @@ struct TMDbAccountServiceDetails {
     }
 
     @Test("details when error throws error")
-    func detailsWhenErrorThrowsError() async throws {
+    func detailsWhenErrorThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {

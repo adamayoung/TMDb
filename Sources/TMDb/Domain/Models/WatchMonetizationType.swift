@@ -11,7 +11,7 @@ import Foundation
 /// A watch monetization type for filtering discover results.
 ///
 public enum WatchMonetizationType: String, Codable, Equatable, Hashable,
-Sendable {
+                                   Sendable {
 
     ///
     /// Flat rate (subscription) monetization.

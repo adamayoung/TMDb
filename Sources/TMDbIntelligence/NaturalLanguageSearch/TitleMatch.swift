@@ -30,6 +30,11 @@ enum TitleMatch: Equatable {
     /// alternative title that a search result does not carry.
     case other
 
+    /// Whether it is the same title, give or take an article.
+    var isExact: Bool {
+        self == .exact || self == .exactIgnoringArticles
+    }
+
     /// Compares the titles as written and again with their numbers written in digits,
     /// and keeps the closer match, so reading "I" or "X" as a number never loses a
     /// match the letters make. When either title is only a number they are compared
@@ -76,6 +81,20 @@ enum TitleMatch: Equatable {
             }
         }
         return .other
+    }
+
+    /// Whether a phrase appears in a name as whole words: "Disney" in "Walt Disney
+    /// Pictures", but not "Mar" in "Marvel Studios". A hyphen separates words, so
+    /// "Hanna Barbera" is in "Hanna-Barbera Productions".
+    static func isPhrase(_ phrase: String, in name: String) -> Bool {
+        let phraseWords = words(in: phrase).flatMap { $0.split(separator: "-") }
+        let nameWords = words(in: name).flatMap { $0.split(separator: "-") }
+        guard !phraseWords.isEmpty, phraseWords.count <= nameWords.count else {
+            return false
+        }
+        return (0 ... nameWords.count - phraseWords.count).contains {
+            nameWords[$0 ..< $0 + phraseWords.count] == phraseWords[...]
+        }
     }
 
     /// Each space-separated word reduced to its letters, digits and hyphens,

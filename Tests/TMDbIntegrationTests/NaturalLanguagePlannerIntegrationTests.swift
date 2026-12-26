@@ -36,13 +36,13 @@ struct NaturalLanguagePlannerIntegrationTests {
         }
     }
 
-    private let planner = NaturalLanguageSearchPlanGenerator(
+    let planner = NaturalLanguageSearchPlanGenerator(
         classifier: RuleBasedIntentClassifier(),
         personExtractor: NoNames(),
         languageDetector: AlwaysEnglish()
     )
 
-    private let executor: SearchPlanExecutor
+    let executor: SearchPlanExecutor
 
     init() {
         let client = CredentialHelper.shared.makeClient()
@@ -57,9 +57,9 @@ struct NaturalLanguagePlannerIntegrationTests {
         ))
     }
 
-    private func search(_ prompt: String) async throws -> NaturalLanguageSearchResult {
+    func search(_ prompt: String) async throws -> NaturalLanguageSearchResult {
         let plan = try #require(planner.confidentPlan(for: prompt))
-        return try await executor.execute(plan)
+        return try await executor.execute(plan, prompt: prompt)
     }
 
     @Test("a title question finds the right people", arguments: [
@@ -256,6 +256,70 @@ struct NaturalLanguagePlannerIntegrationTests {
 
         #expect(result.tvSeries.first?.name == "Better Call Saul" || result.tvSeries.first?.name == "Breaking Bad")
         #expect(result.tvSeries.contains { $0.name == "Breaking Bad" })
+    }
+
+    @Test("a list word with a person gives that person's films", arguments: [
+        ("popular movies with Tom Hanks", "Forrest Gump"),
+        ("popular movies with tom hanks", "Forrest Gump"),
+        ("highly rated Tom Hanks movies", "Forrest Gump"),
+        ("movies starring Tom Hanks which are highly rated", "Forrest Gump"),
+        ("popular movies with Doris Day", "Pillow Talk"),
+        ("popular Mission Impossible movies", "Mission: Impossible")
+    ])
+    func listWordWithPerson(_ prompt: String, title: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(result.movies.contains { $0.title == title })
+        #expect(!result.degradations.contains(.relaxedConstraints))
+        #expect(!result.degradations.contains(.underspecified))
+    }
+
+    @Test("a rating word leaves out a person's films below the floor")
+    func ratedFilmsByPerson() async throws {
+        let result = try await search("highly rated Tom Hanks movies")
+
+        #expect(result.movies.allSatisfy { ($0.voteAverage ?? 0) >= 7 })
+    }
+
+    @Test("a word that is not a name gives the list", arguments: [
+        "popular movies by genre", "popular movies with subtitles"
+    ])
+    func listWordWithoutPerson(_ prompt: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(result.movies.count == 20)
+        #expect(result.degradations.contains(.underspecified))
+    }
+
+    @Test("a title that contains a list word finds that title", arguments: [
+        ("Popular Mechanics for Kids", "Popular Mechanics for Kids"),
+        ("Popular Mechanics", "Popular Mechanics for Kids"),
+        ("Trending Topics", "Trending Topics")
+    ])
+    func titleWithListWord(_ prompt: String, series: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(result.tvSeries.contains { $0.name == series })
+    }
+
+    @Test("upcoming TV series have not started")
+    func upcomingTVSeries() async throws {
+        let result = try await search("upcoming tv shows")
+
+        // A day's leeway, because a series can start while its date is read in
+        // another time zone.
+        let yesterday = Date().addingTimeInterval(-24 * 60 * 60)
+        #expect(!result.tvSeries.isEmpty)
+        #expect(result.tvSeries.compactMap(\.firstAirDate).allSatisfy { $0 > yesterday })
+    }
+
+    @Test("a weekly trending list returns results", arguments: [
+        "trending movies this week", "trending tv shows this week", "trending people this week"
+    ])
+    func weeklyTrending(_ prompt: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(!result.movies.isEmpty || !result.tvSeries.isEmpty || !result.people.isEmpty)
     }
 
 }

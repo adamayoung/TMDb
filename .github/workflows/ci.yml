@@ -102,8 +102,8 @@ jobs:
     # from the Swift toolchain preinstalled on this image.
     runs-on: ubuntu-24.04
     env:
-      SWIFTLINT_VERSION: 0.63.2
-      SWIFTFORMAT_VERSION: 0.61.1
+      SWIFTLINT_VERSION: 0.65.1
+      SWIFTFORMAT_VERSION: 0.64.8
     steps:
       - name: No changes detected
         if: >-
