@@ -25,11 +25,14 @@ enum RelativeDateParser {
         if let range = range(terms, in: words) {
             return range
         }
-        if let date = lastNYears(words) {
+        if let date = lastNYears(words, besideOtherDate: !terms.isEmpty) {
             return date
         }
         if let date = bounded(terms, in: words) {
             return date
+        }
+        if joinsLastYearToThis(words) {
+            return .lastNYears(1)
         }
         if let date = thisYear(words) {
             return date
@@ -155,18 +158,13 @@ extension RelativeDateParser {
     /// "Last Year at Marienbad", "The Last Year of Darkness".
     private static let titleJoins: Set = ["at", "in", "of"]
 
-    /// Whether a normalized prompt names this year.
-    ///
-    /// True as well for "before this year", which ``parse(_:)`` cannot express, and
-    /// false for the opening of a title.
+    /// Whether a normalized prompt names this year, and not as the opening of a title.
     static func hasThisYear(_ normalized: String) -> Bool {
         thisYearIndex(in: normalized.split(separator: " ").map(String.init)) != nil
     }
 
-    /// Whether a normalized prompt names last year or the last few years.
-    ///
-    /// True as well for a phrase that ``parse(_:)`` cannot express ("before last
-    /// year"), and false for one that opens a title.
+    /// Whether a normalized prompt names last year or the last few years, and not as
+    /// the opening of a title.
     static func hasLastYears(_ normalized: String) -> Bool {
         let words = normalized.split(separator: " ").map(String.init)
         if lastYearIndex(in: words) != nil {
@@ -178,36 +176,67 @@ extension RelativeDateParser {
         return !isOpening(index, in: words)
     }
 
+    /// Whether a normalized prompt has a number of years in it: "the last 5 years".
+    static func hasYearCount(_ normalized: String) -> Bool {
+        yearCount(in: normalized.split(separator: " ").map(String.init)) != nil
+    }
+
     private static func thisYear(_ words: [String]) -> SearchPlan.RelativeDate? {
-        guard let index = thisYearIndex(in: words), !isOutside(index, in: words) else {
-            return nil
-        }
-        return .thisYear
+        thisYearIndex(in: words).map { openEnded(0 ... 0, at: $0, in: words) ?? .thisYear }
     }
 
     private static func lastYear(_ words: [String]) -> SearchPlan.RelativeDate? {
-        guard let index = lastYearIndex(in: words), !isOutside(index, in: words) else {
+        guard let index = lastYearIndex(in: words) else {
             return nil
         }
-        return since.isDisjoint(with: leadingPhrases(index, in: words)) ? .lastYear : .lastNYears(1)
+        return openEnded(-1 ... -1, at: index, in: words)
+            ?? (DateComparison(before: index, in: words) == .since ? .lastNYears(1) : .lastYear)
     }
 
-    private static func lastNYears(_ words: [String]) -> SearchPlan.RelativeDate? {
-        guard let count = yearCount(in: words), !isOutside(count.index, in: words) else {
+    /// An open end gives way to another date, which it would hide: "after 2010 but
+    /// before the last 5 years".
+    private static func lastNYears(_ words: [String], besideOtherDate: Bool) -> SearchPlan.RelativeDate? {
+        guard let count = yearCount(in: words) else {
             return nil
         }
-        return .lastNYears(count.years)
+        guard let date = openEnded(-count.years ... 0, at: count.index, in: words) else {
+            return .lastNYears(count.years)
+        }
+        return besideOtherDate ? nil : date
     }
 
-    /// Whether the prompt asks for the years around the phrase at `index` and not
-    /// for the phrase itself ("before last year"), which no date expresses.
-    private static func isOutside(_ index: Int, in words: [String]) -> Bool {
-        !before.union(until).union(after).isDisjoint(with: leadingPhrases(index, in: words))
+    /// The date for the years around the phrase at `index` ("before last year"), or
+    /// `nil` when the prompt asks for the phrase itself.
+    ///
+    /// `years` is what the phrase covers, counted from the current year.
+    private static func openEnded(
+        _ years: ClosedRange<Int>,
+        at index: Int,
+        in words: [String]
+    ) -> SearchPlan.RelativeDate? {
+        switch DateComparison(before: index, in: words) {
+        case .after:
+            let start = years.upperBound + 1
+            return start == 0 ? .thisYear : .yearsFromNow(start: start, end: nil)
+
+        // "Until last year" has that year in it. "Until the last few years" stops short of them.
+        case .until where years.count == 1:
+            return .yearsFromNow(start: nil, end: years.upperBound)
+
+        case .before, .until:
+            return .yearsFromNow(start: nil, end: years.lowerBound - 1)
+
+        case .since, nil:
+            return nil
+        }
     }
 
-    private static func leadingPhrases(_ index: Int, in words: [String]) -> [String] {
-        let leading = words[..<index]
-        return phrases((leading.last == "the" ? leading.dropLast() : leading).suffix(2), fromEnd: true)
+    /// Whether a prompt joins last year to this one: "from last year until this year".
+    private static func joinsLastYearToThis(_ words: [String]) -> Bool {
+        guard let last = lastYearIndex(in: words), let this = thisYearIndex(in: words), this == last + 3 else {
+            return false
+        }
+        return rangeJoins.contains(words[last + 2])
     }
 
     private static func isOpening(_ index: Int, in words: [String]) -> Bool {
@@ -281,10 +310,6 @@ extension RelativeDateParser {
         case upper(Int)
     }
 
-    private static let after: Set = ["after", "post", "newer than", "later than"]
-    private static let since: Set = ["since"]
-    private static let before: Set = ["before", "pre", "older than", "earlier than", "prior to"]
-    private static let until: Set = ["until", "till", "through", "thru", "up to"]
     private static let orLater: Set = [
         "onwards", "onward", "or later", "or newer", "or after", "and later", "and newer", "and after",
         "to now", "to present", "to today", "until now", "till now"
@@ -329,31 +354,18 @@ extension RelativeDateParser {
     }
 
     private static func bound(of term: Term, in words: [String]) -> Bound? {
-        let leading = phrases(words[..<term.words.lowerBound].suffix(2), fromEnd: true)
-        let trailing = phrases(words[term.words.upperBound...].prefix(2), fromEnd: false)
+        let trailing = words[term.words.upperBound...].prefix(2)
+        let phrases = [trailing.prefix(1), trailing].map { $0.joined(separator: " ") }
 
-        if !after.isDisjoint(with: leading) {
-            return .lower(term.years.upperBound + 1)
+        switch DateComparison(before: term.words.lowerBound, in: words) {
+        case .after: return .lower(term.years.upperBound + 1)
+        case .since: return .lower(term.years.lowerBound)
+        case .before: return .upper(term.years.lowerBound - 1)
+        case .until: return .upper(term.years.upperBound)
+        case nil where !orLater.isDisjoint(with: phrases): return .lower(term.years.lowerBound)
+        case nil where !orEarlier.isDisjoint(with: phrases): return .upper(term.years.upperBound)
+        case nil: return nil
         }
-        if !since.isDisjoint(with: leading) || !orLater.isDisjoint(with: trailing) {
-            return .lower(term.years.lowerBound)
-        }
-        if !before.isDisjoint(with: leading) {
-            return .upper(term.years.lowerBound - 1)
-        }
-        if !until.isDisjoint(with: leading) || !orEarlier.isDisjoint(with: trailing) {
-            return .upper(term.years.upperBound)
-        }
-        return nil
-    }
-
-    /// The one-word and two-word phrases that touch a date: the last word and
-    /// the last two before it, or the first word and the first two after it.
-    private static func phrases(_ words: ArraySlice<String>, fromEnd: Bool) -> [String] {
-        guard let nearest = fromEnd ? words.last : words.first else {
-            return []
-        }
-        return words.count == 2 ? [nearest, words.joined(separator: " ")] : [nearest]
     }
 
 }

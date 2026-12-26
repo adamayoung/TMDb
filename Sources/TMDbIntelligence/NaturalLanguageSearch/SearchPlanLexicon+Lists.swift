@@ -56,6 +56,8 @@ extension SearchPlanLexicon {
         }
         switch date {
         case .decade, .exactYear, .between, .lastYear, .lastNYears, .since, .upTo: return true
+        // "Upcoming movies until this year" has nothing more to filter by.
+        case .yearsFromNow(let start, let end): return start != nil || (end ?? 0) < 0
         case .thisYear, .recent, .none: return false
         }
     }

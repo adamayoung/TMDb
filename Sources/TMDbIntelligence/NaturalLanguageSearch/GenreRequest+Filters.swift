@@ -57,7 +57,7 @@ extension GenreRequest {
 extension GenreRequest {
 
     /// Whether a plan has a filter for each word that asks for one. A date the
-    /// parsers cannot read, as in "before last year", must not be left out quietly.
+    /// parsers cannot read, as in "last month", must not be left out quietly.
     func isMet(by plan: SearchPlan) -> Bool {
         // "Rated" is a number's in "rated 8" and nobody's in "highly rated".
         let words = SearchPlanLexicon.droppingRatingPhrases(modifiers).split(separator: " ").map(String.init)
@@ -75,10 +75,8 @@ extension GenreRequest {
         guard hasNumber else {
             return true
         }
-        if case .lastNYears = plan.date {
-            return true
-        }
-        return plan.runtimeMinMinutes != nil || plan.runtimeMaxMinutes != nil
+        let hasRuntime = plan.runtimeMinMinutes != nil || plan.runtimeMaxMinutes != nil
+        return hasRuntime || RelativeDateParser.hasYearCount(modifiers)
             || RuntimeRatingParser.numericRating(modifiers) != nil
     }
 

@@ -320,7 +320,7 @@ extension SearchPlanExecutor {
                     break
                 }
             }
-            if relaxed { degradations.append(.relaxedConstraints) }
+            if relaxed, !degradations.contains(.relaxedConstraints) { degradations.append(.relaxedConstraints) }
             let series = applyExclusions(chosen, plan: plan, name: { $0.name }, into: &degradations)
             return NaturalLanguageSearchResult(
                 interpretation: plan.interpretationText,

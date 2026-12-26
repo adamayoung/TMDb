@@ -54,6 +54,12 @@ struct SearchPlanGenreTests {
 
     @Test("the date, runtime, rating and list word still count", arguments: [
         ("horror movies from the 80s", SearchPlan(intent: .browse, genres: ["Horror"], date: .decade(1980))),
+        ("horror movies before last year", SearchPlan(
+            intent: .browse, genres: ["Horror"], date: .yearsFromNow(start: nil, end: -2)
+        )),
+        ("horror movies before the last 5 years", SearchPlan(
+            intent: .browse, genres: ["Horror"], date: .yearsFromNow(start: nil, end: -6)
+        )),
         ("90s sci-fi movies", SearchPlan(intent: .browse, genres: ["Science Fiction"], date: .decade(1990))),
         ("recent thrillers", SearchPlan(intent: .browse, genres: ["Thriller"], date: .recent)),
         ("sci-fi movies under 2 hours", SearchPlan(
@@ -150,10 +156,10 @@ extension SearchPlanGenreTests {
         "zombie movies", "kids movies", "upcoming superhero movies", "horror movies in space", "Dark comedies",
         "horror movies without gore", "horror movies on Netflix", "Cold War movies", "horror or comedy movies",
         "comedies and thrillers", "horror movies and shows", "classic horror movies", "best horror movies of the month",
-        "horror movies before last year", "cozy films for a rainy day", "thrillers with a twist",
+        "horror movies from last month", "cozy films for a rainy day", "thrillers with a twist",
         "horror movies rated R", "long horror movies", "Korean War movies", "Second World War movies",
         "korean war movies", "Spanish Civil War dramas", "Adventure Time series", "Adventure Time shows",
-        "comedies with Adam Sandler before last year"
+        "comedies with Adam Sandler from last month", "long horror movies before this year"
     ])
     func notUnderstood(_ prompt: String) {
         #expect(planner.confidentPlan(for: prompt)?.genres.isEmpty ?? true)

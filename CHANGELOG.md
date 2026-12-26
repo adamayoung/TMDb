@@ -108,9 +108,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `SearchPlan.RelativeDate` (in `TMDbIntelligence`) gains
   `since(Int)` and `upTo(Int)`, for a date with one end open: "since 2015" is
   `since(2015)` and "before 1980" is `upTo(1979)`. It also gains `lastYear`, the
-  calendar year before the current one (#619). A `switch` over `RelativeDate`
-  with no `default:` needs the three new cases. A lone upper bound from the
-  on-device model, which used to become `exactYear`, is now `upTo`.
+  calendar year before the current one (#619), and `yearsFromNow(start:end:)`, a
+  range counted from the current year with either end open: "before this year" is
+  `yearsFromNow(start: nil, end: -1)` and "after this year" is
+  `yearsFromNow(start: 1, end: nil)` (#642). A `switch` over `RelativeDate` with
+  no `default:` needs the four new cases. A lone upper bound from the on-device
+  model, which used to become `exactYear`, is now `upTo`.
 
 - **Breaking:** `SearchDegradation` (in `TMDbIntelligence`) gains
   `similarityApproximated`, for a prompt that asks for TV series like a movie,
@@ -261,8 +264,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     returned the popular list with no date, "Tom Hanks movies this year" was not
     understood, and "movies with Zendaya this year" looked for a person called
     "Zendaya this year". "this year's Tom Hanks movies" and "last year's French
-    movies" work too, "before this year" is no longer read as "this year", and
-    "This Year's Love" is still a title (#622).
+    movies" work too, and "This Year's Love" is still a title (#622).
+  - The years around a recent one are read: "Tom Hanks movies before this year",
+    "popular movies until last year", "horror movies before the last 5 years" and
+    "popular movies after this year". The date used to be left out (#642).
+  - "no older than 2010" and "no later than last year" were read as the opposite,
+    "older than" and "later than" (#642).
   - More ways of giving a maximum runtime are read: "under 2 hrs", "under 90
     mins", "shorter than 2 hours", "under an hour and a half" (which was read as
     an hour), "under 2 hours 30 minutes" (which was read as 2 hours) and "under

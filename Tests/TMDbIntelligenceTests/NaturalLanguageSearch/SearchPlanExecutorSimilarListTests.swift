@@ -220,4 +220,33 @@ struct SearchPlanExecutorSimilarListTests {
         #expect(result.tvSeries.isEmpty)
     }
 
+    // MARK: - After this year
+
+    private let afterThisYear = SearchPlan(
+        intent: .similar, mediaType: .movie, title: "Dune", date: .yearsFromNow(start: 1, end: nil)
+    )
+
+    @Test("titles of later years are found by what they share, not recommended")
+    func afterThisYearSharesTraits() async throws {
+        dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1, year: 2027)]
+
+        let result = try await executor.execute(afterThisYear)
+
+        #expect(result.movies.map(\.id) == [1])
+        #expect(result.degradations == [.similarityApproximated])
+        #expect(dataSource.lastMovieFilter?.primaryReleaseYear == .between(start: 2027, end: 9999))
+        #expect(dataSource.lastMovieSort == .popularity(descending: true))
+        #expect(dataSource.recommendedMoviesPageNumbers.isEmpty)
+    }
+
+    @Test("with no title of a later year the recommendations are given, and it says so")
+    func afterThisYearFallsBack() async throws {
+        dataSource.recommendedMoviesResult = [NLSFixture.movie(id: 2, year: 2021)]
+
+        let result = try await executor.execute(afterThisYear)
+
+        #expect(result.movies.map(\.id) == [2])
+        #expect(result.degradations == [.relaxedConstraints])
+    }
+
 }
