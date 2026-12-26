@@ -38,8 +38,7 @@ struct SearchPlanThisYearTests {
         "show me this year's Tom Hanks movies", "Show me last year's Tom Hanks movies"
     ])
     func request(_ prompt: String) {
-        // The executor sets the request words aside.
-        #expect(planner.confidentPlan(for: prompt)?.people.first?.lowercased() == "show me tom hanks")
+        #expect(planner.confidentPlan(for: prompt)?.people == ["Tom Hanks"])
         #expect(planner.confidentPlan(for: prompt)?.date != nil)
     }
 
@@ -108,13 +107,19 @@ struct SearchPlanThisYearTests {
             == SearchPlan(intent: .castOf, title: "Maybe This Year"))
     }
 
-    @Test("this year's films with no other word to go on are left to the fallback", arguments: [
-        "this year's movies", "this year's best movies", "movies this year", "Last Year's Best Movies",
-        "This Year's Best movies", "show me this year's best movies"
-    ])
+    @Test("a year is enough to ask for by itself", arguments: ["this year's movies", "movies this year"])
     func onlyThisYear(_ prompt: String) {
-        #expect(planner.confidentPlan(for: prompt) == nil)
-        #expect(planner.tentativePlan(for: prompt) == nil)
+        #expect(planner.confidentPlan(for: prompt)
+            == SearchPlan(intent: .browse, mediaType: .movie, date: .thisYear))
+    }
+
+    @Test("the best of a year are its highly rated films", arguments: [
+        ("this year's best movies", SearchPlan.RelativeDate.thisYear), ("This Year's Best movies", .thisYear),
+        ("show me this year's best movies", .thisYear), ("Last Year's Best Movies", .lastYear)
+    ])
+    func bestOfYear(_ prompt: String, date: SearchPlan.RelativeDate) {
+        #expect(planner.confidentPlan(for: prompt)
+            == SearchPlan(intent: .browse, mediaType: .movie, date: date, minRating: 7))
     }
 
 }

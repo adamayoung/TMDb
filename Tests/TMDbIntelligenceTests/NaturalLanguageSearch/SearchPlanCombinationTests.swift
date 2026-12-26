@@ -203,7 +203,7 @@ struct SearchPlanCombinationTests {
 
     @Test("a prompt with a word that has no meaning here is not half read", arguments: [
         "horror movies on Netflix", "movies about space", "comedies set in Paris", "horror or comedy movies",
-        "movies without Tom Hanks", "Tom Hanks movies but not comedies", "horror movies and shows",
+        "movies without Tom Hanks", "Tom Hanks movies but not comedies", "horror movies my kids like",
         "Tom Hanks movies before last year", "zombie movies", "movies with subtitles"
     ])
     func notRead(_ prompt: String) {

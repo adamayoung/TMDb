@@ -34,10 +34,16 @@ extension SearchPlanExecutor {
         plan.mediaType = plan.mediaType ?? show.mediaType
         degradations.append(.similarityApproximated)
 
+        // Horror has no equivalent among the genres of TV series.
         let genreIDs = try await traits(of: show).genreIDs
+        let isSameKind = plan.mediaType == show.mediaType
+        let shared: ([Genre.ID]) -> Int = {
+            isSameKind ? Set($0).intersection(genreIDs).count : GenreLexicon.sharedCount($0, genreIDs)
+        }
         var inputs = try await resolveInputs(for: plan, names: names, into: &degradations)
         if inputs.genreIDs.isEmpty {
-            inputs.similarGenreIDs = GenreLexicon.equivalents(of: genreIDs, for: plan.mediaType ?? .movie)
+            inputs.similarGenreIDs = isSameKind
+                ? genreIDs : GenreLexicon.equivalents(of: genreIDs, for: plan.mediaType ?? .movie)
         }
 
         var movies: [MovieListItem] = []
@@ -57,15 +63,16 @@ extension SearchPlanExecutor {
         )
         return NaturalLanguageSearchResult(
             interpretation: plan.title,
-            movies: cap(ranked(dedupe(movies), byGenresOf: genreIDs)),
-            tvSeries: cap(ranked(dedupe(tvSeries), byGenresOf: genreIDs)),
+            movies: cap(ranked(dedupe(movies), by: shared)),
+            tvSeries: cap(ranked(dedupe(tvSeries), by: shared)),
             degradations: degradations
         )
     }
 
-    func ranked<Item: ListedShow>(_ items: [Item], byGenresOf genreIDs: [Genre.ID]) -> [Item] {
+    /// Puts the titles first that share the most genres.
+    func ranked<Item: ListedShow>(_ items: [Item], by sharedCount: ([Genre.ID]) -> Int) -> [Item] {
         items.enumerated()
-            .map { (item: $1, offset: $0, shared: GenreLexicon.sharedCount($1.genreIDs, genreIDs)) }
+            .map { (item: $1, offset: $0, shared: sharedCount($1.genreIDs)) }
             .sorted { ($1.shared, $0.offset) < ($0.shared, $1.offset) }
             .map(\.item)
     }

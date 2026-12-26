@@ -37,9 +37,8 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     func confidentPlan(for prompt: String) -> SearchPlan? {
         // Every word of a request but a name is English, so there is no language to
         // detect.
-        let request = TitleRequest(prompt)
-        if let request, request.isCertain || request.similar != nil, let plan = request.plan {
-            return plan
+        if let request = TitleRequest(prompt), let plan = request.plan {
+            return request.isCertain ? plan : nil
         }
 
         // The classifier and lexicon are English-only. A confidently non-English
@@ -81,10 +80,7 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         case .byPerson:
             return byPersonPlan(prompt: prompt, normalized: normalized)
 
-        case .browse:
-            return filteredListPlan(normalized: normalized)
-
-        case .mood:
+        case .browse, .mood:
             return nil
         }
     }
@@ -94,22 +90,12 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     /// which the fallback answers better, so neither is a confident plan. A single
     /// word is left out as it is mostly a description ("zombie movies").
     func tentativePlan(for prompt: String) -> SearchPlan? {
-        if let request = TitleRequest(prompt), !request.isCertain, !languageDetector.isConfidentlyNonEnglish(prompt) {
-            return request.plan
-        }
-        let prompt = SearchPlanLexicon.droppingCourtesy(prompt)
-
-        let normalized = SearchPlanLexicon.normalize(prompt)
-        guard !languageDetector.isConfidentlyNonEnglish(prompt), classifier.classify(prompt) == .byPerson else {
+        guard let request = TitleRequest(prompt), !request.isCertain,
+              !languageDetector.isConfidentlyNonEnglish(prompt)
+        else {
             return nil
         }
-        if let credited = CreditedPeople(ListRequest.personPrompt(in: prompt) ?? prompt) {
-            return creditedPlan(credited, normalized: normalized)
-        }
-        guard let name = Self.uncertainName(prompt: prompt, normalized: normalized) else {
-            return nil
-        }
-        return filteredPlan(.byPerson, people: [name], normalized: normalized)
+        return request.plan
     }
 
     private func findPlan(prompt: String) -> SearchPlan? {
@@ -133,33 +119,6 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             // lists do not.
             date: kind == .upcoming && mediaType == .tv ? RelativeDateParser.parse(normalized) : nil,
             list: kind
-        )
-    }
-
-    /// A curated list narrowed by a date, runtime or rating, answered by a discover query.
-    /// Discover sorts by popularity, and "top rated" becomes a minimum rating.
-    ///
-    /// Abstains when the filter is one the parsers cannot express ("classic"),
-    /// or when the prompt asks for people, whom discover cannot filter by date.
-    private func filteredListPlan(normalized: String) -> SearchPlan? {
-        let mediaType = SearchPlanLexicon.mediaType(in: normalized)
-        let date = RelativeDateParser.parse(normalized)
-        let runtime = RuntimeRatingParser.runtime(normalized)
-        let hasFilter = date != nil || !runtime.isEmpty || RuntimeRatingParser.numericRating(normalized) != nil
-        // A date takes the place of "upcoming" or "now playing".
-        let list = SearchPlanLexicon.listKind(in: normalized)
-            .flatMap { date == nil && SearchPlanLexicon.isAboutReleaseDates($0) ? $0 : nil }
-        guard mediaType != .person, hasFilter, list == nil || mediaType != .tv else {
-            return nil
-        }
-        return SearchPlan(
-            intent: .browse,
-            mediaType: mediaType,
-            date: date,
-            runtimeMinMinutes: runtime.min,
-            runtimeMaxMinutes: runtime.max,
-            minRating: RuntimeRatingParser.minRating(normalized),
-            list: list
         )
     }
 
@@ -195,29 +154,12 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     }
 
     private func byPersonPlan(prompt: String, normalized: String) -> SearchPlan? {
-        // A list word beside the person ("popular movies with Tom Hanks") hides that
-        // shape, so names and roles are read without it. The other slots are read
-        // from the whole prompt, because "highly rated" is a rating too.
-        let request = ListRequest.personPrompt(in: prompt) ?? prompt
-        let normalizedRequest = SearchPlanLexicon.normalize(request)
-
-        if let origin = Self.origin(prompt: request, normalized: normalizedRequest) {
-            return filteredPlan(.browse, origin: origin, normalized: normalized)
-        }
-
-        if let credited = CreditedPeople(request) {
-            return credited.isNameCertain ? creditedPlan(credited, normalized: normalized) : nil
-        }
-
         // The prompt's shape comes first because name recognition cuts, pads and
         // splits names ("Michael" for "Michael B. Jordan"). Recognition finds the
-        // names the shape cannot, as in "films Bruce Willis has been in", and the
-        // second one in "movies starring Tom Hanks with Meg Ryan". There it gives
-        // the first name whole, so it has not cut that one.
-        var people = Self.structuralPeople(prompt: request, normalized: normalizedRequest)
-        let recognised = personExtractor.people(in: request)
-        if people.allSatisfy(recognised.contains), recognised.count > people.count {
-            people = recognised
+        // names the shape cannot, as in "something Bruce Willis has done".
+        var people = Self.structuralPeople(prompt: prompt, normalized: normalized)
+        if people.isEmpty {
+            people = personExtractor.people(in: prompt)
         }
         guard !people.isEmpty else {
             return nil
@@ -227,48 +169,22 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         // critically acclaimed" keeps them. A directing or writing lead ("films
         // directed by X") sets a crew role so the executor returns their work rather
         // than their appearances.
-        let crewRole = SearchPlanLexicon.crewRoleForByPerson(normalizedRequest)
-        var plan = filteredPlan(.byPerson, people: people, crewRole: crewRole?.role, normalized: normalized)
-        plan.isCrewRoleImplied = crewRole?.isImplied ?? false
-        plan.separateCrew(namedIn: request)
-        return plan
-    }
-
-    private func creditedPlan(_ credited: CreditedPeople, normalized: String) -> SearchPlan {
-        var plan = filteredPlan(.byPerson, people: credited.people, normalized: normalized)
-        plan.crew = credited.crew
-        return plan
-    }
-
-    /// A plan answered by a discover query, with the filters the prompt gives.
-    private func filteredPlan(
-        _ intent: SearchPlan.Intent,
-        people: [String] = [],
-        crewRole: String? = nil,
-        origin: SearchPlanLexicon.Origin? = nil,
-        normalized: String
-    ) -> SearchPlan {
-        var originalLanguage: String?
-        var originCountry: String?
-        switch origin {
-        case .language(let code): originalLanguage = code
-        case .country(let code): originCountry = code
-        case nil: break
-        }
+        let crewRole = SearchPlanLexicon.crewRoleForByPerson(normalized)
         let runtime = RuntimeRatingParser.runtime(normalized)
-        return SearchPlan(
-            intent: intent,
+        var plan = SearchPlan(
+            intent: .byPerson,
             mediaType: titleMediaType(normalized),
             people: people,
-            crewRole: crewRole,
-            originalLanguage: originalLanguage,
-            originCountry: originCountry,
+            crewRole: crewRole?.role,
             date: RelativeDateParser.parse(normalized),
             runtimeMinMinutes: runtime.min,
             runtimeMaxMinutes: runtime.max,
             minRating: RuntimeRatingParser.minRating(normalized),
             list: SearchPlanLexicon.listKind(in: normalized)
         )
+        plan.isCrewRoleImplied = crewRole?.isImplied ?? false
+        plan.separateCrew(namedIn: prompt)
+        return plan
     }
 
     /// Reads a person's name from the prompt's structure: the text following a
@@ -336,48 +252,6 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     /// Title-bearing intents only distinguish movie vs TV (never person).
     private func titleMediaType(_ normalized: String) -> SearchPlan.MediaType? {
         SearchPlanLexicon.asksForTVSeries(normalized) ? .tv : nil
-    }
-
-}
-
-// MARK: - Genres and moods
-
-private extension NaturalLanguageSearchPlanGenerator {
-
-    /// Plans the prompt as it is without its genre, and adds the genre to that.
-    func genrePlan(_ request: GenreRequest) -> SearchPlan? {
-        var plan: SearchPlan?
-        switch request.subject {
-        case .titles(let origin):
-            let intent: SearchPlan.Intent = request.moodTerm == nil ? .browse : .mood
-            var titles = filteredPlan(intent, origin: origin, normalized: request.filters)
-            // Films that are not out yet have no votes.
-            if titles.list != .upcoming {
-                titles.minRating = titles.minRating ?? request.minRating
-            }
-            plan = titles
-
-        case .name(let name):
-            plan = filteredPlan(.byPerson, people: [name], normalized: request.filters)
-
-        case .person(let prompt):
-            plan = byPersonPlan(prompt: prompt, normalized: request.filters)
-
-        case .similar(let prompt):
-            guard var similar = similarPlan(prompt) else {
-                return nil
-            }
-            if !request.namesMediaType {
-                similar.mediaType = similar.titleMediaType
-            }
-            plan = similar
-        }
-        if plan?.date == nil, plan?.list.map(SearchPlanLexicon.isAboutReleaseDates) != true {
-            plan?.date = request.date
-        }
-        plan?.genres = request.genres
-        plan?.moodTerm = request.moodTerm
-        return plan.flatMap { request.isMet(by: $0) ? $0 : nil }
     }
 
 }

@@ -317,7 +317,7 @@ extension SearchPlanExecutor {
             async let third = discover(genres, keywords.isEmpty ? nil : keywords, Self.similarPageLimit)
             let items = try await dedupe(first + second + third)
             guard items.isEmpty else {
-                return ranked(items, byGenresOf: traits.genreIDs)
+                return ranked(items) { GenreLexicon.sharedCount($0, traits.genreIDs) }
             }
         }
         return []

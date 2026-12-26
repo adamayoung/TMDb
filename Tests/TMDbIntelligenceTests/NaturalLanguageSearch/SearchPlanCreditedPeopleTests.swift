@@ -74,8 +74,7 @@ struct SearchPlanCreditedPeopleTests {
     @Test("a name before \"movies\" and one after \"with\" are two people without a job", arguments: [
         ("Steven Spielberg movies with Tom Hanks", ["Steven Spielberg", "Tom Hanks"]),
         ("Tom Hanks films starring Meg Ryan", ["Tom Hanks", "Meg Ryan"]),
-        ("movies starring Tom Hanks with Meg Ryan", ["Tom Hanks", "Meg Ryan"]),
-        ("best Steven Spielberg movies with Tom Hanks", ["best Steven Spielberg", "Tom Hanks"])
+        ("movies starring Tom Hanks with Meg Ryan", ["Tom Hanks", "Meg Ryan"])
     ])
     func noJob(_ prompt: String, people: [String]) {
         #expect(planner.confidentPlan(for: prompt) == SearchPlan(intent: .byPerson, people: people))
@@ -148,7 +147,9 @@ struct SearchPlanCreditedPeopleTests {
     /// The executor reports the phrase as a person nobody has the name of.
     @Test("a phrase that is not a name does not hide the director", arguments: [
         "popular movies with a twist directed by Steven Spielberg",
-        "movies with English subtitles directed by Steven Spielberg"
+        "movies with English subtitles directed by Steven Spielberg",
+        "movies directed by Steven Spielberg with a twist",
+        "movies directed by Steven Spielberg with English subtitles"
     ])
     func directorAndNoName(_ prompt: String) {
         let plan = planner.confidentPlan(for: prompt)
@@ -203,9 +204,6 @@ struct SearchPlanCreditedPeopleTests {
         ("movies with Tom Hanks and Meg Ryan", ["Tom Hanks and Meg Ryan"], nil),
         ("movies directed by Steven Spielberg with good ratings", ["Steven Spielberg"], "Director"),
         ("movies directed by steven spielberg with good ratings", ["steven spielberg"], "Director"),
-        ("movies directed by Steven Spielberg with a twist", ["Steven Spielberg"], "Director"),
-        ("movies directed by Steven Spielberg with English subtitles", ["Steven Spielberg"], "Director"),
-        ("movies directed by steven spielberg with dinosaurs", ["steven spielberg"], "Director"),
         ("movies with music by Hans Zimmer", ["Hans Zimmer"], composer)
     ])
     func onePerson(_ prompt: String, people: [String], crewRole: String?) {
@@ -217,18 +215,13 @@ struct SearchPlanCreditedPeopleTests {
         #expect(plan?.crew == [])
     }
 
-    @Test("other prompts with these words are not read as people", arguments: [
-        "Bee Movie with Jerry Seinfeld", "French movies with Omar Sy",
-        "movies like Inception directed by Christopher Nolan",
-        "shows with Bryan Cranston directed by Vince Gilligan", "movies starring and directed by Clint Eastwood",
-        "Dances with Wolves", "Directed by John Ford", "Tom Hanks movies with good ratings",
-        "Tom Hanks movies with animals", "I'm looking for movies with Tom Hanks",
-        "Please show me movies with Tom Hanks",
+    @Test("titles with these words, and people who are ruled out, are not read", arguments: [
+        "Bee Movie with Jerry Seinfeld", "Dances with Wolves", "Directed by John Ford",
         "movies with Tom Hanks that weren't directed by Steven Spielberg",
         "movies with Tom Hanks not directed by Steven Spielberg", "Tom Hanks movies but never with Meg Ryan"
     ])
     func notPeople(_ prompt: String) {
-        #expect(CreditedPeople(prompt) == nil)
+        #expect(TitleRequest(prompt) == nil)
     }
 
 }

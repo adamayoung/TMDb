@@ -68,10 +68,13 @@ struct LabelledPrompt {
 
     let prompt: [String]
     let asksForSeries: Bool
+
+    /// Whether movies and shows are asked for alike, which no search of TMDb's answers.
+    let asksForBothKinds: Bool
     private(set) var words: [Word]
 
-    /// Labels some words of a prompt, or returns `nil` when they ask for movies and
-    /// shows alike.
+    /// Labels some words of a prompt, or returns `nil` when one of them has a meaning that
+    /// no label stands for.
     ///
     /// - Parameters:
     ///   - prompt: The words, as typed.
@@ -82,13 +85,14 @@ struct LabelledPrompt {
         let asksForSeries = SearchPlanLexicon.asksForTVSeries(text)
             || SearchPlanLexicon.contains(text, anyOf: ["sitcom", "sitcoms", "airing today"])
         let asksForMovies = SearchPlanLexicon.contains(text, anyOf: ["movie", "movies", "film", "films"])
-        guard !(asksForSeries && SearchPlanLexicon.contains(text, anyOf: ["movies", "films"])),
-              !SearchPlanLexicon.contains(text, anyOf: Self.wars)
+        guard !SearchPlanLexicon.contains(text, anyOf: Self.wars)
         else {
             return nil
         }
         self.prompt = prompt
         self.asksForSeries = asksForSeries && !asksForMovies
+        self.asksForBothKinds = asksForSeries
+            && SearchPlanLexicon.contains(text, anyOf: ["movies and", "films and", "and movies", "and films"])
         self.words = words
         label()
         if let titleStart {
@@ -189,7 +193,7 @@ extension LabelledPrompt {
         "world", "civil", "cold", "korean", "vietnam", "gulf", "iraq", "revolutionary"
     ].map { "\($0) war" }
 
-    private static let requestPhrases = [["ever", "made"], ["looking", "for"], ["i'm"]]
+    private static let requestPhrases = [["ever", "made"], ["looking", "for"], ["i'm"], ["please"]]
 
     /// Whether a name follows a phrase that can also begin a date, a rating or a
     /// country: "from the 90s", "with a rating over 8".
@@ -254,8 +258,13 @@ extension LabelledPrompt {
             && SearchPlanLexicon.droppingShowVerb("show \(words[index + 1].text)") == words[index + 1].text
     }
 
+    /// Whether a unit counts something, as in "4 stars" and "an hour and a half".
     private func isNearNumber(_ index: Int) -> Bool {
-        [index - 2, index - 1, index + 1].contains {
+        if words[index].text == "half" {
+            return texts(from: index).starts(with: ["half", "an", "hour"])
+                || words[..<index].map(\.text).suffix(2) == ["and", "a"]
+        }
+        return [index - 2, index - 1, index + 1].contains {
             words.indices.contains($0) && Double(words[$0].text) != nil
         }
     }
@@ -369,13 +378,17 @@ extension LabelledPrompt {
             let isPlural = Self.pluralHeads.contains(words[index].text)
             return isPlural || hasName || isSingularRequest(index) ? .mediaWord : nil
         }
-        let genreWords = words.indices.filter { words[$0].label?.isGenre == true }
+        let genreWords = words.indices.filter { words[$0].label?.isGenre == true && !isTitleGenre($0) }
         let plurals = genreWords.filter { GenreLexicon.nouns.keys.contains(words[$0].text) }
         if let last = genreWords.last, plurals.count <= 1 {
             let isSingular = GenreLexicon.nouns.values.contains(words[last].text)
             if plurals.contains(last) || (isSingular && isSingularRequest(last)) {
                 return .genre
             }
+        }
+        // "What was popular last year".
+        if !hasName, words.contains(where: { $0.label == .phrase }), words.contains(where: { $0.label == .filter }) {
+            return .implied
         }
         let isQuestion = words.contains { $0.label?.closingRelation != nil }
             && words.contains { Self.auxiliaries.contains($0.text) }
@@ -384,15 +397,26 @@ extension LabelledPrompt {
         return hasName && (isQuestion || beginsWithLead) ? .implied : nil
     }
 
+    /// Whether a genre is mostly in titles when it has a capital: "Unsolved Mysteries".
+    private func isTitleGenre(_ index: Int) -> Bool {
+        words[index].isCapitalized && ["mysteries", "romances"].contains(words[index].text)
+    }
+
     /// Whether a title ends here: "Batman: The Animated Series", "The Rocky Horror
-    /// Picture Show", "Top Cat: The Movie".
+    /// Picture Show", "Top Cat: The Movie", "Bee Movie".
     private func isTitleEnd(_ index: Int) -> Bool {
         let word = words[index]
-        if prompt[word.position].hasSuffix(":") {
+        // "A Series of Unfortunate Events".
+        if prompt[word.position].hasSuffix(":") || texts(from: index).starts(with: ["series", "of"]) {
             return true
         }
-        let before = words[..<index].lastIndex { $0.label?.isGenre != true }
-        if let before, before > 0, words[before].text == "the", words[before - 1].label == .name {
+        let before = words[..<index].lastIndex { $0.label?.isGenre != true && $0.text != "tv" }
+        if let before, before > 0, words[before - 1].label == .name || words[before].label == .name,
+           SearchPlanLexicon.articles.union(["and", "in"]).contains(words[before].text) {
+            return true
+        }
+        if word.isCapitalized, ["movie", "film"].contains(word.text), index > 0,
+           words[index - 1].label == .name, index == 1 || words[index - 2].label != .name {
             return true
         }
         let isSeriesTitle = word.text == "series" && words[..<index].contains { $0.text == "the" && $0.isCapitalized }

@@ -103,18 +103,12 @@ struct RuleBasedIntentClassifier: IntentClassifying {
         guard SearchPlanLexicon.listKind(in: text) != nil, !SearchPlanLexicon.hasGenre(text), !isSimilar else {
             return nil
         }
-        if ListRequest.personPrompt(in: prompt) != nil {
-            return .byPerson
-        }
         return SearchPlanLexicon.isFilteredList(text) ? .browse : .list
     }
 
     /// Whether the prompt asks for a person's work, rather than ending in "movie"
     /// because a title does ("Bee Movie", "cast of The LEGO Movie").
     private func isByPerson(prompt: String, text: String) -> Bool {
-        if CreditedPeople(prompt) != nil {
-            return true
-        }
         guard SearchPlanLexicon.isByPerson(text) else {
             return false
         }

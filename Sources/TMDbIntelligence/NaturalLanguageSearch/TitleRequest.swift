@@ -67,6 +67,7 @@ struct TitleRequest {
     let filters: String
 
     let asksForSeries: Bool
+    let asksForBothKinds: Bool
 
     /// Whether the prompt says "movies" or "shows". "Comedies like Friends" does not.
     let namesMediaType: Bool
@@ -106,6 +107,7 @@ struct TitleRequest {
         self.moodTerm = labelled.moodTerm
         self.origin = labelled.origin
         self.asksForSeries = labelled.asksForSeries
+        self.asksForBothKinds = labelled.asksForBothKinds
         self.namesMediaType = head == .mediaWord
         self.filters = [labelled.filterText, clause?.filterText(in: similar) ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " ")
@@ -114,9 +116,11 @@ struct TitleRequest {
         }
     }
 
-    /// Whether every name is certainly one.
+    /// Whether the plan is certainly what the prompt asks for. Titles like another are
+    /// worth more than what a name in front of them turns out to be, and movies are half
+    /// of "horror movies and shows".
     var isCertain: Bool {
-        names.allSatisfy(\.isCertain)
+        similar != nil || (names.allSatisfy(\.isCertain) && !asksForBothKinds)
     }
 
     func name(_ text: String) -> Name? {
@@ -181,7 +185,7 @@ private struct SimilarClause {
 
     /// Reads the title, with the words in front of it that can hold a list word.
     func prompt(after labelled: LabelledPrompt) -> SimilarPrompt? {
-        let media = labelled.asksForSeries ? "shows" : "movies"
+        let media = labelled.asksForBothKinds ? "movies and shows" : labelled.asksForSeries ? "shows" : "movies"
         let similar = SimilarPrompt("\(labelled.modifierText) \(media) \(words.joined(separator: " "))")
         return similar?.hasUnreadListWord == true ? nil : similar
     }

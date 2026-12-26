@@ -17,7 +17,7 @@ extension SearchPlanLexicon {
         (["trending"], .trending),
         // Before the cinema phrases, which only say where: "upcoming movies in cinemas".
         (["upcoming", "coming soon"], .upcoming),
-        (["now playing", "in cinemas", "in theaters", "in theatres", "new releases", "out now"], .nowPlaying),
+        (["now playing", "in cinemas", "in theaters", "in theatres", "new releases", "out now", "currently airing", "on the air"], .nowPlaying),
         (["airing today", "on tv today", "on air today"], .airingToday),
         (["top rated", "highly rated", "best rated"], .topRated),
         (["most popular", "popular"], .popular)

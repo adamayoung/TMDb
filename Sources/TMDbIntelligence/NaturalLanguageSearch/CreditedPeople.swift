@@ -9,52 +9,11 @@ import Foundation
 import TMDb
 
 ///
-/// The people in a prompt that names more than one, each after a phrase that says what
-/// they did: "movies with Tom Hanks directed by Steven Spielberg", "Steven Spielberg
-/// movies with Tom Hanks".
+/// The people a prompt names for a job, in a sentence that ``TitleRequest`` does not
+/// read: "something with Tom Hanks in it, directed by Steven Spielberg".
 ///
-/// Only prompts for movies are read, because TMDb cannot filter TV series by person.
-///
-struct CreditedPeople: Equatable {
+enum CreditedPeople {
 
-    /// Those named without a job.
-    let people: [String]
-
-    /// Those named with one.
-    let crew: [SearchPlan.CrewCredit]
-
-    /// Whether every name is certainly one. "time travel movies directed by James
-    /// Cameron" is written like "tom hanks movies directed by Steven Spielberg".
-    let isNameCertain: Bool
-
-    /// Reads a prompt, or returns `nil` when it does not name two people this way.
-    init?(_ prompt: String) {
-        let words = prompt.split(whereSeparator: \.isWhitespace).map(String.init)
-        let clauses = Self.clauses(in: words)
-        let normalized = SearchPlanLexicon.normalize(prompt)
-        guard let first = clauses.first, SearchPlanLexicon.titleLeads(in: normalized).isEmpty,
-              !SearchPlanLexicon.asksForTVSeries(normalized),
-              let subject = Subject(words[..<first.start], isBeforeWith: first.lead.phrase == ["with"]),
-              clauses.allSatisfy({ !$0.name.isEmpty }),
-              clauses.count + (subject.name == nil ? 0 : 1) > 1
-        else {
-            return nil
-        }
-        self.people = [subject.name].compactMap(\.self) + clauses.filter { $0.lead.role == nil }.map(\.name)
-        self.crew = clauses.compactMap(\.credit)
-        self.isNameCertain = subject.isNameCertain
-    }
-
-    /// The words of the normalized prompt that are not a name.
-    func words(around text: String) -> String {
-        (people + crew.map(\.name)).reduce(" \(text) ") { words, name in
-            words.replacingOccurrences(of: " \(SearchPlanLexicon.normalize(name)) ", with: " ")
-        }
-        .trimmingCharacters(in: .whitespaces)
-    }
-
-    /// Those a prompt of any shape names after a phrase for a job: "something with Tom
-    /// Hanks in it, directed by Steven Spielberg".
     static func crew(in prompt: String) -> [SearchPlan.CrewCredit] {
         clauses(in: prompt.split(whereSeparator: \.isWhitespace).map(String.init))
             .filter { !$0.name.isEmpty }
@@ -127,69 +86,6 @@ private extension SearchPlan.CrewCredit {
 
 }
 
-// MARK: - The words before the first phrase
-
-extension CreditedPeople {
-
-    /// What comes before the first phrase that a name follows: nothing, words that ask
-    /// for movies, or a name and "movies".
-    private struct Subject {
-
-        var name: String?
-        var isNameCertain = true
-
-        init?(_ words: ArraySlice<String>, isBeforeWith: Bool) {
-            let text = words.joined(separator: " ")
-            let normalized = SearchPlanLexicon.trimmingTrailingSlots(SearchPlanLexicon.normalize(text))
-            let parts = normalized.split(separator: " ").map(String.init)
-            guard let last = parts.last else {
-                // "With Tom Hanks" asks for nothing by itself.
-                if words.isEmpty, !isBeforeWith {
-                    return
-                }
-                return nil
-            }
-            guard mediaWords.contains(last) else {
-                return nil
-            }
-            if CreditedPeople.isRequest(words) {
-                return
-            }
-
-            guard SearchPlanLexicon.endsLikePersonsWork(normalized), !SearchPlanLexicon.isMovieTitle(text),
-                  NaturalLanguageSearchPlanGenerator.origin(prompt: text, normalized: normalized) == nil
-            else {
-                return nil
-            }
-            let certain = NaturalLanguageSearchPlanGenerator.structuralPeople(prompt: text, normalized: normalized)
-            self.isNameCertain = !certain.isEmpty
-            self.name = certain.first
-                ?? NaturalLanguageSearchPlanGenerator.uncertainName(prompt: text, normalized: normalized)
-            if name == nil {
-                return nil
-            }
-        }
-
-    }
-
-    private static let mediaWords: Set = ["movie", "movies", "film", "films"]
-
-    /// Whether some words before "movies" only ask for them: "show me", "I'm looking
-    /// for". No name ends in a word such as "for", unless it has a capital.
-    private static func isRequest(_ words: ArraySlice<String>) -> Bool {
-        let parts = words.map(SearchPlanLexicon.normalize)
-        let head = parts.prefix(SearchPlanLexicon.wordsBeforeSlots(parts))
-        guard !head.allSatisfy(ListRequest.isRequestWord) else {
-            return true
-        }
-        guard let last = head.last, mediaWords.contains(last), let word = words.prefix(head.count - 1).last else {
-            return false
-        }
-        return word.first?.isLowercase == true && ListRequest.isRequestWord(word)
-    }
-
-}
-
 // MARK: - Phrases and the names after them
 
 extension CreditedPeople {
@@ -242,7 +138,7 @@ extension CreditedPeople {
         var found: [(lead: Lead, start: Int)] = []
         var index = 0
         while index < words.count {
-            if let lead = lead(at: index, in: words, normalized: normalized, isFirst: found.isEmpty) {
+            if let lead = lead(at: index, in: words, normalized: normalized) {
                 found.append((lead, index))
                 index += lead.phrase.count
             } else {
@@ -256,15 +152,16 @@ extension CreditedPeople {
         }
     }
 
-    private static func lead(at index: Int, in words: [String], normalized: [String], isFirst: Bool) -> Lead? {
+    private static func lead(at index: Int, in words: [String], normalized: [String]) -> Lead? {
         guard let lead = leads.first(where: { normalized[index...].starts(with: $0.phrase) }) else {
             return nil
         }
         switch lead.phrase {
         case ["by"]:
             // "Movies by" somebody, and not "songs by" them.
+            let mediaWords = ["movie", "movies", "film", "films"]
             return index > 0 && mediaWords.contains(normalized[index - 1]) ? lead : nil
-        case ["with"] where !(isFirst && isRequest(words[..<index])):
+        case ["with"]:
             return isName(after: index, in: words) ? lead : nil
         default:
             return lead

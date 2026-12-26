@@ -179,7 +179,9 @@ extension TitleRequest {
             return false
         }
         let hasNumber = words.indices.contains { index in
+            // "Older than 1970" is a date.
             SearchPlanLexicon.isAmountWord(words[index])
+                && !(index > 0 && SearchPlanLexicon.isDateWord(words[index - 1]))
                 && ![index - 1, index + 1].contains {
                     words.indices.contains($0) && LabelledPrompt.bestWords.contains(words[$0])
                 }

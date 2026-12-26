@@ -93,10 +93,10 @@ struct SearchPlanMinimumFilterTests {
         #expect(planner.confidentPlan(for: prompt) == plan)
     }
 
-    @Test("a list of series on now is not swapped for series of any date")
+    @Test("a list of series on now keeps its filter and is still about now")
     func currentTVList() {
-        #expect(planner.confidentPlan(for: "shows airing today rated over 8")?.intent == .list)
-        #expect(planner.confidentPlan(for: "shows airing today over an hour") == nil)
+        #expect(planner.confidentPlan(for: "shows airing today rated over 8")
+            == SearchPlan(intent: .browse, mediaType: .tv, minRating: 8, list: .airingToday))
     }
 
     @Test("a list that is only highly rated stays a list")
@@ -104,11 +104,13 @@ struct SearchPlanMinimumFilterTests {
         #expect(planner.confidentPlan(for: "highly rated movies")?.intent == .list)
     }
 
-    @Test("a filter is not searched for as a title", arguments: [
-        "movies rated over 8", "movies with a rating above 7.5", "movies longer than 3 hours"
+    @Test("a filter is enough to ask for by itself", arguments: [
+        ("movies rated over 8", SearchPlan(intent: .browse, mediaType: .movie, minRating: 8)),
+        ("movies with a rating above 7.5", SearchPlan(intent: .browse, mediaType: .movie, minRating: 7.5)),
+        ("movies longer than 3 hours", SearchPlan(intent: .browse, mediaType: .movie, runtimeMinMinutes: 181))
     ])
-    func filterIsNotATitle(_ prompt: String) {
-        #expect(planner.confidentPlan(for: prompt) == nil)
+    func onlyAFilter(_ prompt: String, plan: SearchPlan) {
+        #expect(planner.confidentPlan(for: prompt) == plan)
     }
 
     @Test("a title ends before a minimum", arguments: [

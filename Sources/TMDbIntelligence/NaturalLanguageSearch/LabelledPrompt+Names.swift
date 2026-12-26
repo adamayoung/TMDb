@@ -24,7 +24,8 @@ extension LabelledPrompt {
             setLabel(.name, in: run.range)
             runs.append(run)
         }
-        guard hasNameAfterEveryLead else {
+        // A dash by itself is in a title.
+        guard hasNameAfterEveryLead, !runs.contains(where: { $0.text.contains(" - ") }) else {
             return nil
         }
         let description = Description(
@@ -166,6 +167,10 @@ private struct NameRun {
         let words = labelled.words
         let word = words[index]
         if word.position == words[range.lowerBound].position {
+            return true
+        }
+        // "With French Stewart", and "with English subtitles", which is nobody.
+        if word.label?.isOrigin == true, index > 0, words[index - 1].label?.leadRelation != nil {
             return true
         }
         guard word.isCapitalized, words[range.lowerBound].isCapitalized else {

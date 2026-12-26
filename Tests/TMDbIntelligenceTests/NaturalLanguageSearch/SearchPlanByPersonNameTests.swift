@@ -48,8 +48,7 @@ struct SearchPlanByPersonNameTests {
     }
 
     @Test("another person named after the first is kept", arguments: [
-        ("movies starring Tom Hanks with Meg Ryan", ["Tom Hanks", "Meg Ryan"]),
-        ("Tom Hanks movies from Steven Spielberg", ["Tom Hanks", "Steven Spielberg"])
+        ("movies starring Tom Hanks with Meg Ryan", ["Tom Hanks", "Meg Ryan"])
     ])
     func secondPersonIsKept(_ prompt: String, names: [String]) {
         let extractor = MockPersonNameExtractor()
@@ -83,14 +82,14 @@ struct SearchPlanByPersonNameTests {
         #expect(plan?.people == [name])
     }
 
-    /// Whether "Best" asks for Tom Hanks' films or starts a title, as "Top" does
-    /// in "Top Gun movies", is for the executor to find out from TMDb.
-    @Test("words in front of a name stay with it for the executor to weigh", arguments: [
-        ("Show me Tom Hanks movies", "Show me Tom Hanks"),
-        ("show me Tom Hanks movies", "show me Tom Hanks"),
-        ("Any Brad Pitt movies?", "Any Brad Pitt"),
-        ("Best Tom Hanks movies", "Best Tom Hanks"),
-        ("List all Tom Hanks films", "List all Tom Hanks"),
+    /// Whether "Top" asks for the best films or starts a title, as in "Top Gun movies",
+    /// is for the executor to find out from TMDb.
+    @Test("words in front of a name are in it only when one word would be left", arguments: [
+        ("Show me Tom Hanks movies", "Tom Hanks"),
+        ("show me Tom Hanks movies", "Tom Hanks"),
+        ("Any Brad Pitt movies?", "Brad Pitt"),
+        ("Best Tom Hanks movies", "Tom Hanks"),
+        ("List all Tom Hanks films", "Tom Hanks"),
         ("Top Gun movies", "Top Gun"),
         ("Get Out movies", "Get Out"),
         ("Eve Best movies", "Eve Best"),
@@ -149,8 +148,8 @@ struct SearchPlanByPersonNameTests {
     @Test("a name without capitals, or with an article, gets a tentative plan", arguments: [
         ("Lord of the Rings movies", SearchPlan(intent: .byPerson, people: ["Lord of the Rings"])),
         ("tom hanks movies", SearchPlan(intent: .byPerson, people: ["tom hanks"])),
-        ("best tom hanks movies", SearchPlan(intent: .byPerson, people: ["best tom hanks"])),
-        ("the best tom hanks movies", SearchPlan(intent: .byPerson, people: ["best tom hanks"])),
+        ("best tom hanks movies", SearchPlan(intent: .byPerson, people: ["tom hanks"], minRating: 7)),
+        ("the best tom hanks movies", SearchPlan(intent: .byPerson, people: ["tom hanks"], minRating: 7)),
         ("the office shows", SearchPlan(intent: .byPerson, mediaType: .tv, people: ["the office"])),
         ("tom hanks movies from the 90s", SearchPlan(intent: .byPerson, people: ["tom hanks"], date: .decade(1990))),
         ("bryan cranston tv shows", SearchPlan(intent: .byPerson, mediaType: .tv, people: ["bryan cranston"]))

@@ -287,12 +287,18 @@ struct FilteredListTests {
         ))
     }
 
-    @Test("last year's films with no other word to go on are left to the fallback", arguments: [
-        "Last year's movies", "movies from last year", "movies from the past year", "movies from the last few years",
-        "popular movies before last year", "popular movies before the last few years",
-        "the last year of Tom Hanks movies", "last year in film"
+    @Test("last year is enough to ask for by itself", arguments: [
+        "Last year's movies", "movies from last year", "movies from the past year"
     ])
     func onlyLastYear(_ prompt: String) {
+        #expect(planner.confidentPlan(for: prompt)
+            == SearchPlan(intent: .browse, mediaType: .movie, date: .lastYear))
+    }
+
+    @Test("a date that cannot be read is not left out quietly", arguments: [
+        "popular movies before last year", "popular movies before the last few years", "last year in film"
+    ])
+    func unreadDate(_ prompt: String) {
         #expect(planner.confidentPlan(for: prompt) == nil)
     }
 

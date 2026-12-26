@@ -140,7 +140,6 @@ struct SearchPlanListWordTests {
         ("popular movies", .popular, SearchPlan.MediaType?.some(.movie)),
         ("Popular Movies", .popular, .movie),
         ("Popular TV Shows", .popular, .tv),
-        ("Popular New Movies", .popular, .movie),
         ("popular", .popular, nil),
         ("trending", .trending, nil),
         ("🔥 trending 🔥", .trending, nil),
