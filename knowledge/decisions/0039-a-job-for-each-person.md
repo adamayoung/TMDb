@@ -1,6 +1,8 @@
 # ADR-0039: The people a prompt names for a job have a list of their own
 
-- **Status:** Accepted (in 21.0.0, unreleased)
+- **Status:** Accepted (in 21.0.0, unreleased; amended in part by
+  [ADR-0041](0041-read-every-part-of-a-prompt.md), which replaces the splitting in
+  `CreditedPeople`. `SearchPlan.crew` and how it is matched stand)
 - **Date:** 2026-12-26
 - **Deciders:** Adam Young
 

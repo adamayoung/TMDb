@@ -70,6 +70,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Natural-language search (in `TMDbIntelligence`) reads every part of a prompt,
+  in any combination: people, studios, series of films, genres, nationalities,
+  dates, ratings, runtimes and list words. "Marvel movies directed by Taika
+  Waititi", "popular Korean thrillers from the 2010s" and "movies like Inception
+  directed by Christopher Nolan" are each answered with all their parts applied,
+  with or without the on-device language model. Before, a part was often left out
+  or the whole prompt was searched for as a title. A name TMDb does not know is
+  reported in `degradations` (#650, #637, #643, #646, #648).
+
 - **Breaking:** `HTTPRequest.Method` is now a struct with static members
   (`.get`, `.post`, `.put`, `.delete`) instead of an enum, so new methods can
   ship in a minor release without breaking a `switch`. This only affects you if

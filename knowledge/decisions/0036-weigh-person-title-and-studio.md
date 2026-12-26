@@ -1,6 +1,8 @@
 # ADR-0036: Weigh a person, a title and a studio against each other
 
-- **Status:** Accepted (in 21.0.0, unreleased)
+- **Status:** Accepted (in 21.0.0, unreleased; amended in part by
+  [ADR-0041](0041-read-every-part-of-a-prompt.md), which weighs every name in a
+  prompt and not only a single one)
 - **Date:** 2026-12-25
 - **Deciders:** Adam Young
 
