@@ -48,7 +48,7 @@ struct TMDbTVSeriesServiceCreditsTests {
     }
 
     @Test("credit when errors throws error")
-    func creditsWhenErrorsThrowsError() async throws {
+    func creditsWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -87,7 +87,7 @@ struct TMDbTVSeriesServiceCreditsTests {
     }
 
     @Test("aggregateCredits when errors throws error")
-    func aggregateCreditsWhenErrorsThrowsError() async throws {
+    func aggregateCreditsWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))
 

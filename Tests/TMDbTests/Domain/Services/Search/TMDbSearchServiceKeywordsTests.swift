@@ -64,7 +64,7 @@ struct TMDbSearchServiceKeywordsTests {
     }
 
     @Test("searchKeywords when errors throws error")
-    func searchKeywordsWhenErrorsThrowsError() async throws {
+    func searchKeywordsWhenErrorsThrowsError() async {
         let query = "marvel"
         apiClient.addResponse(.failure(.unknown))
 

@@ -19,7 +19,7 @@ struct TMDbJSONSerialiserTests {
     }
 
     @Test("decode when data cannot be decoded throws decode error")
-    func decodeWhenDataCannotBeDecodedThrowsDecodeError() throws {
+    func decodeWhenDataCannotBeDecodedThrowsDecodeError() {
         let data = Data("aaa".utf8)
 
         #expect(throws: Error.self) {
@@ -38,7 +38,7 @@ struct TMDbJSONSerialiserTests {
     }
 
     @Test("enconde when data cannot be encoded throws encode error")
-    func encodeWhenDataCannotBeEncodedThrowsEncodeError() throws {
+    func encodeWhenDataCannotBeEncodedThrowsEncodeError() {
         let data = Data()
 
         #expect(throws: Error.self) {

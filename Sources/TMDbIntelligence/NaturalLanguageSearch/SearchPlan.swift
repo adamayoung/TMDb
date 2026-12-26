@@ -63,7 +63,8 @@ public struct SearchPlan: Sendable, Equatable {
         /// People in a particular crew role for a title.
         public static let crewRole = Intent(kind: .crewRole)
 
-        /// Titles similar to a particular title.
+        /// Titles similar to a particular title, which can be of the other kind, as
+        /// in "shows like Inception".
         public static let similar = Intent(kind: .similar)
 
         /// A top-level curated list (trending, popular, and so on).
@@ -153,6 +154,7 @@ public struct SearchPlan: Sendable, Equatable {
 
         enum Kind: Hashable {
             case trending
+            case trendingThisWeek
             case popular
             case topRated
             case nowPlaying
@@ -166,8 +168,11 @@ public struct SearchPlan: Sendable, Equatable {
             self.kind = kind
         }
 
-        /// Trending titles.
+        /// Titles trending today.
         public static let trending = ListKind(kind: .trending)
+
+        /// Titles trending over the last seven days.
+        public static let trendingThisWeek = ListKind(kind: .trendingThisWeek)
 
         /// Popular titles.
         public static let popular = ListKind(kind: .popular)
@@ -178,7 +183,7 @@ public struct SearchPlan: Sendable, Equatable {
         /// Movies now playing in cinemas.
         public static let nowPlaying = ListKind(kind: .nowPlaying)
 
-        /// Upcoming movie releases.
+        /// Movies not released yet, or TV series that have not started.
         public static let upcoming = ListKind(kind: .upcoming)
 
         /// TV series airing today.
@@ -190,6 +195,7 @@ public struct SearchPlan: Sendable, Equatable {
         public var description: String {
             switch kind {
             case .trending: "trending"
+            case .trendingThisWeek: "trendingThisWeek"
             case .popular: "popular"
             case .topRated: "topRated"
             case .nowPlaying: "nowPlaying"
@@ -213,12 +219,19 @@ public struct SearchPlan: Sendable, Equatable {
     ///
     /// The media type the prompt concerns, if determinable.
     ///
+    /// For the ``Intent/similar`` intent this is the kind of title to return, not
+    /// the kind `title` is.
+    ///
     public let mediaType: MediaType?
 
     ///
     /// A movie or TV series title mentioned in the prompt.
     ///
     public let title: String?
+
+    /// The kind `title` is, when a similar prompt says so and may ask for the other
+    /// kind: "movies like the show Fargo".
+    var titleMediaType: MediaType?
 
     ///
     /// People named in the prompt, resolved to identifiers during execution.
@@ -287,6 +300,10 @@ public struct SearchPlan: Sendable, Equatable {
 
     ///
     /// The curated list requested, when `intent` is ``Intent/list``.
+    ///
+    /// For ``Intent/byPerson`` it is the list word the prompt used beside the
+    /// person, as in "upcoming Tom Hanks movies". ``ListKind/upcoming`` and
+    /// ``ListKind/nowPlaying`` narrow that person's titles by release date.
     ///
     public let list: ListKind?
 

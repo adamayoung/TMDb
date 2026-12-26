@@ -11,7 +11,7 @@ import Foundation
 /// A model representing a collection of TV episode groups for a TV series.
 ///
 public struct TVEpisodeGroupCollection: Identifiable, Codable, Equatable,
-Hashable, Sendable {
+                                        Hashable, Sendable {
 
     ///
     /// TV series identifier.

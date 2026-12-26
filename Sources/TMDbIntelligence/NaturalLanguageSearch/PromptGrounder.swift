@@ -33,7 +33,9 @@ enum PromptGrounder {
             // pass by appearing inside an unrelated word ("criterion", "music").
             return !trimmed.isEmpty && SearchPlanLexicon.contains(haystack, trimmed)
         }
-        let title = plan.title.flatMap { present($0) ? $0 : nil }
+        let title = plan.title.flatMap { title in
+            present(title) && !(plan.intent == .similar && isPointer(title, in: prompt)) ? title : nil
+        }
         let excludeTitles = plan.excludeTitles.filter(present)
         let filters = filterWords(in: haystack, titles: excludeTitles + [title].compactMap(\.self))
 
@@ -44,7 +46,9 @@ enum PromptGrounder {
             // surfacing an error, so the model's scope verdict is not propagated.
             isInScope: true,
             mediaType: plan.mediaType,
-            title: title,
+            // The executor looks a list plan's title up before it gives the list, so
+            // one that only repeats "best movies" must not get that far.
+            title: plan.intent == .list && !ListRequest.mayBeTitle(prompt) ? nil : title,
             people: plan.people.filter(present),
             crewRole: plan.crewRole.flatMap(nonBlank),
             genres: plan.genres,
@@ -54,8 +58,17 @@ enum PromptGrounder {
             date: RelativeDateParser.parse(filters),
             runtimeMaxMinutes: RuntimeRatingParser.runtimeMaxMinutes(filters),
             minRating: minRating(in: filters, generated: plan.minRating),
-            list: plan.list
+            // Beside a person a list narrows their films, so one the model filled in
+            // unasked would hide most of them.
+            list: plan.intent == .list ? plan.list : SearchPlanLexicon.listKind(in: haystack)
         )
+    }
+
+    /// Whether the title is only the "it" of "more movies like it". The model may
+    /// capitalise it, so what the prompt has decides.
+    private static func isPointer(_ title: String, in prompt: String) -> Bool {
+        SimilarPrompt.isPronoun(title)
+            || (SimilarPrompt.isPronoun(title.lowercased()) && SimilarPrompt(prompt) == nil)
     }
 
     /// The model writes "" for a field that does not apply instead of leaving it out.

@@ -143,8 +143,7 @@
             )
             guard let match = providers.first(
                 where: { $0.name.localizedCaseInsensitiveContains(providerName) }
-            )
-            else {
+            ) else {
                 return .failure(
                     "Unknown streaming provider '\(providerName)'. Try a name like Netflix, "
                         + "Disney Plus, or Amazon Prime Video."

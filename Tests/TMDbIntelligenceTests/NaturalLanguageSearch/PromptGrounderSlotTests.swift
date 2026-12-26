@@ -138,4 +138,27 @@ struct PromptGrounderSlotTests {
         #expect(PromptGrounder.ground(raw, prompt: "scary movies such as 2012").date == nil)
     }
 
+    @Test("takes the list for a person's films from the prompt, not from the model", arguments: [
+        ("films Tom Hanks has been in", SearchPlan.ListKind?.none),
+        ("popular films Tom Hanks has been in", .popular)
+    ])
+    func listOnPersonPlan(_ prompt: String, list: SearchPlan.ListKind?) {
+        let raw = SearchPlan(intent: .byPerson, people: ["Tom Hanks"], list: .upcoming)
+        #expect(PromptGrounder.ground(raw, prompt: prompt).list == list)
+    }
+
+    @Test("drops a title the model repeated from a list prompt that has none", arguments: [
+        ("Best movies", String?.none), ("popular horror movies", nil), ("Popular Mechanics", "Popular Mechanics")
+    ])
+    func titleOnListPlan(_ prompt: String, title: String?) {
+        let raw = SearchPlan(intent: .list, title: prompt, list: .popular)
+        #expect(PromptGrounder.ground(raw, prompt: prompt).title == title)
+    }
+
+    @Test("keeps the model's list on a list plan")
+    func listOnListPlan() {
+        let raw = SearchPlan(intent: .list, list: .topRated)
+        #expect(PromptGrounder.ground(raw, prompt: "best movies").list == .topRated)
+    }
+
 }

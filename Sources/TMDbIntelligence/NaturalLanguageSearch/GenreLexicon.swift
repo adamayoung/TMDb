@@ -91,3 +91,44 @@ enum GenreLexicon {
     }
 
 }
+
+// MARK: - Movie genres and TV genres
+
+extension GenreLexicon {
+
+    /// The movie and TV genres that mean the same. TMDb combines some for TV, and
+    /// has no TV genre at all for others, such as horror.
+    private static let equivalentGenres: [(movie: [Genre.ID], tv: [Genre.ID])] = [
+        ([28, 12], [10759]), // Action, Adventure
+        ([16], [16]), // Animation
+        ([35], [35]), // Comedy
+        ([80], [80]), // Crime
+        ([99], [99]), // Documentary
+        ([18], [18]), // Drama
+        ([10751], [10751, 10762]), // Family, Kids
+        ([14, 878], [10765]), // Fantasy, Science Fiction
+        ([9648], [9648]), // Mystery
+        ([10752], [10768]), // War, War & Politics
+        ([37], [37]) // Western
+    ]
+
+    /// Translates genres to those of a media type, whichever kind they came from.
+    /// Genres with no equivalent are left out.
+    static func equivalents(of ids: [Genre.ID], for mediaType: SearchPlan.MediaType) -> [Genre.ID] {
+        groups(of: ids).sorted().flatMap {
+            mediaType == .tv ? equivalentGenres[$0].tv : equivalentGenres[$0].movie
+        }
+    }
+
+    /// How many genres two titles share, counting equivalents as the same.
+    static func sharedCount(_ lhs: [Genre.ID], _ rhs: [Genre.ID]) -> Int {
+        groups(of: lhs).intersection(groups(of: rhs)).count
+    }
+
+    private static func groups(of ids: [Genre.ID]) -> Set<Int> {
+        Set(ids.compactMap { id in
+            equivalentGenres.firstIndex { $0.movie.contains(id) || $0.tv.contains(id) }
+        })
+    }
+
+}

@@ -29,6 +29,27 @@
             CredentialHelper.shared.makeClient().naturalLanguageSearch
         }
 
+        /// The production planner without its fallback, so that a Mac with Apple
+        /// Intelligence cannot answer a prompt that the planner gave up on.
+        private func searchWithoutLanguageModel(_ prompt: String) async throws -> NaturalLanguageSearchResult {
+            let client = CredentialHelper.shared.makeClient()
+            let planner = GatedSearchPlanGenerator(deterministic: NaturalLanguageSearchPlanGenerator(
+                classifier: RuleBasedIntentClassifier(),
+                personExtractor: NLTaggerPersonNameExtractor(),
+                languageDetector: NLLanguageRecognizerPromptDetector()
+            ))
+            let executor = SearchPlanExecutor(dataSource: LiveNaturalLanguageSearchDataSource(
+                discover: client.discover,
+                search: client.search,
+                genres: client.genres,
+                movies: client.movies,
+                tvSeries: client.tvSeries,
+                people: client.people,
+                trending: client.trending
+            ))
+            return try await executor.execute(planner.plan(for: prompt))
+        }
+
         @Test("the feature is available on all Apple platforms")
         func available() {
             #expect(search.availability == .available)
@@ -121,8 +142,25 @@
             #expect(!result.movies.isEmpty)
         }
 
+        @Test("an English prompt about a foreign title or name needs no language model", arguments: [
+            ("cast of La vita è bella", "Roberto Benigni"),
+            ("who directed Das Leben der Anderen", "Florian Henckel von Donnersmarck")
+        ])
+        func foreignTitle(_ prompt: String, person: String) async throws {
+            let result = try await searchWithoutLanguageModel(prompt)
+
+            #expect(result.people.contains { $0.name == person })
+        }
+
+        @Test("a foreign-looking name needs no language model")
+        func foreignLookingName() async throws {
+            let result = try await searchWithoutLanguageModel("Meg Ryan films")
+
+            #expect(result.movies.contains { $0.title == "Sleepless in Seattle" })
+        }
+
         @Test("a non-English prompt degrades gracefully instead of throwing")
-        func nonEnglishPrompt() async throws {
+        func nonEnglishPrompt() async {
             // CI runners have no Apple Intelligence, so the multilingual language-model
             // fallback is unavailable. A confidently non-English prompt must therefore
             // abstain to a plain literal search — not be mis-parsed by the English

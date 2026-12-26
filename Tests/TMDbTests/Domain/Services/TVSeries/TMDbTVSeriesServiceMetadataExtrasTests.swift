@@ -34,7 +34,7 @@ struct TMDbTVSeriesServiceMetadataExtrasTests {
     }
 
     @Test("keywords when errors throws error")
-    func keywordsWhenErrorsThrowsError() async throws {
+    func keywordsWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -57,7 +57,7 @@ struct TMDbTVSeriesServiceMetadataExtrasTests {
     }
 
     @Test("alternativeTitles when errors throws error")
-    func alternativeTitlesWhenErrorsThrowsError() async throws {
+    func alternativeTitlesWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -80,7 +80,7 @@ struct TMDbTVSeriesServiceMetadataExtrasTests {
     }
 
     @Test("translations when errors throws error")
-    func translationsWhenErrorsThrowsError() async throws {
+    func translationsWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -116,7 +116,7 @@ struct TMDbTVSeriesServiceMetadataExtrasTests {
     }
 
     @Test("lists when errors throws error")
-    func listsWhenErrorsThrowsError() async throws {
+    func listsWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))
 

@@ -371,7 +371,7 @@ again in digits.
 *2026-12-25 (issue #606).* `search/person` has a result for nearly any word:
 "Star Wars", "Harry Potter", "Batman", "A24" and "Japanese" all find somebody,
 with a popularity under 0.5. Use the popularity, and compare with a title search
-([ADR-0035](decisions/0035-weigh-person-title-and-studio.md)).
+([ADR-0036](decisions/0036-weigh-person-title-and-studio.md)).
 
 ### Company search is unranked, and a studio is many companies
 

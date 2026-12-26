@@ -77,7 +77,9 @@ extension SearchPlanExecutor {
         prompt: String?,
         degradations: inout [SearchDegradation]
     ) async throws -> NaturalLanguageSearchResult {
-        guard let name = plan.people.first, prompt.map(SearchPlanLexicon.saysNameIsPersons) != true else {
+        // "popular movies from the 90s with X" says so once the list word is out.
+        let request = prompt.map { ListRequest.personPrompt(in: $0) ?? $0 }
+        guard let name = plan.people.first, request.map(SearchPlanLexicon.saysNameIsPersons) != true else {
             return try await executeDiscover(plan, degradations: &degradations)
         }
 
@@ -99,7 +101,10 @@ extension SearchPlanExecutor {
             return nil
         }
         let mayBeStudio = plan.companies.allSatisfy { $0 == name }
-        if let reading = try await reading(of: name, mediaType: plan.mediaType, mayBeStudio: mayBeStudio) {
+        let minimum = plan.list == nil ? 0 : NameEvidence.minimumBesideListWord(for: plan.mediaType)
+        if let reading = try await reading(
+            of: name, mediaType: plan.mediaType, mayBeStudio: mayBeStudio, minimum: minimum
+        ) {
             return reading
         }
         // "Best Batman" asks for Batman, but only once nothing is called "Best Batman".
@@ -107,14 +112,17 @@ extension SearchPlanExecutor {
         guard core != name, !core.isEmpty else {
             return nil
         }
-        return try await reading(of: core, mediaType: plan.mediaType, mayBeStudio: mayBeStudio)
+        return try await reading(
+            of: core, mediaType: plan.mediaType, mayBeStudio: mayBeStudio, minimum: minimum
+        )
     }
 
     /// The best supported reading of a name. See ``NameEvidence``.
     private func reading(
         of name: String,
         mediaType: SearchPlan.MediaType?,
-        mayBeStudio: Bool
+        mayBeStudio: Bool,
+        minimum: Double
     ) async throws -> NameReading? {
         async let namedPerson = person(named: name, crewRole: nil)
         async let namedTitles = searchTitles(name, mediaType: mediaType)
@@ -132,10 +140,10 @@ extension SearchPlanExecutor {
             named: name,
             mediaType: mediaType
         ),
-            studio.evidence > evidence {
+           studio.evidence > max(evidence, minimum) {
             return .studio(studio.ids)
         }
-        return best?.reading
+        return evidence >= minimum ? best?.reading : nil
     }
 
     /// The companies of a name, and the evidence that they are what it means.
@@ -196,12 +204,17 @@ extension SearchPlanExecutor {
         var isRelaxed = Self.sanitizedRuntime(plan.runtimeMaxMinutes) != nil || plan.moodTerm != nil
             || !plan.companies.isEmpty
 
-        if let bounds = plan.date.map(yearBounds(for:)) {
+        if let bounds = bounds(for: plan) {
             let isWithinDate = titles.narrow(
                 movies: { isReleased($0.releaseDate, within: bounds) },
                 tvSeries: { isReleased($0.firstAirDate, within: bounds) }
             )
             isRelaxed = isRelaxed || !isWithinDate
+        }
+        if let window = releaseWindow(for: plan) {
+            let isAsked = titles.tvSeries.isEmpty ? { _ in true } : try await isTVSeriesAsked(for: plan)
+            let hasAsked = titles.narrow(movies: { window.contains($0.releaseDate) }, tvSeries: isAsked)
+            isRelaxed = isRelaxed || !hasAsked
         }
         let genreIDs = try await resolveGenres(plan.genres, mediaType: plan.mediaType, into: &degradations)
         let hasGenres = titles.narrow(

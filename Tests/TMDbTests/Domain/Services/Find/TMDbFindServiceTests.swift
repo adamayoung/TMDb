@@ -86,7 +86,7 @@ struct TMDbFindServiceTests {
     }
 
     @Test("find when errors throws error")
-    func findWhenErrorsThrowsError() async throws {
+    func findWhenErrorsThrowsError() async {
         let externalID = "invalid"
         let externalSource = ExternalSource.imdbID
         apiClient.addResponse(.failure(.unknown))
@@ -97,7 +97,7 @@ struct TMDbFindServiceTests {
     }
 
     @Test("find with empty external ID throws bad request and performs no request")
-    func findWithEmptyExternalIDThrowsBadRequest() async throws {
+    func findWithEmptyExternalIDThrowsBadRequest() async {
         await #expect(throws: TMDbError.badRequest(TMDbErrorContext(statusMessage: "External ID must not be empty"))) {
             _ = try await service.find(externalID: "", externalSource: .imdbID)
         }
@@ -106,7 +106,7 @@ struct TMDbFindServiceTests {
     }
 
     @Test("find with whitespace external ID throws bad request and performs no request")
-    func findWithWhitespaceExternalIDThrowsBadRequest() async throws {
+    func findWithWhitespaceExternalIDThrowsBadRequest() async {
         await #expect(throws: TMDbError.badRequest(TMDbErrorContext(statusMessage: "External ID must not be empty"))) {
             _ = try await service.find(externalID: "  \n ", externalSource: .imdbID)
         }

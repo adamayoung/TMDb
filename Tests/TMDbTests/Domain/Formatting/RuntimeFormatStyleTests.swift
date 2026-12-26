@@ -174,8 +174,10 @@ struct RuntimeFormatStyleTests {
     @Test("Duration convenience formatted accessor")
     func durationConvenience() {
         let runtime = minutes(139)
-        let result = runtime.formatted(.runtimeStyle(.abbreviated, displayUnit: .minutesOnly)
-            .locale(locale))
+        let result = runtime.formatted(
+            .runtimeStyle(.abbreviated, displayUnit: .minutesOnly)
+                .locale(locale)
+        )
         #expect(result == "139 min")
     }
 

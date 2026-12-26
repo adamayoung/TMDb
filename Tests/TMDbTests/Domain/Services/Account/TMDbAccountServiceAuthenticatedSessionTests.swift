@@ -43,7 +43,7 @@ struct TMDbAccountServiceAuthenticatedSessionTests { // swiftlint:disable:this t
     }
 
     @Test("authenticatedSession(for:) propagates an error from details")
-    func authenticatedSessionForSessionPropagatesError() async throws {
+    func authenticatedSessionForSessionPropagatesError() async {
         apiClient.addResponse(.failure(.unauthorised()))
 
         await #expect(throws: TMDbError.unauthorised()) {

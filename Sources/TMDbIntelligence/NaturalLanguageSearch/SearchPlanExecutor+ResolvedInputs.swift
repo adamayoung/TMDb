@@ -24,8 +24,16 @@ extension SearchPlanExecutor {
         var originalLanguage: String?
         var originCountry: String?
         var bounds: (from: Int, to: Int)?
+        /// The release dates a list word beside a name or nationality asks for.
+        var releaseWindow: ReleaseWindow?
         var runtimeMax: Int?
         var minRating: Double?
+
+        /// Whether the plan says whose titles, or where from, a list word narrows.
+        var hasSubject: Bool {
+            !studioIDs.isEmpty || !castIDs.isEmpty || !crewIDs.isEmpty
+                || originalLanguage != nil || originCountry != nil
+        }
 
         /// Whether there is nothing to filter by.
         var isEmpty: Bool {
@@ -44,7 +52,10 @@ extension SearchPlanExecutor {
         ) -> ResolvedInputs {
             var inputs = self
             if companies { inputs.companyIDs = [] }
-            if dropBounds { inputs.bounds = nil }
+            if dropBounds {
+                inputs.bounds = nil
+                inputs.releaseWindow = nil
+            }
             if genres { inputs.genreIDs = [] }
             if runtime { inputs.runtimeMax = nil }
             if rating { inputs.minRating = nil }
@@ -81,7 +92,7 @@ extension SearchPlanExecutor {
         let cast = plan.crewRole == nil ? people.filter(\.isActor) : []
         let crew = plan.crewRole == nil ? people.filter { !$0.isActor } : people
 
-        return ResolvedInputs(
+        var inputs = ResolvedInputs(
             genreIDs: genreIDs,
             companyIDs: companyIDs,
             studioIDs: studioIDs,
@@ -89,10 +100,14 @@ extension SearchPlanExecutor {
             crewIDs: crew.map(\.id),
             originalLanguage: Self.nonBlank(plan.originalLanguage),
             originCountry: Self.nonBlank(plan.originCountry),
-            bounds: plan.date.map(yearBounds(for:)),
+            bounds: bounds(for: plan),
             runtimeMax: Self.sanitizedRuntime(plan.runtimeMaxMinutes),
             minRating: Self.sanitizedRating(minRating)
         )
+        if inputs.hasSubject {
+            inputs.releaseWindow = releaseWindow(for: plan)
+        }
+        return inputs
     }
 
     ///
@@ -110,7 +125,7 @@ extension SearchPlanExecutor {
             current = current.dropping(companies: true)
             ladder.append(current)
         }
-        if current.bounds != nil {
+        if current.bounds != nil || current.releaseWindow != nil {
             current = current.dropping(bounds: true)
             ladder.append(current)
         }

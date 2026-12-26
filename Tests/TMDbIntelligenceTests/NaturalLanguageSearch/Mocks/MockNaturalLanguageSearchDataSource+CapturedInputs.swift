@@ -29,6 +29,10 @@ extension MockNaturalLanguageSearchDataSource {
         withLock { $0.lastCuratedTVKind }
     }
 
+    var lastTrendingPeopleWindow: TrendingTimeWindowFilterType? {
+        withLock { $0.lastTrendingPeopleWindow }
+    }
+
     var searchMoviesQueries: [String] {
         withLock { $0.searchMoviesQueries }
     }

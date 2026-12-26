@@ -53,7 +53,7 @@ struct TMDbMovieServiceListsTests {
     }
 
     @Test("recommendations when errors throws error")
-    func recommendationsWhenErrorsThrowsError() async throws {
+    func recommendationsWhenErrorsThrowsError() async {
         let movieID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -91,7 +91,7 @@ struct TMDbMovieServiceListsTests {
     }
 
     @Test("similar when errors throws error")
-    func similarWhenErrorsThrowsError() async throws {
+    func similarWhenErrorsThrowsError() async {
         let movieID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -130,7 +130,7 @@ struct TMDbMovieServiceListsTests {
     }
 
     @Test("nowPlaying when errors throws error")
-    func nowPlayingWhenErrorsThrowsError() async throws {
+    func nowPlayingWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -166,7 +166,7 @@ struct TMDbMovieServiceListsTests {
     }
 
     @Test("popular when errors throws error")
-    func popularWhenErrorsThrowsError() async throws {
+    func popularWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown)).self
 
         await #expect(throws: TMDbError.unknown) {
@@ -204,7 +204,7 @@ struct TMDbMovieServiceListsTests {
     }
 
     @Test("topRated when errors throws error")
-    func topRatedWhenErrorsThrowsError() async throws {
+    func topRatedWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -242,7 +242,7 @@ struct TMDbMovieServiceListsTests {
     }
 
     @Test("upcoming when errors throws error")
-    func upcomingWhenErrorsThrowsError() async throws {
+    func upcomingWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -279,7 +279,7 @@ struct TMDbMovieServiceListsTests {
     }
 
     @Test("lists when errors throws error")
-    func listsWhenErrorsThrowsError() async throws {
+    func listsWhenErrorsThrowsError() async {
         let movieID = 1
         apiClient.addResponse(.failure(.unknown))
 

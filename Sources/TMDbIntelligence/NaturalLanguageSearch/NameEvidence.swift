@@ -15,7 +15,7 @@ import TMDb
 /// TMDb has a person for nearly any word, so finding one proves little: "Rocky"
 /// finds Rocky Carroll, and "Marvel" Elizabeth Marvel. What tells the readings
 /// apart is how well known each is. Titles and studios have votes for that. People
-/// only have a popularity, which is converted to the same scale. ADR-0035 has the
+/// only have a popularity, which is converted to the same scale. ADR-0036 has the
 /// names each number was chosen by.
 ///
 enum NameEvidence {
@@ -24,15 +24,26 @@ enum NameEvidence {
     /// with three times these votes to beat it.
     static let decisive = 5000.0
 
+    /// How many votes a person's popularity is worth. Series get about a quarter of
+    /// the votes films do.
+    private static func votesPerPopularity(for mediaType: SearchPlan.MediaType?) -> Double {
+        mediaType == .tv ? 150 : 600
+    }
+
+    /// The least that counts beside a list word, which is a person of popularity 1.
+    /// "popular X movies" can be answered with the popular list, and that is better
+    /// than somebody nobody knows.
+    static func minimumBesideListWord(for mediaType: SearchPlan.MediaType?) -> Double {
+        votesPerPopularity(for: mediaType)
+    }
+
     /// How well known a person is, counted in votes.
     ///
     /// Having the whole name counts ten times as much as sharing a part of it, so
-    /// "Cher" is Cher while "Lucy" is not Lucy Liu. Series get about a quarter of
-    /// the votes films do.
+    /// "Cher" is Cher while "Lucy" is not Lucy Liu.
     static func person(_ person: PersonListItem, name: String, mediaType: SearchPlan.MediaType?) -> Double {
-        let votesPerPopularity = mediaType == .tv ? 150.0 : 600.0
         let hasWholeName = [person.name, person.originalName].contains { TitleMatch(title: $0, query: name) == .exact }
-        return (person.popularity ?? 0) * votesPerPopularity * (hasWholeName ? 10 : 1)
+        return (person.popularity ?? 0) * votesPerPopularity(for: mediaType) * (hasWholeName ? 10 : 1)
     }
 
     /// The votes of the best known title of this name, or nil when no title has it.

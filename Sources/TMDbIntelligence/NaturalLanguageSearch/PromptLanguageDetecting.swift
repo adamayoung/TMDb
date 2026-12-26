@@ -46,6 +46,11 @@ protocol PromptLanguageDetecting: Sendable {
     /// A fresh `NLLanguageRecognizer` is created per call (it is stateful and not
     /// `Sendable`), keeping this type a safe `Sendable` value.
     ///
+    /// The recognizer weighs every word, so a foreign title or name outvotes the
+    /// English around it: "cast of La vita è bella" is Italian to it, and "Meg Ryan
+    /// films" Hungarian. So it is given only the words around a title, where the
+    /// prompt has a phrase that marks one, and is not always believed about a name.
+    ///
     @available(iOS 16.0, macOS 13.0, watchOS 9.0, tvOS 16.0, visionOS 1.0, *)
     struct NLLanguageRecognizerPromptDetector: PromptLanguageDetecting {
 
@@ -58,28 +63,35 @@ protocol PromptLanguageDetecting: Sendable {
         /// a confident non-English reading routes away from the English planner.
         private let minimumConfidence: Double
 
+        /// Languages other than English that use the words "films" or "movies".
+        /// "Beste Nederlandse films" has the same shape as "Meg Ryan films", so for
+        /// these the recognizer is believed.
+        private static let languagesWithFilms: Set<NLLanguage> = [.french, .dutch, .german, .catalan]
+
         init(minimumWordCount: Int = 3, minimumConfidence: Double = 0.85) {
             self.minimumWordCount = minimumWordCount
             self.minimumConfidence = minimumConfidence
         }
 
         func isConfidentlyNonEnglish(_ prompt: String) -> Bool {
-            let wordCount = prompt.split(whereSeparator: \.isWhitespace).count
+            let text = SearchPlanLexicon.questionWords(in: prompt) ?? prompt
+            let wordCount = text.split(whereSeparator: \.isWhitespace).count
             guard wordCount >= minimumWordCount else {
                 return false
             }
 
             let recognizer = NLLanguageRecognizer()
-            recognizer.processString(prompt)
+            recognizer.processString(text)
 
             guard let (language, confidence) = recognizer
                 .languageHypotheses(withMaximum: 1)
-                .max(by: { $0.value < $1.value })
+                .max(by: { $0.value < $1.value }),
+                language != .english, confidence >= minimumConfidence
             else {
                 return false
             }
 
-            return language != .english && confidence >= minimumConfidence
+            return Self.languagesWithFilms.contains(language) || !SearchPlanLexicon.isNameBeforePlural(prompt)
         }
 
     }

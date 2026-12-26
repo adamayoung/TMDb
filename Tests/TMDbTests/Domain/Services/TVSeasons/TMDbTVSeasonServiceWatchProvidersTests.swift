@@ -49,7 +49,7 @@ struct TMDbTVSeasonServiceWatchProvidersTests {
     }
 
     @Test("watchProviders when errors throws error")
-    func watchProvidersWhenErrorsThrowsError() async throws {
+    func watchProvidersWhenErrorsThrowsError() async {
         let seasonNumber = 2
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))

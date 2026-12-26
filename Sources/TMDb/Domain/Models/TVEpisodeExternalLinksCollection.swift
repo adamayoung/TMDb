@@ -12,7 +12,7 @@ import Foundation
 /// IDs and links for a TV episode.
 ///
 public struct TVEpisodeExternalLinksCollection: Identifiable,
-Codable, Equatable, Hashable, Sendable {
+                                                Codable, Equatable, Hashable, Sendable {
 
     ///
     /// The TMDb TV episode identifier.

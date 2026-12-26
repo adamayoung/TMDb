@@ -191,7 +191,7 @@ struct TMDbV4AccountServiceTests {
     // MARK: - validation
 
     @Test("an empty account object id throws bad request without a call")
-    func emptyAccountObjectIDThrows() async throws {
+    func emptyAccountObjectIDThrows() async {
         await #expect(throws: TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Account object ID must not be empty")
         )) {
@@ -202,7 +202,7 @@ struct TMDbV4AccountServiceTests {
     }
 
     @Test("an empty access token throws bad request without a call")
-    func emptyAccessTokenThrows() async throws {
+    func emptyAccessTokenThrows() async {
         await #expect(throws: TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Access token must not be empty")
         )) {
@@ -213,7 +213,7 @@ struct TMDbV4AccountServiceTests {
     }
 
     @Test("an API error is passed through")
-    func apiErrorPassesThrough() async throws {
+    func apiErrorPassesThrough() async {
         apiClient.addResponse(.failure(.unauthorised(TMDbErrorContext(statusMessage: "nope"))))
 
         await #expect(throws: TMDbError.unauthorised(TMDbErrorContext(statusMessage: "nope"))) {

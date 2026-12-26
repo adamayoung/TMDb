@@ -62,15 +62,24 @@ extension SearchPlanExecutor {
     /// - Parameters:
     ///   - title: The title as typed.
     ///   - mediaType: The kind of title asked for, if the prompt said.
+    ///   - preferredType: The kind to choose when both kinds have a known title of
+    ///     this name. Unlike `mediaType` it rules nothing out.
     ///   - released: The years the title was released in, if the prompt said.
     func resolveShow(
         title: String,
         mediaType: SearchPlan.MediaType?,
+        preferring preferredType: SearchPlan.MediaType? = nil,
         released: (from: Int, to: Int)? = nil
     ) async throws -> ResolvedShow? {
         var title = title
         var released = released
-        var closest = try await bestCandidate(title: title, released: released, mediaType: mediaType)
+
+        func bestMatch(for title: String, released: (from: Int, to: Int)?) async throws -> Candidate? {
+            let best = try await bestCandidates(title: title, released: released, mediaType: mediaType)
+            return Self.choose(movie: best.movie, tvSeries: best.tvSeries, preferring: preferredType)
+        }
+
+        var closest = try await bestMatch(for: title, released: released)
 
         let words = title.split(whereSeparator: \.isWhitespace).map(String.init)
         if closest?.isExact != true, words.count > 1,
@@ -78,7 +87,7 @@ extension SearchPlanExecutor {
            SearchPlanLexicon.isYear(last), let year = Int(last) {
             title = words.dropLast().joined(separator: " ")
             released = (from: year, to: year)
-            let withoutYear = try await bestCandidate(title: title, released: released, mediaType: mediaType)
+            let withoutYear = try await bestMatch(for: title, released: released)
             if closest == nil || withoutYear?.isExact == true {
                 closest = withoutYear
             }
@@ -89,7 +98,7 @@ extension SearchPlanExecutor {
             guard closest?.isExact != true else {
                 break
             }
-            let respelled = try await bestCandidate(title: respelledTitle, released: released, mediaType: mediaType)
+            let respelled = try await bestMatch(for: respelledTitle, released: released)
             if let respelled, respelled.score > max(scoreToBeat, closest?.score ?? 0) {
                 closest = respelled
             }
@@ -110,22 +119,20 @@ extension SearchPlanExecutor {
         let score: Double
 
         var isExact: Bool {
-            match == .exact || match == .exactIgnoringArticles
+            match.isExact
         }
     }
 
-    /// When the media type is known the matching endpoint is used; when it is
-    /// ambiguous (e.g. "cast of Breaking Bad") the best movie and best TV candidate
-    /// are compared, so "Breaking Bad" resolves to the series rather than the "El
-    /// Camino" movie.
+    /// The best movie and the best TV series for a title, or only one of them when
+    /// the media type is known.
     ///
     /// Results from the `released` years are preferred, but years that match none
     /// are ignored.
-    private func bestCandidate(
+    private func bestCandidates(
         title: String,
         released: (from: Int, to: Int)?,
         mediaType: SearchPlan.MediaType?
-    ) async throws -> Candidate? {
+    ) async throws -> (movie: Candidate?, tvSeries: Candidate?) {
         async let movieResults = mediaType == .tv ? [] : dataSource.searchMovies(query: title)
         async let tvResults = mediaType == .movie ? [] : dataSource.searchTVSeries(query: title)
         var movies = try await movieResults
@@ -144,12 +151,32 @@ extension SearchPlanExecutor {
             .map { Candidate(show: .movie($0.id), match: $0.match, score: $0.score) }
         let tv = Self.best(tvSeries, query: title, names: { [$0.name, $0.originalName] })
             .map { Candidate(show: .tvSeries($0.id), match: $0.match, score: $0.score) }
-        guard let movie, let tv else {
-            return movie ?? tv
-        }
-        // A tie resolves in favour of the movie.
-        return tv.score > movie.score ? tv : movie
+        return (movie, tv)
     }
+
+    /// Chooses between a movie and a TV series, so "Breaking Bad" resolves to the
+    /// series rather than the "El Camino" movie. A tie goes to the movie.
+    ///
+    /// An exact title of the preferred kind is kept unless the other is far better
+    /// known: "shows like Fargo" means the series (3,596 votes, against 9,749 for
+    /// the film), and "movies like Stranger Things" does not mean the 2013 film (86,
+    /// against 22,369).
+    private static func choose(
+        movie: Candidate?,
+        tvSeries: Candidate?,
+        preferring preferredType: SearchPlan.MediaType?
+    ) -> Candidate? {
+        guard let movie, let tvSeries else {
+            return movie ?? tvSeries
+        }
+        let movieAdvantage = preferredType == .movie && movie.isExact ? preferredTypeAdvantage : 1
+        let tvAdvantage = preferredType == .tv && tvSeries.isExact ? preferredTypeAdvantage : 1
+        return tvSeries.score * tvAdvantage > movie.score * movieAdvantage ? tvSeries : movie
+    }
+
+    /// Twenty keeps the series "Limitless", with a twelfth of the film's votes, and
+    /// lets go of the film "Bates Motel", with a twentieth of the series'.
+    private static let preferredTypeAdvantage = 20.0
 
     /// The best-scoring candidate among the top results, by `TitleMatch.score(voteCount:)`.
     /// Equal scores keep TMDb's order. Only the top 8 results are scanned, so a

@@ -16,6 +16,8 @@ extension NaturalLanguagePlannerIntegrationTests {
 
     @Test("a well-known title or studio is not taken for a person who shares its name", arguments: [
         ("Marvel movies", "Avengers: Infinity War"),
+        ("popular Marvel movies", "Avengers: Infinity War"),
+        ("popular Harry Potter movies", "Harry Potter and the Philosopher's Stone"),
         ("Pixar movies", "Toy Story"),
         ("Disney films", "Moana"),
         ("A24 movies", "Everything Everywhere All at Once"),
@@ -50,7 +52,10 @@ extension NaturalLanguagePlannerIntegrationTests {
     }
 
     @Test("a language gives films in it", arguments: [
-        ("French films", "fr"), ("Japanese films", "ja"), ("Korean movies", "ko"), ("Cantonese movies", "cn"),
+        ("French films", "fr"), ("popular French movies", "fr"), ("Japanese films", "ja"), ("Korean movies", "ko"), (
+            "Cantonese movies",
+            "cn"
+        ),
         ("Norwegian films", "no")
     ])
     func filmsByLanguage(_ prompt: String, code: String) async throws {

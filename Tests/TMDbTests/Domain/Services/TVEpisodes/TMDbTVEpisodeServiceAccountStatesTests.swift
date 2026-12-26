@@ -51,7 +51,7 @@ struct TMDbTVEpisodeServiceAccountStatesTests {
     }
 
     @Test("accountStates when errors throws error")
-    func accountStatesWhenErrorsThrowsError() async throws {
+    func accountStatesWhenErrorsThrowsError() async {
         let episodeNumber = 1
         let seasonNumber = 2
         let tvSeriesID = 1

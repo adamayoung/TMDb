@@ -49,7 +49,7 @@ struct TMDbTVSeriesServiceMediaTests {
     }
 
     @Test("images when errors throws error")
-    func imagesWhenErrorsThrowsError() async throws {
+    func imagesWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -87,7 +87,7 @@ struct TMDbTVSeriesServiceMediaTests {
     }
 
     @Test("video when errors throws error")
-    func videosWhenErrorsThrowsError() async throws {
+    func videosWhenErrorsThrowsError() async {
         let tvSeriesID = 1
         apiClient.addResponse(.failure(.unknown))
 

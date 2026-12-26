@@ -14,7 +14,7 @@ import Foundation
 /// to fetch person details and related data in a single request.
 ///
 public struct PersonDetailsResponse: Equatable, Hashable,
-Sendable {
+                                     Sendable {
 
     ///
     /// The person details.

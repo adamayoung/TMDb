@@ -45,15 +45,23 @@ struct RuleBasedIntentClassifier: IntentClassifying {
             return nil
         }
 
+        if SimilarPrompt.isSomethingLikeTitle(prompt) {
+            return .find
+        }
+
         var families: [SearchPlan.Intent] = []
         // A list cue alongside a genre ("highly rated documentaries") is a browse
         // query, not a curated list — defer it. Pure list cues fire `.list`, and
         // one narrowed by a date or runtime ("popular movies from the 90s") fires
-        // `.browse`, because the curated lists cannot be filtered.
+        // `.browse`, because the curated lists cannot be filtered. Beside a person
+        // ("popular movies with Tom Hanks") the cue only describes their films.
         if SearchPlanLexicon.listKind(in: text) != nil, !SearchPlanLexicon.hasGenre(text) {
+            guard ListRequest.personPrompt(in: prompt) == nil else {
+                return .byPerson
+            }
             families.append(SearchPlanLexicon.isFilteredList(text) ? .browse : .list)
         }
-        if SearchPlanLexicon.isSimilar(text) { families.append(.similar) }
+        if SearchPlanLexicon.isSimilar(text) || SimilarPrompt.isComparison(prompt) { families.append(.similar) }
         if SearchPlanLexicon.isCastOf(text) { families.append(.castOf) }
         if SearchPlanLexicon.crewRoleJob(in: text) != nil { families.append(.crewRole) }
         if isByPerson(prompt: prompt, text: text) { families.append(.byPerson) }

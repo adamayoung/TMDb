@@ -11,7 +11,7 @@ import Foundation
 /// A model representing a TV episode that has been screened theatrically.
 ///
 public struct ScreenedTheatricallyResult: Identifiable, Codable, Equatable,
-Hashable, Sendable {
+                                          Hashable, Sendable {
 
     ///
     /// Episode identifier.

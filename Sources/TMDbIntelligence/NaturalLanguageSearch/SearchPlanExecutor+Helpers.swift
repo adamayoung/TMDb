@@ -80,7 +80,8 @@ extension SearchPlanExecutor {
         return DiscoverMovieFilter(
             originalLanguage: inputs.originalLanguage,
             genres: inputs.genreIDs.isEmpty ? nil : inputs.genreIDs,
-            primaryReleaseYear: inputs.bounds.map(primaryReleaseYear(for:)),
+            primaryReleaseYear: inputs.bounds.map(primaryReleaseYear(for:))
+                ?? inputs.releaseWindow.map(primaryReleaseYear(touching:)),
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
             companies: companies.isEmpty ? nil : companies,
             runtimeMin: Self.runtimeFloor(below: inputs.runtimeMax),
@@ -89,6 +90,11 @@ extension SearchPlanExecutor {
             withCast: inputs.castIDs.isEmpty ? nil : inputs.castIDs,
             withCrew: inputs.crewIDs.isEmpty ? nil : inputs.crewIDs,
             withOriginCountry: inputs.originCountry,
+            // A year holds more French films than fit on a page, so the films outside the
+            // window would leave none of those in it. This also counts a film that is
+            // released again, which the caller drops.
+            releaseDateMin: inputs.releaseWindow?.start,
+            releaseDateMax: inputs.releaseWindow?.end,
             companiesJoin: inputs.studioIDs.isEmpty ? nil : .or
         )
     }
@@ -104,6 +110,8 @@ extension SearchPlanExecutor {
                 firstAirDateMin = startOfYear(bounds.from)
                 firstAirDateMax = endOfYear(bounds.to)
             }
+        } else if plan.list == .upcoming {
+            firstAirDateMin = inputs.releaseWindow?.start
         }
 
         let companies = inputs.studioIDs.isEmpty ? inputs.companyIDs : inputs.studioIDs
@@ -154,7 +162,7 @@ extension SearchPlanExecutor {
         return value
     }
 
-    private func primaryReleaseYear(
+    func primaryReleaseYear(
         for bounds: (from: Int, to: Int)
     ) -> DiscoverMovieFilter.PrimaryReleaseYearFilter {
         bounds.from == bounds.to
@@ -219,7 +227,7 @@ extension SearchPlanExecutor {
         calendar().date(from: DateComponents(year: year, month: 12, day: 31))
     }
 
-    private func year(of date: Date) -> Int {
+    func year(of date: Date) -> Int {
         calendar().component(.year, from: date)
     }
 
@@ -232,7 +240,7 @@ extension SearchPlanExecutor {
     /// This was the local zone, to match a formatter that had no explicit zone
     /// at all. Both are now GMT, so a year boundary round-trips exactly instead
     /// of shifting a day.
-    private func calendar() -> Calendar {
+    func calendar() -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         return calendar
@@ -320,17 +328,6 @@ extension SearchPlanExecutor {
             popularity: crew.popularity,
             isAdultOnly: crew.isAdultOnly
         )
-    }
-
-}
-
-// MARK: - Interpretation
-
-extension SearchPlan {
-
-    /// A short, human-readable restatement of the plan for display.
-    var interpretationText: String? {
-        title
     }
 
 }

@@ -119,7 +119,7 @@ extension TMDbAccountFavouriteServiceTests {
     }
 
     @Test("favouriteMovies when error throws error")
-    func favouriteMoviesWhenErrorThrowsError() async throws {
+    func favouriteMoviesWhenErrorThrowsError() async {
         let accountID = 123
         let session = Session.mock()
         apiClient.addResponse(.failure(.unknown))
@@ -130,7 +130,7 @@ extension TMDbAccountFavouriteServiceTests {
     }
 
     @Test("addFavourite movie returns successfully")
-    func addFavouriteMovieReturnsSuccessfully() async throws {
+    func addFavouriteMovieReturnsSuccessfully() async {
         let movieID = 550
         let accountID = 123
         let session = Session.mock()
@@ -152,7 +152,7 @@ extension TMDbAccountFavouriteServiceTests {
     }
 
     @Test("addFavourite movie when errors throws error")
-    func addFavouriteMovieWhenErrorsThrowsError() async throws {
+    func addFavouriteMovieWhenErrorsThrowsError() async {
         let movieID = 550
         let accountID = 123
         let session = Session.mock()
@@ -166,7 +166,7 @@ extension TMDbAccountFavouriteServiceTests {
     }
 
     @Test("remove favourite movie returns successfully")
-    func removeFavouriteMovieReturnsSuccessfully() async throws {
+    func removeFavouriteMovieReturnsSuccessfully() async {
         let movieID = 550
         let accountID = 123
         let session = Session.mock()
@@ -190,7 +190,7 @@ extension TMDbAccountFavouriteServiceTests {
     }
 
     @Test("removeFavourite movie when errors throws error")
-    func removeFavouriteMovieWhenErrorsThrowsError() async throws {
+    func removeFavouriteMovieWhenErrorsThrowsError() async {
         let movieID = 550
         let accountID = 123
         let session = Session.mock()
@@ -300,7 +300,7 @@ extension TMDbAccountFavouriteServiceTests {
     }
 
     @Test("favouriteTVSeries when error throws error")
-    func favouriteTVSeriesWhenErrorThrowsError() async throws {
+    func favouriteTVSeriesWhenErrorThrowsError() async {
         let accountID = 123
         let session = Session.mock()
         apiClient.addResponse(.failure(.unknown))
@@ -331,7 +331,7 @@ extension TMDbAccountFavouriteServiceTests {
     }
 
     @Test("addFavourite TV series when errors throws error")
-    func addFavouriteTVSeriesWhenErrorsThrowsError() async throws {
+    func addFavouriteTVSeriesWhenErrorsThrowsError() async {
         let tvSeriesID = 101
         let accountID = 123
         let session = Session.mock()
@@ -367,7 +367,7 @@ extension TMDbAccountFavouriteServiceTests {
     }
 
     @Test("removeFavourite TV series when errors throws error")
-    func removeFavouriteTVSeriesWhenErrorsThrowsError() async throws {
+    func removeFavouriteTVSeriesWhenErrorsThrowsError() async {
         let tvSeriesID = 101
         let accountID = 123
         let session = Session.mock()

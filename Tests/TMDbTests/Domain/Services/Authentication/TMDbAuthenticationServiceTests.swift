@@ -37,7 +37,7 @@ struct TMDbAuthenticationServiceTests {
     }
 
     @Test("guestSession when errors throws error")
-    func guestSessionWhenErrorsThrowsError() async throws {
+    func guestSessionWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -58,7 +58,7 @@ struct TMDbAuthenticationServiceTests {
     }
 
     @Test("requestToken when errors throws error")
-    func requestTokenWhenErrorsThrowsError() async throws {
+    func requestTokenWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -112,7 +112,7 @@ struct TMDbAuthenticationServiceTests {
     }
 
     @Test("createSession with token when errors throws error")
-    func createSessionWithTokenWhenErrorsThrowsError() async throws {
+    func createSessionWithTokenWhenErrorsThrowsError() async {
         let token = Token(
             success: true, requestToken: "abc123",
             expiresAt: Date(timeIntervalSince1970: 1_705_956_596)
@@ -125,7 +125,7 @@ struct TMDbAuthenticationServiceTests {
     }
 
     @Test("createSession with token when errors throws error")
-    func createSessionWithTokenWhenRequestTokenErrorsThrowsError() async throws {
+    func createSessionWithTokenWhenRequestTokenErrorsThrowsError() async {
         let token = Token(
             success: true, requestToken: "abc123",
             expiresAt: Date(timeIntervalSince1970: 1_705_956_596)
@@ -159,7 +159,7 @@ struct TMDbAuthenticationServiceTests {
     }
 
     @Test("createSession with v4 access token when errors throws error")
-    func createSessionWithV4AccessTokenWhenErrorsThrowsError() async throws {
+    func createSessionWithV4AccessTokenWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -203,7 +203,7 @@ struct TMDbAuthenticationServiceTests {
     }
 
     @Test("createSession with credential when errors throws error")
-    func createSessionWithCredentialWhenValidateTokenErrorsThrowsError() async throws {
+    func createSessionWithCredentialWhenValidateTokenErrorsThrowsError() async {
         let credential = Credential(username: "test", password: "pass123")
         let token = Token.mock()
 
@@ -240,7 +240,7 @@ struct TMDbAuthenticationServiceTests {
     }
 
     @Test("deleteSession when errors throws error")
-    func deleteSessionWhenErrorsThrowsError() async throws {
+    func deleteSessionWhenErrorsThrowsError() async {
         let session = Session.mock()
         apiClient.addResponse(.failure(.unknown))
 
@@ -274,7 +274,7 @@ struct TMDbAuthenticationServiceTests {
     }
 
     @Test("validateKey when errors throws error")
-    func validateKeyWhenErrorsThrowsError() async throws {
+    func validateKeyWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -283,7 +283,7 @@ struct TMDbAuthenticationServiceTests {
     }
 
     @Test("createSession with empty v4 access token throws bad request and performs no request")
-    func createSessionWithEmptyV4AccessTokenThrowsBadRequest() async throws {
+    func createSessionWithEmptyV4AccessTokenThrowsBadRequest() async {
         await #expect(throws: TMDbError.badRequest(TMDbErrorContext(statusMessage: "Access token must not be empty"))) {
             _ = try await service.createSession(withV4AccessToken: "   ")
         }
@@ -292,7 +292,7 @@ struct TMDbAuthenticationServiceTests {
     }
 
     @Test("createSession with empty username throws bad request and performs no request")
-    func createSessionWithEmptyUsernameThrowsBadRequest() async throws {
+    func createSessionWithEmptyUsernameThrowsBadRequest() async {
         let credential = Credential(username: " ", password: "pass123")
 
         await #expect(throws: TMDbError.badRequest(TMDbErrorContext(statusMessage: "Username must not be empty"))) {
@@ -303,7 +303,7 @@ struct TMDbAuthenticationServiceTests {
     }
 
     @Test("createSession with empty password throws bad request and performs no request")
-    func createSessionWithEmptyPasswordThrowsBadRequest() async throws {
+    func createSessionWithEmptyPasswordThrowsBadRequest() async {
         let credential = Credential(username: "test", password: "")
 
         await #expect(throws: TMDbError.badRequest(TMDbErrorContext(statusMessage: "Password must not be empty"))) {

@@ -1,4 +1,4 @@
-# ADR-0035: Weigh a person, a title and a studio against each other
+# ADR-0036: Weigh a person, a title and a studio against each other
 
 - **Status:** Accepted (in 21.0.0, unreleased)
 - **Date:** 2026-12-25
@@ -30,6 +30,8 @@ look the same.
   and has no place for it.
 - A studio is every company whose name contains the words, joined by OR. It is
   only looked up when the other readings have under 5,000 votes.
+- Beside a list word ("popular Marvel movies") the winner needs the evidence of a
+  person of popularity 1. Below that, the list itself is the better answer.
 - A nationality ("French films", "British tv shows") is a word list in the
   planner. It is a small, closed set, and TMDb finds a person for each of them.
 - Without a language model, "tom hanks movies" is read as a name too. With one,

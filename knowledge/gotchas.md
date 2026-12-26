@@ -961,7 +961,7 @@ members). Every time, `swift build` / `make build-tests` reported **0 errors /
 
 ### swiftlint / swiftformat versions are pinned — drift causes false violations
 
-- CI and local are pinned to **swiftlint 0.63.2 / swiftformat 0.61.1**; CI
+- CI and local are pinned to **swiftlint 0.65.1 / swiftformat 0.64.8**; CI
   downloads the Linux builds of these exact versions.
 - On Linux, use the zip's `swiftlint`, **not `swiftlint-static`**. The static
   build has no SourceKit, so it skips `statement_position` with only a warning
@@ -973,13 +973,24 @@ members). Every time, `swift build` / `make build-tests` reported **0 errors /
   a version-drift artifact (a rule's behaviour changed between versions), **not**
   a real violation. Check `swiftlint version` against the pin before editing
   code — don't "fix" a non-issue.
-- Homebrew silently drifts `swiftformat` (seen: 0.62.1 vs the 0.61.1 pin), which
-  then flags **`wrapIfStatementBodies`** on unchanged files *and*, worse, makes
-  the PostToolUse format hook reshape edited files away from CI's output.
-  Reinstall the pin to `~/.local/bin` (which precedes Homebrew on `PATH`, like
-  the swiftlint pin) from the release CI pins:
-  `curl -fsSL https://github.com/nicklockwood/SwiftFormat/releases/download/0.61.1/swiftformat.zip`,
-  unzip, and `install` the binary to `~/.local/bin/swiftformat`.
+- Homebrew only ships the latest release, so a local `brew upgrade` can move
+  past the pins. `make lint` then fails on unchanged files *and*, worse, the
+  PostToolUse format hook reshapes edited files away from CI's output. Either
+  move the pins (`ci.yml`, `code-style.md` and this entry) and fix what the new
+  versions flag, or install the pinned release to `~/.local/bin`, which precedes
+  Homebrew on `PATH`:
+  `curl -fsSL https://github.com/nicklockwood/SwiftFormat/releases/download/<version>/swiftformat.zip`,
+  unzip, and `install` the binary to `~/.local/bin/swiftformat`. A pinned copy
+  left there after the pins move shadows Homebrew's newer one.
+- When moving the swiftformat pin, run swiftlint on the reformatted tree too:
+  the two can disagree. As of 0.64.8, `--varattributes same-line` also pulled
+  attributes with arguments onto the declaration's line (`@Guide(…) var x`),
+  which swiftlint's `attributes` rule rejects; `--complexattributes prev-line`
+  settles it.
+- `.swiftformat` disables `extensionAttributes` (new in 0.64) on purpose. It
+  hoists an attribute shared by every member onto the extension, so a member's
+  `@available(*, deprecated)` would silently cover anything added to that
+  extension later.
 
 ### `.swift-version` is SwiftFormat's `--swiftversion`, not an inert marker
 
@@ -1048,6 +1059,28 @@ A name it returns is a guess to check, not a span to trust. What it gave:
 The wording around the name changes the answer: "what has Michael B. Jordan been
 in" gives the whole name. See
 [ADR-0034](decisions/0034-prompt-shape-before-name-recognition.md).
+
+### `NLLanguageRecognizer` goes by the title or name, not the question around it
+
+*2026-12-25, macOS 27.3, from issue 617.* The recognizer weighs every word, so in
+a short prompt a foreign title outvotes the English. Some names do it alone, with
+no foreign word in the prompt:
+
+| Prompt | Language | Confidence |
+| --- | --- | --- |
+| cast of La vita è bella | Italian | 0.99 |
+| who directed Das Leben der Anderen | German | 1.00 |
+| Meg Ryan films | Hungarian | 0.87 |
+| Uma Thurman movies | Portuguese | 0.90 |
+| Jan de Bont films | Dutch | 0.98 |
+| Beste Nederlandse films | Dutch | 1.00 |
+| Les meilleurs films | French | 0.91 |
+
+So give it the words around the title, not the whole prompt. "show me the cast of"
+is never read as foreign, while "wie was de producer of" still is. An English
+phrase alone does not prove a prompt English: "producer of" is also Dutch for
+"producer or". For "X films" no cut-off separates names from real Dutch and
+French. See `SearchPlanLexicon+EnglishPhrasing.swift`.
 
 ### `canImport` is not an availability test — and FoundationModels is unavailable per *symbol*
 

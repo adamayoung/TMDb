@@ -162,7 +162,7 @@ struct SearchPlanExecutorTitleYearTests {
             SearchPlan(intent: .similar, title: "Alien", date: .decade(1980))
         )
 
-        #expect(dataSource.recommendedMoviesIDs == [348])
+        #expect(Set(dataSource.recommendedMoviesIDs) == [348])
         #expect(result.movies.map(\.id) == [679])
     }
 

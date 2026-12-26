@@ -37,12 +37,13 @@ enum NLSFixture {
         id: Int,
         name: String = "Series",
         originalName: String? = nil,
+        genreIDs: [Genre.ID] = [],
         year: Int? = nil,
         votes: Int? = nil
     ) -> TVSeriesListItem {
         TVSeriesListItem(
             id: id, name: name, originalName: originalName ?? name, originalLanguage: "en",
-            overview: "", genreIDs: [], firstAirDate: year.map { date(year: $0) },
+            overview: "", genreIDs: genreIDs, firstAirDate: year.map { date(year: $0) },
             originCountries: [], voteCount: votes
         )
     }

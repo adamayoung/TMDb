@@ -22,7 +22,7 @@ import TMDbIntelligence
 /// guarded by a lock.
 ///
 public final class MockNaturalLanguageSearchService: NaturalLanguageSearchService,
-@unchecked Sendable {
+                                                     @unchecked Sendable {
 
     private let lock = NSLock()
     private var storage = Storage()

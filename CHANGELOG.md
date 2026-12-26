@@ -38,6 +38,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   date range are matched. It is separate from `watchRegion`, which only
   applies to the watch provider filters (#550).
 
+- `SearchPlan.ListKind.trendingThisWeek` (in `TMDbIntelligence`) — TMDb's
+  weekly trending list, which "trending TV shows this week" now asks for.
+  `trending` is still the daily one (#607).
+
 - `AggregateCrewMember.department` — the department a TV series or season
   crew member's jobs are in. TMDb lists a person once for each department they
   worked in, so it can differ from `knownForDepartment`: an actor who directed
@@ -96,6 +100,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   calendar year before the current one (#619). A `switch` over `RelativeDate`
   with no `default:` needs the three new cases. A lone upper bound from the
   on-device model, which used to become `exactYear`, is now `upTo`.
+
+- **Breaking:** `SearchDegradation` (in `TMDbIntelligence`) gains
+  `similarityApproximated`, for a prompt that asks for TV series like a movie or
+  movies like a TV series. A `switch` over it with no `default:` needs the new
+  case. `SearchPlan.mediaType` on a `similar` plan is now always the kind of title
+  to return, so "movies like Inception" gives `movie` where it gave `nil` (#608).
 
 ### Deprecated
 
@@ -252,6 +262,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     movies" and "Cher movies" are still theirs (#606).
   - "French films", "Korean movies" and "British tv shows" return titles in that
     language or from that country. They were read as a person's name (#606).
+  - Both work beside a list word: "popular Marvel movies", "upcoming French
+    films" (#606).
   - "tom hanks movies" returns the same films as "Tom Hanks movies" on a device
     without the on-device model. It was searched for as a title (#606).
   - Words around a name are no longer part of it: "Show me Tom Hanks movies",
@@ -279,6 +291,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     (#615).
   - "90 minutes or less" and "max 90 minutes" are read as a maximum runtime
     (#615).
+  - "shows like Inception" finds the film and returns TV series that share its
+    genres and keywords, instead of recommendations for an unrelated series, and
+    "movies like Breaking Bad" returns movies. TMDb only recommends titles of the
+    same kind, so these results carry the new `similarityApproximated` (#608).
+  - "movies like Inception but scarier" no longer looks for a film of that whole
+    name, "Die Hard but funnier" is read the same way, and "I loved Arrival, any
+    movies like it?" is about *Arrival*. "More movies like that one", with no title
+    in it, has no plan (#608).
+  - "Something Like Summer", with those capitals, finds the film of that name
+    (#608).
+  - A date on "movies like X" is applied to up to three pages of recommendations.
+    "movies like Heat from the 80s" returned one film (#608).
+  - A list word such as "popular" or "highly rated" no longer hides the rest of
+    the prompt. "popular movies with Tom Hanks" and "highly rated Tom Hanks
+    movies" return his films, "upcoming Tom Hanks movies" those not released yet,
+    and "Popular Mechanics for Kids" finds that series. These used to return the
+    general list. The plan's `list` is now also set for a person's films, to say
+    which list word was used (#607).
+  - "upcoming TV shows" returns series that have not started, instead of those
+    on the air now (#607).
+  - "popular movies people love" returns movies instead of people (#607).
+  - A minimum rating now applies to a person's TV series, as it does to their
+    films (#607).
+  - On Apple platforms, an English prompt with a foreign title or name is no
+    longer taken for another language. "cast of La vita è bella", "movies like
+    Cidade de Deus" and "Meg Ryan films" found nothing without the on-device
+    model (#617).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.
