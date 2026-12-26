@@ -41,6 +41,27 @@ struct TVSeriesCastCreditTests {
         #expect(result.firstCreditAirDate == nil)
     }
 
+    @Test("JSON decoding of TVSeriesCastCredit without genre_ids", .tags(.decoding))
+    func decodeWhenGenreIDsMissingReturnsEmptyGenreIDs() throws {
+        let json = """
+        {
+          "id": 69061,
+          "name": "The OA",
+          "original_name": "The OA",
+          "original_language": "en",
+          "overview": "",
+          "origin_country": ["US"],
+          "character": "Self",
+          "credit_id": "58cf92ae9251415a7d0339c3"
+        }
+        """
+
+        let result = try JSONDecoder.theMovieDatabase.decode(TVSeriesCastCredit.self, from: Data(json.utf8))
+
+        #expect(result.id == 69061)
+        #expect(result.genreIDs.isEmpty)
+    }
+
 }
 
 extension TVSeriesCastCreditTests {

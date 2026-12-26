@@ -213,7 +213,7 @@ extension MovieCrewCredit {
         self.originalTitle = try container.decode(String.self, forKey: .originalTitle)
         self.originalLanguage = try container.decode(String.self, forKey: .originalLanguage)
         self.overview = try container.decode(String.self, forKey: .overview)
-        self.genreIDs = try container.decode([Genre.ID].self, forKey: .genreIDs)
+        self.genreIDs = try container.decodeGenreIDs(forKey: .genreIDs)
         self.releaseDate = try container.decodeNonEmptyDateIfPresent(forKey: .releaseDate)
         self.posterPath = try container.decodeIfPresent(URL.self, forKey: .posterPath)
         self.backdropPath = try container.decodeIfPresent(URL.self, forKey: .backdropPath)

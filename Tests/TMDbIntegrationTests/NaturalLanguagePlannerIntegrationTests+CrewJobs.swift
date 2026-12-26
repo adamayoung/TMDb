@@ -31,6 +31,17 @@ extension NaturalLanguagePlannerIntegrationTests {
         #expect(result.degradations.isEmpty)
     }
 
+    /// Both have a credit on a film TMDb has since deleted (#639).
+    @Test("films by somebody with a credit on a deleted film", arguments: [
+        ("Peter Jackson movies", "The Lord of the Rings: The Fellowship of the Ring"),
+        ("movies directed by Lana Wachowski", "The Matrix")
+    ])
+    func filmsBySomebodyWithDeletedFilm(_ prompt: String, included: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(result.movies.contains { $0.title == included })
+    }
+
     @Test("films by a novelist are the ones made from their books")
     func filmsByNovelist() async throws {
         let result = try await search("movies by Stephen King")
