@@ -295,7 +295,8 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     /// The words in front of "movies", "films" or "shows", as typed. Nil when the
     /// prompt does not have that shape.
     private static func wordsBeforeSuffix(prompt: String, normalized: String) -> String? {
-        let core = SearchPlanLexicon.trimmingTrailingSlots(normalized)
+        let prompt = SearchPlanLexicon.droppingLeadingYear(prompt)
+        let core = SearchPlanLexicon.trimmingTrailingSlots(SearchPlanLexicon.droppingLeadingYear(normalized))
         for suffix in SearchPlanLexicon.byPersonSuffixes where core.hasSuffix(suffix) {
             guard let range = prompt.range(of: suffix, options: [.caseInsensitive, .backwards]) else {
                 continue

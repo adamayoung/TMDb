@@ -54,7 +54,8 @@ extension SearchPlanLexicon {
     // MARK: - Cues
 
     static func hasDateCue(_ text: String) -> Bool {
-        contains(text, anyOf: ["decade", "recent", "this year", "classic"])
+        contains(text, anyOf: ["decade", "recent", "classic"])
+            || RelativeDateParser.hasThisYear(text)
             || RelativeDateParser.hasLastYears(text)
             || text.split(separator: " ").map(String.init).contains { isDecade($0) || isYear($0) }
     }
@@ -162,6 +163,18 @@ extension SearchPlanLexicon {
 
     // MARK: - Where a clause starts
 
+    /// Removes "this year's" from the front of "this year's Tom Hanks movies". A
+    /// capital keeps it, as in the title "This Year's Love".
+    static func droppingLeadingYear(_ text: String) -> String {
+        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard words.count > 2, words[1].hasPrefix("y"),
+              ["this year's", "last year's", "past year's"].contains(normalize("\(words[0]) \(words[1])"))
+        else {
+            return text
+        }
+        return words.dropFirst(2).joined(separator: " ")
+    }
+
     /// Removes a trailing date / runtime / rating clause (not genres) from a
     /// normalized string, used to recover the "X movies" shape for classification.
     ///
@@ -191,7 +204,7 @@ extension SearchPlanLexicon {
     /// Markers that are two words, so that "Markie Post" and "Up" stay names.
     private static let pairedSlotStarts: Set = [
         "up to", "prior to", "newer than", "older than", "later than", "earlier than", "shorter than",
-        "less than", "last year", "past year"
+        "less than", "this year", "last year", "past year"
     ]
 
     private static func isSlotStart(_ words: [String], at index: Int) -> Bool {

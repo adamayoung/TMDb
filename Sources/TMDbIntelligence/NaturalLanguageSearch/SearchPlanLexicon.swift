@@ -182,7 +182,7 @@ enum SearchPlanLexicon {
         // Trim a trailing date/runtime/rating clause so "Tom Hanks movies from the
         // 90s" still presents the "X movies" shape (genres are NOT trimmed, so
         // "horror movies" stays a browse query).
-        let core = trimmingTrailingSlots(text)
+        let core = droppingLeadingYear(trimmingTrailingSlots(text))
         for suffix in byPersonSuffixes where core.hasSuffix(suffix) {
             let candidate = String(core.dropLast(suffix.count)).trimmingCharacters(in: .whitespaces)
             if !candidate.isEmpty,

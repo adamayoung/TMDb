@@ -191,6 +191,22 @@ struct NaturalLanguagePlannerIntegrationTests {
         #expect(Set(released) == [Calendar(identifier: .gregorian).component(.year, from: .now) - 1])
     }
 
+    @Test("this year is the current calendar year only", arguments: [
+        "this year's popular movies", "Tom Hanks movies this year"
+    ])
+    func thisYear(_ prompt: String) async throws {
+        let result = try await search(prompt)
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let released = try result.movies.map { try calendar.component(.year, from: #require($0.releaseDate)) }
+        // Early in a year a person may have no film in it, and any of theirs are given instead.
+        if !result.degradations.contains(.relaxedConstraints) {
+            #expect(Set(released) == [Calendar(identifier: .gregorian).component(.year, from: .now)])
+        }
+        #expect(!result.movies.isEmpty)
+    }
+
     @Test("a title that opens with last year finds that film")
     func lastYearInTitle() async throws {
         let result = try await search("Last Year at Marienbad")
