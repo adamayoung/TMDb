@@ -56,7 +56,7 @@ struct SearchPlanExecutor {
             throw NaturalLanguageSearchError.outOfScope
         }
 
-        let plan = Self.normalize(rawPlan)
+        let plan = Self.normalize(rawPlan).answeringFilteredList()
         if let prompt = plan.promptAsTitle {
             return try await executeQuestion(plan, unlessTitled: prompt)
         }

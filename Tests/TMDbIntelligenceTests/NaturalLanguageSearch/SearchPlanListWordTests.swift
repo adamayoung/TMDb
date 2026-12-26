@@ -150,7 +150,6 @@ struct SearchPlanListWordTests {
         ("what is popular today", .popular, nil),
         ("show me the most popular movies of all time", .popular, .movie),
         ("popular kids movies", .popular, .movie),
-        ("popular movies with a twist", .popular, .movie),
         ("Really popular movies", .popular, .movie),
         ("movies popular with teenagers", .popular, .movie),
         ("movies popular with Marvel fans", .popular, .movie),
@@ -160,6 +159,14 @@ struct SearchPlanListWordTests {
         ("popular actors", .popular, .person),
         ("trending people", .trending, .person)
     ]
+
+    /// The executor reports the word, and answers with the list.
+    @Test("a word nobody is called stays in the plan of a list", arguments: [
+        ("popular movies with a twist", "twist"), ("popular movies with subtitles", "subtitles")
+    ])
+    func wordBesideList(_ prompt: String, word: String) {
+        #expect(plan(prompt) == SearchPlan(intent: .byPerson, people: [word], list: .popular))
+    }
 
     @Test("a plain list stays a list and carries no title", arguments: plainLists)
     func plainList(_ prompt: String, kind: SearchPlan.ListKind, mediaType: SearchPlan.MediaType?) {

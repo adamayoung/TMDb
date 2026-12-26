@@ -57,7 +57,9 @@ extension SearchPlanExecutor {
         } else {
             movies = try await discoverMovies(for: plan, relaxing: inputs, into: &degradations)
         }
-        movies = applyExclusions(movies.filter { show != .movie($0.id) }, plan: plan, name: \.title, into: &degradations)
+        movies = applyExclusions(
+            movies.filter { show != .movie($0.id) }, plan: plan, name: \.title, into: &degradations
+        )
         tvSeries = applyExclusions(
             tvSeries.filter { show != .tvSeries($0.id) }, plan: plan, name: \.name, into: &degradations
         )

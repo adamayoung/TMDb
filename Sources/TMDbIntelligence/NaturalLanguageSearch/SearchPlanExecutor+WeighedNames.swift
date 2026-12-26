@@ -23,10 +23,6 @@ struct WeighedNames {
     /// The titles, or the films of a series, that the names are.
     var titles: TitleSearch?
 
-    init(plan: SearchPlan) {
-        self.plan = plan
-    }
-
 }
 
 extension SearchPlan {
@@ -65,7 +61,7 @@ extension SearchPlanExecutor {
             guard let question = question(about: name, written: written, in: plan, prompt: prompt) else {
                 continue
             }
-            if let title = written?.longText, let titles = try await self.titles(called: title, for: plan) {
+            if let title = written?.longText, let titles = try await titles(called: title, for: plan) {
                 names.dropRequestWords(of: request)
                 names.add(.titles(titles, isAlsoPerson: true), for: name)
                 continue

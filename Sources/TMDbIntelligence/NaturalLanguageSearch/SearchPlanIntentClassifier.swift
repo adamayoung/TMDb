@@ -35,7 +35,7 @@ protocol IntentClassifying: Sendable {
 /// It detects each high-precision intent "family" from lexical cues. Exactly one
 /// family → that intent; more than one (mixed intent) → abstain; none → `find`
 /// for a bare query, or abstain when discover/mood cues are present. A prompt whose
-/// genre or mood is understood never gets here: ``GenreRequest`` reads it first.
+/// words are all understood never gets here: ``TitleRequest`` reads it first.
 ///
 struct RuleBasedIntentClassifier: IntentClassifying {
 
@@ -94,7 +94,7 @@ struct RuleBasedIntentClassifier: IntentClassifying {
     }
 
     /// What a list cue asks for. Alongside a genre ("highly rated documentaries") it is
-    /// a browse query, not a curated list, and ``GenreRequest`` reads it. Pure list cues fire
+    /// a browse query, not a curated list, and ``TitleRequest`` reads it. Pure list cues fire
     /// `.list`, and one narrowed by a date or runtime ("popular movies from the 90s")
     /// fires `.browse`, because the curated lists cannot be filtered. Beside a person
     /// ("popular movies with Tom Hanks") the cue only describes their films, and in

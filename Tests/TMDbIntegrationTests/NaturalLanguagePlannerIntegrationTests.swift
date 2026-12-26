@@ -279,11 +279,14 @@ struct NaturalLanguagePlannerIntegrationTests {
         #expect(result.movies.allSatisfy { ($0.voteAverage ?? 0) >= 7 })
     }
 
-    @Test("a word that is not a name gives the list", arguments: [
-        "popular movies by genre", "popular movies with subtitles"
-    ])
-    func listWordWithoutPerson(_ prompt: String) async throws {
-        let result = try await search(prompt)
+    @Test("a word that no name is gives the list")
+    func listWordWithoutName() async throws {
+        #expect(try await search("popular movies by genre").movies.count == 20)
+    }
+
+    @Test("a word that is not a name is reported, and gives the list")
+    func listWordWithoutPerson() async throws {
+        let result = try await search("popular movies with subtitles")
 
         #expect(result.movies.count == 20)
         #expect(result.degradations.contains(.underspecified))

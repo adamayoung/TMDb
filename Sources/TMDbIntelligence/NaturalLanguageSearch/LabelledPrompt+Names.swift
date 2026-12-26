@@ -30,6 +30,7 @@ extension LabelledPrompt {
         }
         let description = Description(
             hasGenre: words.contains { $0.label?.isGenre == true } || moodTerm != nil,
+            hasList: words.contains { $0.label == .phrase },
             hasOther: origin != nil || words.contains { $0.label == .filter && SearchPlanLexicon.isDateWord($0.text) },
             nameCount: runs.count
         )
@@ -50,6 +51,7 @@ extension LabelledPrompt {
     fileprivate struct Description {
 
         let hasGenre: Bool
+        let hasList: Bool
 
         /// Whether it has a nationality or a date.
         let hasOther: Bool
@@ -233,7 +235,7 @@ private struct NameRun {
         "about", "set", "based", "versus", "vs", "near", "where", "when", "while", "than", "using", "into", "my",
         "your", "his", "her", "their", "its", "if", "like", "similar", "because", "been", "but", "it", "he", "she",
         "they", "him", "creator", "creators", "director", "directors", "maker", "makers", "writer", "writers",
-        "people", "actor", "actors", "actress", "actresses", "fans"
+        "genre", "genres", "people", "actor", "actors", "actress", "actresses", "fans"
     ]
 
     // MARK: - Whether it is a name
@@ -264,7 +266,7 @@ private struct NameRun {
             return true
         }
         return description.nameCount > 1 || (description.hasGenre && !beginsWithArticle)
-            || (description.hasOther && !hasPhrase)
+            || (description.hasOther && !hasPhrase) || (description.hasList && hasPhrase && !beginsWithArticle)
     }
 
     func isCertain(beside description: LabelledPrompt.Description) -> Bool {
