@@ -45,6 +45,10 @@ struct RuleBasedIntentClassifier: IntentClassifying {
             return nil
         }
 
+        if SimilarPrompt.isSomethingLikeTitle(prompt) {
+            return .find
+        }
+
         var families: [SearchPlan.Intent] = []
         // A list cue alongside a genre ("highly rated documentaries") is a browse
         // query, not a curated list — defer it. Pure list cues fire `.list`, and
@@ -57,7 +61,7 @@ struct RuleBasedIntentClassifier: IntentClassifying {
             }
             families.append(SearchPlanLexicon.isFilteredList(text) ? .browse : .list)
         }
-        if SearchPlanLexicon.isSimilar(text) { families.append(.similar) }
+        if SearchPlanLexicon.isSimilar(text) || SimilarPrompt.isComparison(prompt) { families.append(.similar) }
         if SearchPlanLexicon.isCastOf(text) { families.append(.castOf) }
         if SearchPlanLexicon.crewRoleJob(in: text) != nil { families.append(.crewRole) }
         if isByPerson(prompt: prompt, text: text) { families.append(.byPerson) }

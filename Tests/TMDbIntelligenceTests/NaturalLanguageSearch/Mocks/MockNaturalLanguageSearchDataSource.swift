@@ -59,6 +59,17 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
         var searchMoviesQueries: [String] = []
         var movieCreditsIDs: [Movie.ID] = []
         var recommendedMoviesIDs: [Movie.ID] = []
+        var recommendedMoviesPages: [Int: [MovieListItem]]?
+        var recommendedMoviesPageNumbers: [Int] = []
+        var recommendedTVSeriesIDs: [TVSeries.ID] = []
+        var traitsResult = TitleTraits(genreIDs: [], keywordIDs: [])
+        var movieTraitsIDs: [Movie.ID] = []
+        var tvSeriesTraitsIDs: [TVSeries.ID] = []
+        var lastMovieSort: MovieSort?
+        var lastTVSort: TVSeriesSort?
+        var tvFilters: [DiscoverTVSeriesFilter] = []
+        var discoverMoviesPages: [Int: [MovieListItem]]?
+        var discoverTVSeriesHandler: (@Sendable (DiscoverTVSeriesFilter, Int) -> [TVSeriesListItem])?
         var searchPeopleQueries: [String] = []
         var searchCompaniesQueries: [String] = []
         var searchAllQueries: [String] = []
@@ -178,10 +189,6 @@ extension MockNaturalLanguageSearchDataSource {
         set { withLock { $0.searchPeopleHandler = newValue } }
     }
 
-    var searchTVSeriesQueries: [String] {
-        withLock { $0.searchTVSeriesQueries }
-    }
-
     /// Thrown from `curatedMovies(_:)`, for exercising failures raised by plan
     /// *execution* rather than by planning.
     var curatedMoviesError: (any Error)? {
@@ -231,11 +238,15 @@ extension MockNaturalLanguageSearchDataSource {
         tvSeriesGenresResult
     }
 
-    func discoverMovies(filter: DiscoverMovieFilter, sortedBy: MovieSort?) async throws -> [MovieListItem] {
+    func discoverMovies(filter: DiscoverMovieFilter, sortedBy: MovieSort?, page: Int?) async throws -> [MovieListItem] {
         let (handler, result) = withLock { storage in
             storage.movieFilters.append(filter)
+            storage.lastMovieSort = sortedBy
             storage.discoverMoviesCallCount += 1
-            return (storage.discoverMoviesHandler, storage.discoverMoviesResult)
+            return (
+                storage.discoverMoviesHandler,
+                storage.discoverMoviesPages.map { $0[page ?? 1] ?? [] } ?? storage.discoverMoviesResult
+            )
         }
 
         return handler?(filter) ?? result
@@ -243,10 +254,16 @@ extension MockNaturalLanguageSearchDataSource {
 
     func discoverTVSeries(
         filter: DiscoverTVSeriesFilter,
-        sortedBy: TVSeriesSort?
+        sortedBy: TVSeriesSort?,
+        page: Int?
     ) async throws -> [TVSeriesListItem] {
         withLock { storage in
             storage.lastTVFilter = filter
+            storage.lastTVSort = sortedBy
+            storage.tvFilters.append(filter)
+            if let handler = storage.discoverTVSeriesHandler {
+                return handler(filter, page ?? 1)
+            }
             return storage.discoverTVSeriesResult
         }
     }
@@ -295,15 +312,34 @@ extension MockNaturalLanguageSearchDataSource {
         return result
     }
 
-    func recommendedMovies(forMovie id: Movie.ID) async throws -> [MovieListItem] {
+    func recommendedMovies(forMovie id: Movie.ID, page: Int) async throws -> [MovieListItem] {
         withLock { storage in
             storage.recommendedMoviesIDs.append(id)
-            return storage.recommendedMoviesResult
+            storage.recommendedMoviesPageNumbers.append(page)
+            return storage.recommendedMoviesPages.map { $0[page] ?? [] }
+                ?? (page == 1 ? storage.recommendedMoviesResult : [])
         }
     }
 
-    func recommendedTVSeries(forTVSeries id: TVSeries.ID) async throws -> [TVSeriesListItem] {
-        recommendedTVSeriesResult
+    func recommendedTVSeries(forTVSeries id: TVSeries.ID, page: Int) async throws -> [TVSeriesListItem] {
+        withLock { storage in
+            storage.recommendedTVSeriesIDs.append(id)
+            return page == 1 ? storage.recommendedTVSeriesResult : []
+        }
+    }
+
+    func traits(ofMovie id: Movie.ID) async throws -> TitleTraits {
+        withLock { storage in
+            storage.movieTraitsIDs.append(id)
+            return storage.traitsResult
+        }
+    }
+
+    func traits(ofTVSeries id: TVSeries.ID) async throws -> TitleTraits {
+        withLock { storage in
+            storage.tvSeriesTraitsIDs.append(id)
+            return storage.traitsResult
+        }
     }
 
     func tvSeriesCredits(forPerson id: Person.ID) async throws -> PersonTVSeries {

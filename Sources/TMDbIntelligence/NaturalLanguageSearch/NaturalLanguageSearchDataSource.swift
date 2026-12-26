@@ -26,13 +26,15 @@ protocol NaturalLanguageSearchDataSource: Sendable {
     /// Discovers movies matching a filter.
     func discoverMovies(
         filter: DiscoverMovieFilter,
-        sortedBy: MovieSort?
+        sortedBy: MovieSort?,
+        page: Int?
     ) async throws -> [MovieListItem]
 
     /// Discovers TV series matching a filter.
     func discoverTVSeries(
         filter: DiscoverTVSeriesFilter,
-        sortedBy: TVSeriesSort?
+        sortedBy: TVSeriesSort?,
+        page: Int?
     ) async throws -> [TVSeriesListItem]
 
     /// Searches for movies by title.
@@ -54,10 +56,16 @@ protocol NaturalLanguageSearchDataSource: Sendable {
 
     /// Recommended movies for a movie (TMDb's "recommendations", which are higher
     /// relevance than the keyword-based "similar" endpoint).
-    func recommendedMovies(forMovie id: Movie.ID) async throws -> [MovieListItem]
+    func recommendedMovies(forMovie id: Movie.ID, page: Int) async throws -> [MovieListItem]
 
     /// Recommended TV series for a TV series.
-    func recommendedTVSeries(forTVSeries id: TVSeries.ID) async throws -> [TVSeriesListItem]
+    func recommendedTVSeries(forTVSeries id: TVSeries.ID, page: Int) async throws -> [TVSeriesListItem]
+
+    /// The genres and keywords of a movie.
+    func traits(ofMovie id: Movie.ID) async throws -> TitleTraits
+
+    /// The genres and keywords of a TV series.
+    func traits(ofTVSeries id: TVSeries.ID) async throws -> TitleTraits
 
     /// The TV series a person appears in and those they have a crew credit on,
     /// each with the most episodes first. Used for "by person" TV queries, since
@@ -85,5 +93,22 @@ protocol NaturalLanguageSearchDataSource: Sendable {
 
     /// Popular people.
     func popularPeople() async throws -> [PersonListItem]
+
+}
+
+extension NaturalLanguageSearchDataSource {
+
+    /// Discovers the first page of movies matching a filter.
+    func discoverMovies(filter: DiscoverMovieFilter, sortedBy: MovieSort?) async throws -> [MovieListItem] {
+        try await discoverMovies(filter: filter, sortedBy: sortedBy, page: nil)
+    }
+
+    /// Discovers the first page of TV series matching a filter.
+    func discoverTVSeries(
+        filter: DiscoverTVSeriesFilter,
+        sortedBy: TVSeriesSort?
+    ) async throws -> [TVSeriesListItem] {
+        try await discoverTVSeries(filter: filter, sortedBy: sortedBy, page: nil)
+    }
 
 }

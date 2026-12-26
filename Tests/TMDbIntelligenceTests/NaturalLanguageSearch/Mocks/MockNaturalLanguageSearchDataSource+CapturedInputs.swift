@@ -45,6 +45,10 @@ extension MockNaturalLanguageSearchDataSource {
         withLock { $0.searchMoviesQueries }
     }
 
+    var searchTVSeriesQueries: [String] {
+        withLock { $0.searchTVSeriesQueries }
+    }
+
     var movieCreditsIDs: [Movie.ID] {
         withLock { $0.movieCreditsIDs }
     }

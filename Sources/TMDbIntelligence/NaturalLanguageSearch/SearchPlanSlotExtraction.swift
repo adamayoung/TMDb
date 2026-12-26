@@ -114,7 +114,9 @@ enum TitleExtractor {
             .joined(separator: " ")
     }
 
-    private static func splitting(_ prompt: String, afterLeads leads: [String]) -> (lead: String, rest: String) {
+    /// Splits a prompt after the phrase that introduces the title. The first part
+    /// keeps whatever came before that phrase.
+    static func splitting(_ prompt: String, afterLeads leads: [String]) -> (lead: String, rest: String) {
         // Leads are written with a straight apostrophe; iOS types a curly one. The
         // match is made on a folded copy and mapped back by character offset, so
         // apostrophes in the rest of the prompt are left as typed.

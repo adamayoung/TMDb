@@ -252,7 +252,11 @@ struct FilteredListTests {
     func lastYearInTitle(_ title: String) {
         #expect(planner.confidentPlan(for: title) == SearchPlan(intent: .find, title: title))
         #expect(planner.confidentPlan(for: "cast of \(title)") == SearchPlan(intent: .castOf, title: title))
-        #expect(planner.confidentPlan(for: "movies like \(title)") == SearchPlan(intent: .similar, title: title))
+        #expect(planner.confidentPlan(for: "movies like \(title)") == SearchPlan(
+            intent: .similar,
+            mediaType: .movie,
+            title: title
+        ))
     }
 
     @Test("a title that ends in a capitalised last year keeps it")
