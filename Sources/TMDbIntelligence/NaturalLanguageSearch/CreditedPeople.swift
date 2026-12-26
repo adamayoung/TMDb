@@ -74,10 +74,10 @@ extension SearchPlan {
         else {
             return
         }
-        // The plan's own names are better than the prompt's words, which can go on after
-        // the name: "directed by steven spielberg about the war".
+        // The prompt's words can go on after the name: "directed by steven spielberg
+        // about the war". Then the plan's own names are better.
         let credits = CreditedPeople.crew(in: prompt).flatMap { credit in
-            let names = people.filter { credit.isFor($0) }
+            let names = credit.isOnlyNames ? [] : people.filter { credit.contains($0) }
             return names.isEmpty ? [credit] : names.map(credit.named)
         }
         let others = people.filter { person in !credits.contains { $0.isFor(person) } }
@@ -98,8 +98,25 @@ extension SearchPlan {
 
 private extension SearchPlan.CrewCredit {
 
-    func isFor(_ person: String) -> Bool {
+    /// Words that have no capital between the parts of a name, or between two names.
+    static let nameJoiners: Set = ["and", "&", "da", "de", "del", "della", "der", "di", "la", "le", "van", "von"]
+
+    /// Whether capitals say that no other words follow the name. Name recognition cuts
+    /// and splits names, so its "Michael" must not replace "Michael B. Jordan".
+    var isOnlyNames: Bool {
+        name.split(separator: " ").allSatisfy { word in
+            word.first?.isLowercase == false || Self.nameJoiners.contains(String(word))
+        }
+    }
+
+    func contains(_ person: String) -> Bool {
         SearchPlanLexicon.contains(SearchPlanLexicon.normalize(name), SearchPlanLexicon.normalize(person))
+    }
+
+    /// Name recognition can also keep the words in front: "directed by Steven Spielberg".
+    func isFor(_ person: String) -> Bool {
+        contains(person)
+            || " \(SearchPlanLexicon.normalize(person))".hasSuffix(" by \(SearchPlanLexicon.normalize(name))")
     }
 
     func named(_ name: String) -> Self {

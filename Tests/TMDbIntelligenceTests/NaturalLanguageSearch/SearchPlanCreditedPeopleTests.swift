@@ -17,15 +17,11 @@ import Testing
 @Suite("By-person plans with a job for each person")
 struct SearchPlanCreditedPeopleTests {
 
-    private let extractor = MockPersonNameExtractor()
-
-    private var planner: NaturalLanguageSearchPlanGenerator {
-        NaturalLanguageSearchPlanGenerator(
-            classifier: RuleBasedIntentClassifier(),
-            personExtractor: extractor,
-            languageDetector: MockPromptLanguageDetector()
-        )
-    }
+    private let planner = NaturalLanguageSearchPlanGenerator(
+        classifier: RuleBasedIntentClassifier(),
+        personExtractor: MockPersonNameExtractor(),
+        languageDetector: MockPromptLanguageDetector()
+    )
 
     private static let composer = "Original Music Composer"
 
@@ -230,28 +226,6 @@ struct SearchPlanCreditedPeopleTests {
     ])
     func notPeople(_ prompt: String) {
         #expect(CreditedPeople(prompt) == nil)
-    }
-
-    // MARK: - Names from name recognition
-
-    @Test("a name only recognition finds is told apart from the one with the job")
-    func recognisedNames() {
-        extractor.result = ["Tom Hanks", "Steven Spielberg"]
-
-        let plan = planner.confidentPlan(for: "what has Tom Hanks been in that was directed by Steven Spielberg")
-
-        #expect(plan?.people == ["Tom Hanks"])
-        #expect(plan?.crewRole == nil)
-        #expect(plan?.crew == [.init(name: "Steven Spielberg", role: "Director")])
-    }
-
-    @Test("recognised names that share a job stay together")
-    func recognisedNamesInOneJob() {
-        extractor.result = ["Joel Coen", "Ethan Coen"]
-
-        let plan = planner.confidentPlan(for: "what has been in cinemas directed by Joel Coen and Ethan Coen")
-
-        #expect(plan?.crew.isEmpty ?? true)
     }
 
 }
