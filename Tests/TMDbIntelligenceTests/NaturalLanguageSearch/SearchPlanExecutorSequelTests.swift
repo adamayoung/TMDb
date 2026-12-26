@@ -11,9 +11,10 @@ import Testing
 @testable import TMDbIntelligence
 
 ///
-/// Numbered sequels whose own title has no number in it. The results, their order
+/// Numbered sequels whose own title has no number in it. The movies, their order
 /// and their vote counts are the live ones from 2026-12-26, trimmed to those that
-/// decide the case.
+/// decide the case. The results for "Rec 3" and "Thor 1", and every TV series, are
+/// made up.
 ///
 @Suite("SearchPlanExecutor sequel")
 struct SearchPlanExecutorSequelTests {
@@ -109,11 +110,11 @@ struct SearchPlanExecutorSequelTests {
     @Test("an unrelated film does not replace one with another number")
     func unrelatedFilmDoesNotReplace() async throws {
         let show = try await resolve("Ocean's 3", movies: [
-            NLSFixture.movie(id: 163, title: "Ocean's Twelve", votes: 7299),
+            NLSFixture.movie(id: 298, title: "Ocean's Thirteen", votes: 7299),
             NLSFixture.movie(id: 205_775, title: "In the Heart of the Sea", votes: 4611)
         ])
 
-        #expect(show == .movie(163))
+        #expect(show == .movie(298))
     }
 
     @Test("the number 1 means the first film")
@@ -124,6 +125,19 @@ struct SearchPlanExecutorSequelTests {
         ])
 
         #expect(show == .movie(10195))
+    }
+
+    @Test("a numbered film with only the series' title is kept when no later film is found")
+    func numberedFilmWithSeriesTitleIsKept() async throws {
+        let starWars = try await resolve("Star Wars 4", movies: [
+            NLSFixture.movie(id: 11, title: "Star Wars", votes: 23413),
+            NLSFixture.movie(id: 1891, title: "The Empire Strikes Back", votes: 19353),
+            NLSFixture.movie(id: 1892, title: "Return of the Jedi", votes: 17750)
+        ])
+        let rambo = try await resolve("Rambo 4", movies: [NLSFixture.movie(id: 7555, title: "Rambo", votes: 4556)])
+
+        #expect(starWars == .movie(11))
+        #expect(rambo == .movie(7555))
     }
 
     @Test("a film that matches on a title the result does not carry is kept")
