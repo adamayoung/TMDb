@@ -139,6 +139,12 @@ New Mutants", "the truman show" and "I Love the 80s" stay whole with no list of
 exceptions. It runs in the executor, not the planner, because titles from the
 on-device model carry the same words.
 
+- **A word that may be the title's own is taken out last.** "New Girl tv show" is
+  looked up as "New Girl" before "Girl", and "the Netflix series New Amsterdam" as
+  "New Amsterdam" before "Amsterdam". Each step can cost another search.
+- **An exact described title needs a fiftieth of the typed one's votes.** Otherwise
+  "the Mario movie" goes from *The Super Mario Bros. Movie* (11,451) to a 2018 film
+  called *Mario* (160).
 - **"Original", "new" and "remake of" pick by date, but only among namesakes with a
   fiftieth of the votes of the best known.** Strict date order picks a 1914
   *Cinderella* (27 votes) and a 2025 *Nosferatu* (1). A fiftieth is as high as the
@@ -148,6 +154,9 @@ on-device model carry the same words.
 - **An exact title with fewer than 10 votes can lose to the described one.** TMDb
   has a 2025 "The Barbie Movie" with one vote. It takes 100 times the score, and
   "The New Avengers" (1976, 53 votes) is not up for it.
+- **"Series" needs a "the" or "tv" to get a plan**, because it is plural too. "Cast
+  of Pedro Pascal series" still gets none. "Cast of the new Pedro Pascal series"
+  does, and finds nothing, because it has the shape of "the new Shogun series".
 - **Known limits.** "The new Little Women" is the 2022 series, not the 2019 film. A
   remake in its first days has too few votes to be "the new" one. "The new Fantastic
   Four" is the 2015 film, because the 2025 one has a longer title.

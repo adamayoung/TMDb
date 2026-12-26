@@ -13,8 +13,8 @@ import TMDb
 /// original Suspiria", "the Netflix show Dark", "Fargo (TV series)".
 ///
 /// The same words can belong to a title ("The New Mutants", "I Love the 80s"), and
-/// the text alone cannot tell. So this is only a second reading, for when TMDb has no
-/// title of the name as typed.
+/// the text alone cannot tell. So this is only for when TMDb has no title of the name
+/// as typed.
 ///
 struct DescribedTitle: Equatable {
 
@@ -25,42 +25,30 @@ struct DescribedTitle: Equatable {
     }
 
     /// The title without the words that describe it.
-    let title: String
+    fileprivate(set) var title: String
 
     /// The kind of title, when a word such as "show" or "film" says so.
-    let mediaType: SearchPlan.MediaType?
+    fileprivate(set) var mediaType: SearchPlan.MediaType?
 
     /// The years it was released in, when the words give a year or decade.
-    let years: ClosedRange<Int>?
+    fileprivate(set) var years: ClosedRange<Int>?
 
-    let release: Release?
+    fileprivate(set) var release: Release?
 
-    /// Fails when nothing describes the title, or when nothing else is there.
-    init?(_ text: String) {
-        var remaining = text.split(whereSeparator: \.isWhitespace).map(String.init)[...]
-        var words = Words()
-        while let count = words.readClosing(remaining) {
-            remaining = remaining.dropLast(count)
+    /// The titles some text may be, from the one that keeps the most words to the one
+    /// that keeps the fewest. "New Girl tv show" is "New Girl", or else the latest
+    /// "Girl". Empty when nothing describes the title.
+    static func readings(of text: String) -> [DescribedTitle] {
+        var reader = Reader(words: text.split(whereSeparator: \.isWhitespace).map(String.init)[...])
+        var readings: [DescribedTitle] = []
+        while let description = reader.nextDescription() {
+            if description.mayBeInTitle, reader.hasDescription {
+                readings.append(reader.reading)
+            }
+            reader.set(aside: description)
         }
-        while let count = words.readOpening(remaining) {
-            remaining = remaining.dropFirst(count)
-        }
-        guard words.areFound else {
-            return nil
-        }
-
-        // In "the Barbie movie" the article goes with "movie". TMDb finds no Barbie
-        // for "the Barbie", and finds "The Office" for "office".
-        if words.endWithKind, remaining.first == "the", remaining.count > 1 {
-            remaining = remaining.dropFirst()
-        }
-        self.title = remaining.joined(separator: " ").trimmingCharacters(in: Self.trailingPunctuation)
-        self.mediaType = words.mediaType
-        self.years = words.years
-        self.release = words.release
+        return reader.hasDescription ? readings + [reader.reading] : []
     }
-
-    private static let trailingPunctuation = CharacterSet(charactersIn: " ,;:–—-")
 
 }
 
@@ -68,85 +56,89 @@ struct DescribedTitle: Equatable {
 
 extension DescribedTitle {
 
-    /// The describing words read so far.
-    private struct Words {
+    /// Words at one end of a title that describe it, and what they say.
+    private struct Description {
 
-        var areFound = false
-        var endWithKind = false
-        var mediaType: SearchPlan.MediaType?
-        var years: ClosedRange<Int>?
-        var release: Release?
-
-        /// Reads a description at the end and returns how many words it takes up, or
-        /// nil when there is none with a title before it.
-        mutating func readClosing(_ words: ArraySlice<String>) -> Int? {
-            guard let last = words.last else {
-                return nil
-            }
-
-            var read = self
-            var count = 1
-            if let kind = DescribedTitle.kind(closing: words) {
-                read.mediaType = mediaType ?? kind.mediaType
-                read.endWithKind = true
-                count = kind.count
-            } else if let decade = SearchPlanLexicon.decadeStart(SearchPlanLexicon.normalize(last)) {
-                read.years = years ?? decade ... decade + 9
-            } else if !DescribedTitle.isLowercase(last, "again") {
-                return nil
-            }
-
-            // "Fargo the series", "Batman the 60s".
-            if words.dropLast(count).last.map(SearchPlanLexicon.normalize) == "the" {
-                count += 1
-            }
-            guard DescribedTitle.isTitle(words.dropLast(count)) else {
-                return nil
-            }
-            read.areFound = true
-            self = read
-            return count
+        enum End {
+            case start
+            case end
         }
 
-        /// Reads a description at the start, as ``readClosing(_:)`` does at the end.
-        mutating func readOpening(_ words: ArraySlice<String>) -> Int? {
-            let hasArticle = words.first.map(SearchPlanLexicon.normalize) == "the"
-            let rest = words.dropFirst(hasArticle ? 1 : 0)
-            // Without "the" in front these are more often a title: "New Girl", "2001: A
-            // Space Odyssey". After another description they are not.
-            let mayDescribe = hasArticle || areFound
-            guard let first = rest.first.map(SearchPlanLexicon.normalize) else {
-                return nil
-            }
-
-            var read = self
-            var count = 1
-            if mayDescribe, SearchPlanLexicon.isYear(first), let year = Int(first) {
-                read.years = year ... year
-            } else if mayDescribe, first == "original" {
-                read.release = .earliest
-            } else if mayDescribe, first == "new" {
-                read.release = .latest
-            } else if mayDescribe, first == "remake", rest.dropFirst().first == "of" {
-                read.release = .latest
-                count = 2
-            } else if let kind = DescribedTitle.networkKind(opening: rest)
-                ?? (mayDescribe ? DescribedTitle.kind(opening: rest) : nil) {
-                read.mediaType = mediaType ?? kind.mediaType
-                count = kind.count
-            } else {
-                return nil
-            }
-
-            count += hasArticle ? 1 : 0
-            guard DescribedTitle.isTitle(words.dropFirst(count)) else {
-                return nil
-            }
-            read.areFound = true
-            self = read
-            return count
+        enum Meaning {
+            case kind(SearchPlan.MediaType)
+            case years(ClosedRange<Int>)
+            case release(Release)
+            case nothing
         }
 
+        let end: End
+        let count: Int
+        let meanings: [Meaning]
+
+        /// Whether titles often have such a word of their own: "New Girl", "Never Say
+        /// Never Again". A kind or network beside a title hardly ever is.
+        var mayBeInTitle = true
+
+        /// Whether a "the" in front of the title goes with these words, as in "the
+        /// Barbie movie". TMDb finds no Barbie for "the Barbie", and does find "The
+        /// Office" for "office".
+        var ownsLeadingArticle = false
+
+    }
+
+    /// Sets aside the descriptions of a title one at a time, first those after it.
+    private struct Reader {
+
+        private var words: ArraySlice<String>
+        private var described = DescribedTitle(title: "")
+        private var dropsLeadingArticle = false
+        private(set) var hasDescription = false
+
+        init(words: ArraySlice<String>) {
+            self.words = words
+        }
+
+        var reading: DescribedTitle {
+            var reading = described
+            let title = dropsLeadingArticle && DescribedTitle.isArticle(words.first) ? words.dropFirst() : words
+            reading.title = title.joined(separator: " ").trimmingCharacters(in: DescribedTitle.trailingPunctuation)
+            return reading
+        }
+
+        /// The next description, unless there would be no title without it.
+        func nextDescription() -> Description? {
+            [
+                DescribedTitle.closingDescription(of: words),
+                DescribedTitle.openingDescription(of: words, afterAnother: hasDescription)
+            ]
+                .compactMap(\.self)
+                .first { DescribedTitle.isTitle(remaining(without: $0)) }
+        }
+
+        mutating func set(aside description: Description) {
+            words = remaining(without: description)
+            hasDescription = true
+            dropsLeadingArticle = dropsLeadingArticle || description.ownsLeadingArticle
+            for meaning in description.meanings {
+                switch meaning {
+                case .kind(let mediaType): described.mediaType = described.mediaType ?? mediaType
+                case .years(let years): described.years = described.years ?? years
+                case .release(let release): described.release = described.release ?? release
+                case .nothing: break
+                }
+            }
+        }
+
+        private func remaining(without description: Description) -> ArraySlice<String> {
+            description.end == .start ? words.dropFirst(description.count) : words.dropLast(description.count)
+        }
+
+    }
+
+    private static let trailingPunctuation = CharacterSet(charactersIn: " ,;:–—-")
+
+    private static func isArticle(_ word: String?) -> Bool {
+        word.map(SearchPlanLexicon.normalize) == "the"
     }
 
     /// Whether some words can be a title by themselves, which an article cannot.
@@ -159,8 +151,121 @@ extension DescribedTitle {
 
     /// Whether a word is written in small letters. A capital makes it part of the
     /// title: "Never Say Never Again", "The Truman Show".
-    private static func isLowercase(_ word: String, _ expected: String) -> Bool {
-        word.trimmingCharacters(in: SearchPlanLexicon.edgePunctuation) == expected
+    private static func isLowercase(_ word: String?, _ expected: String) -> Bool {
+        word?.trimmingCharacters(in: SearchPlanLexicon.edgePunctuation) == expected
+    }
+
+    private static func years(_ word: String) -> ClosedRange<Int>? {
+        if SearchPlanLexicon.isYear(word), let year = Int(word) {
+            return year ... year
+        }
+        return SearchPlanLexicon.decadeStart(word).map { $0 ... $0 + 9 }
+    }
+
+}
+
+// MARK: - After the title
+
+extension DescribedTitle {
+
+    private static func closingDescription(of words: ArraySlice<String>) -> Description? {
+        guard let last = words.last else {
+            return nil
+        }
+        if let kind = closingKind(of: words) {
+            return kind
+        }
+
+        // A year is left in the title, for the executor to read.
+        if let decade = SearchPlanLexicon.decadeStart(SearchPlanLexicon.normalize(last)) {
+            // "Batman the 60s"
+            let count = isArticle(words.dropLast().last) ? 2 : 1
+            return Description(end: .end, count: count, meanings: [.years(decade ... decade + 9)])
+        }
+        if isLowercase(last, "again") {
+            return Description(end: .end, count: 1, meanings: [.nothing])
+        }
+        if isLowercase(last, "remake") {
+            return Description(end: .end, count: 1, meanings: [.release(.latest)], ownsLeadingArticle: true)
+        }
+        return nil
+    }
+
+    /// "tv show", "the series", "(film)", "the original series".
+    private static func closingKind(of words: ArraySlice<String>) -> Description? {
+        let normalized = words.map(SearchPlanLexicon.normalize)
+        // "tv show" and "series" say so however they are written, and so does
+        // "(Film)". A bare "Show" or "Movie" with a capital is part of the title.
+        let kind = kinds.first { kind in
+            normalized.suffix(kind.words.count).elementsEqual(kind.words)
+                && (kind.words.last == "series" || kind.words.count > 1
+                    || words.last?.hasPrefix("(") == true || isLowercase(words.last, kind.words[0]))
+        }
+        guard let kind else {
+            return nil
+        }
+
+        let before = normalized.dropLast(kind.words.count)
+        var meanings = [Description.Meaning.kind(kind.mediaType)]
+        var count = kind.words.count
+        if before.suffix(2) == ["the", "original"] {
+            meanings.append(.release(.earliest))
+            count += 2
+        } else if before.last == "the" {
+            count += 1
+        }
+        return Description(
+            end: .end,
+            count: count,
+            meanings: meanings,
+            mayBeInTitle: false,
+            ownsLeadingArticle: count == kind.words.count
+        )
+    }
+
+}
+
+// MARK: - Before the title
+
+extension DescribedTitle {
+
+    /// Without "the" in front, a year, "original" and "new" more often start a title:
+    /// "New Girl", "2001: A Space Odyssey". After another description they need not.
+    private static func openingDescription(
+        of words: ArraySlice<String>,
+        afterAnother isAfterAnother: Bool
+    ) -> Description? {
+        let articleCount = isArticle(words.first) ? 1 : 0
+        let rest = words.dropFirst(articleCount)
+        let normalized = rest.prefix(2).map(SearchPlanLexicon.normalize)
+        guard let first = normalized.first else {
+            return nil
+        }
+        if let kind = networkKind(opening: rest) {
+            return Description(
+                end: .start, count: articleCount + kind.count, meanings: [.kind(kind.mediaType)], mayBeInTitle: false
+            )
+        }
+        guard articleCount == 1 || isAfterAnother else {
+            return nil
+        }
+
+        if let years = years(first) {
+            return Description(end: .start, count: articleCount + 1, meanings: [.years(years)])
+        }
+        if normalized == ["remake", "of"] {
+            return Description(
+                end: .start, count: articleCount + 2, meanings: [.release(.latest)], mayBeInTitle: false
+            )
+        }
+        if let release = ["original": Release.earliest, "new": .latest][first] {
+            return Description(end: .start, count: articleCount + 1, meanings: [.release(release)])
+        }
+        return kind(opening: rest).map {
+            Description(
+                end: .start, count: articleCount + $0.count, meanings: [.kind($0.mediaType)], mayBeInTitle: false
+            )
+        }
     }
 
 }
@@ -186,23 +291,11 @@ extension DescribedTitle {
         ["disney+"], ["disney", "plus"], ["hbo", "max"], ["hbo"], ["netflix"], ["bbc"], ["hulu"]
     ]
 
-    /// "tv show" is a kind however it is written, and so is "(Series)". A bare "Show"
-    /// or "Movie" with a capital is part of the title.
-    private static func kind(closing words: ArraySlice<String>) -> Kind? {
-        let normalized = words.map(SearchPlanLexicon.normalize)
-        return kinds.first { kind in
-            normalized.suffix(kind.words.count).elementsEqual(kind.words)
-                && (kind.words.count > 1 || words.last?.hasPrefix("(") == true
-                    || words.last.map { isLowercase($0, kind.words[0]) } == true)
-        }
-        .map { ($0.mediaType, $0.words.count) }
-    }
-
     private static func kind(opening words: ArraySlice<String>) -> Kind? {
         let normalized = words.map(SearchPlanLexicon.normalize)
         return kinds.first { kind in
             normalized.starts(with: kind.words)
-                && (kind.words.count > 1 || words.first.map { isLowercase($0, kind.words[0]) } == true)
+                && (kind.words.count > 1 || isLowercase(words.first, kind.words[0]))
         }
         .map { ($0.mediaType, $0.words.count) }
     }
@@ -218,6 +311,11 @@ extension DescribedTitle {
         let count = network.count + (isOriginal ? 1 : 0)
         return kinds.first { normalized.dropFirst(count).starts(with: $0.words) }
             .map { ($0.mediaType, count + $0.words.count) }
+    }
+
+    /// Whether normalized words name a network and nothing else.
+    static func isNetwork(_ words: [String]) -> Bool {
+        networks.contains(words)
     }
 
 }

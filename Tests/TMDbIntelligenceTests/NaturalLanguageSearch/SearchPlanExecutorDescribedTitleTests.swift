@@ -207,6 +207,31 @@ struct SearchPlanExecutorDescribedTitleTests {
         #expect(try await resolve("The New Adventures of Pippi") == .movie(1))
     }
 
+    @Test("a word such as new is kept when the title has it", arguments: [
+        ("New Girl tv show", "New Girl"), ("the Netflix series New Amsterdam", "New Amsterdam")
+    ])
+    func wordInDescribedTitle(_ text: String, title: String) async throws {
+        dataSource.searchTVSeriesResult = [
+            NLSFixture.tvSeries(id: 1, name: "Girl", year: 2024, votes: 900),
+            NLSFixture.tvSeries(id: 2, name: "Amsterdam", year: 2024, votes: 900),
+            NLSFixture.tvSeries(id: 3, name: title, year: 2011, votes: 2000)
+        ]
+
+        #expect(try await resolve(text) == .tvSeries(3))
+    }
+
+    @Test("a well-known result for the title as typed is not lost to an obscure exact one")
+    func obscureDescribedTitle() async throws {
+        stubMovies([
+            "the Mario movie": [
+                NLSFixture.movie(id: 1, title: "The Super Mario Bros. Movie", year: 2023, votes: 11451)
+            ],
+            "Mario": [NLSFixture.movie(id: 2, title: "Mario", year: 2018, votes: 160)]
+        ])
+
+        #expect(try await resolve("the Mario movie") == .movie(1))
+    }
+
     @Test("when the described title finds nothing the typed one's result is kept")
     func describedTitleFindsNothing() async throws {
         stubMovies(["the new thing": [NLSFixture.movie(id: 1, title: "A New Thing Entirely", votes: 3)]])

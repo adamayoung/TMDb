@@ -63,29 +63,28 @@ extension SearchPlanExecutor {
         preferring preferredType: SearchPlan.MediaType? = nil,
         released: (from: Int, to: Int)? = nil
     ) async throws -> ResolvedShow? {
-        let typed = try await closestCandidate(
+        var closest = try await closestCandidate(
             title: title,
             mediaType: mediaType,
             preferring: preferredType,
             released: released
         )
-        guard typed?.isKnownExactTitle != true, let description = DescribedTitle(title) else {
-            return typed?.show
+        for reading in DescribedTitle.readings(of: title) {
+            guard closest?.isKnownExactTitle != true else {
+                break
+            }
+            let described = try await closestCandidate(
+                title: reading.title,
+                mediaType: reading.mediaType ?? mediaType,
+                preferring: preferredType,
+                released: reading.years.map { (from: $0.lowerBound, to: $0.upperBound) } ?? released,
+                release: reading.release
+            )
+            if let described, closest.map(described.isCloser(than:)) ?? true {
+                closest = described
+            }
         }
-
-        let described = try await closestCandidate(
-            title: description.title,
-            mediaType: description.mediaType ?? mediaType,
-            preferring: preferredType,
-            released: description.years.map { (from: $0.lowerBound, to: $0.upperBound) } ?? released,
-            release: description.release
-        )
-        guard let typed, let described else {
-            return (typed ?? described)?.show
-        }
-        let isOnlyDescribedExact = described.isExact && !typed.isExact
-        let isFarBetterKnown = described.score > typed.score * Self.typedTitleAdvantage
-        return (isOnlyDescribedExact || isFarBetterKnown ? described : typed).show
+        return closest?.show
     }
 
     /// Finds the result that comes closest to a title.
@@ -180,6 +179,24 @@ extension SearchPlanExecutor {
         /// 2025 film called "The Barbie Movie" with one vote.
         var isKnownExactTitle: Bool {
             isExact && voteCount >= 10
+        }
+
+        /// Whether a result for a title without its describing words should replace one
+        /// for the title with them.
+        ///
+        /// An exact title does, unless hardly anyone knows it beside the other: "the
+        /// Mario movie" finds "The Super Mario Bros. Movie" (11,451 votes), and "Mario"
+        /// is a 2018 film with 160. Any other result has to be far better known.
+        func isCloser(than other: Candidate) -> Bool {
+            if isExact, !other.isExact {
+                return hasShareOfVotes(other.voteCount)
+            }
+            return score > other.score * SearchPlanExecutor.typedTitleAdvantage
+        }
+
+        /// Whether it is known well enough to be meant beside a title with some votes.
+        func hasShareOfVotes(_ votes: Int) -> Bool {
+            voteCount * 50 >= votes
         }
     }
 
@@ -298,7 +315,7 @@ extension SearchPlanExecutor {
         }
         let mostVotes = namesakes.map(\.candidate.voteCount).max() ?? 0
         let known = namesakes.compactMap { date, candidate in
-            candidate.voteCount * 50 >= mostVotes ? date.map { (date: $0, candidate: candidate) } : nil
+            candidate.hasShareOfVotes(mostVotes) ? date.map { (date: $0, candidate: candidate) } : nil
         }
         switch release {
         case .earliest: return known.min { $0.date < $1.date }?.candidate

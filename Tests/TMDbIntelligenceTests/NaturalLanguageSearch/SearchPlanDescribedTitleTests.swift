@@ -31,6 +31,9 @@ struct SearchPlanDescribedTitleTests {
         ("cast of Stranger Things, the show", .castOf, "Stranger Things, the show"),
         ("who directed the Chernobyl series", .crewRole, "the Chernobyl series"),
         ("cast of the new Shogun series", .castOf, "the new Shogun series"),
+        ("who directed The Chernobyl Series", .crewRole, "The Chernobyl Series"),
+        ("cast of Star Trek the original series", .castOf, "Star Trek the original series"),
+        ("cast of Fargo (series)", .castOf, "Fargo (series)"),
         ("cast of The Truman Show", .castOf, "The Truman Show"),
         ("cast of Fargo tv show from 2014", .castOf, "Fargo tv show")
     ])
@@ -43,7 +46,8 @@ struct SearchPlanDescribedTitleTests {
 
     @Test("a question that may be about a person's series is still mixed", arguments: [
         "cast of Pedro Pascal shows", "cast of Pedro Pascal tv shows", "cast of the latest Pedro Pascal series",
-        "cast of the best tv show", "cast of the tv series", "cast of a tv show from 1995"
+        "cast of Pedro Pascal series", "cast of the new series", "cast of the original series",
+        "cast of the Netflix series", "cast of the best tv show", "cast of the tv series", "cast of a tv show from 1995"
     ])
     func personsSeriesAbstains(_ prompt: String) {
         #expect(planner.confidentPlan(for: prompt) == nil)

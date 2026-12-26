@@ -99,7 +99,7 @@ struct RuleBasedIntentClassifier: IntentClassifying {
         let title = TitleExtractor.title(from: prompt, strippingLeads: titleLeads)
         let normalizedTitle = SearchPlanLexicon.normalize(title)
         return !SearchPlanLexicon.isMovieTitleAfterLead(title)
-            && !SearchPlanLexicon.isSeriesTitleAfterLead(normalizedTitle)
+            && !SearchPlanLexicon.isSeriesTitleAfterLead(title)
             && (SearchPlanLexicon.endsLikePersonsWork(normalizedTitle)
                 || SearchPlanLexicon.isOnlyMediaWord(normalizedTitle))
     }

@@ -71,6 +71,7 @@ struct NaturalLanguageDescribedTitleIntegrationTests {
         ("cast of Fargo the series", "Allison Tolman"),
         ("cast of Fargo (TV series)", "Allison Tolman"),
         ("who directed the Chernobyl series", "Johan Renck"),
+        ("cast of Star Trek the original series", "Leonard Nimoy"),
         ("cast of the show The Crown", "Claire Foy"),
         ("cast of the movie Jaws", "Roy Scheider")
     ])
@@ -83,6 +84,7 @@ struct NaturalLanguageDescribedTitleIntegrationTests {
 
     @Test("a title that has such a word in it is found whole", arguments: [
         ("cast of The New Mutants", "Maisie Williams"),
+        ("cast of New Girl tv show", "Zooey Deschanel"),
         ("cast of the truman show", "Jim Carrey"),
         ("cast of Never Say Never Again", "Sean Connery"),
         ("cast of That '80s Show", "Glenn Howerton"),
@@ -97,6 +99,7 @@ struct NaturalLanguageDescribedTitleIntegrationTests {
 
     @Test("a title the on-device model gives with such a word finds the right one", arguments: [
         ("the Barbie movie", "Greta Gerwig"),
+        ("the Mario movie", "Aaron Horvath"),
         ("the Chernobyl series", "Johan Renck")
     ])
     func titleFromModel(_ title: String, director: String) async throws {

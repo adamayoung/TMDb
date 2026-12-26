@@ -23,7 +23,7 @@ struct DescribedTitleTests {
         ("the 1984 movie Dune", "Dune", 1984)
     ])
     func leadingYear(_ text: String, title: String, year: Int) {
-        let described = DescribedTitle(text)
+        let described = DescribedTitle.readings(of: text).last
 
         #expect(described?.title == title)
         #expect(described?.years == year ... year)
@@ -34,10 +34,13 @@ struct DescribedTitleTests {
         ("the new Nosferatu", "Nosferatu", .latest),
         ("the remake of Suspiria", "Suspiria", .latest),
         ("the remake of The Thing", "The Thing", .latest),
-        ("the original series Shogun", "Shogun", .earliest)
+        ("the original series Shogun", "Shogun", .earliest),
+        ("the Suspiria remake", "Suspiria", .latest),
+        ("Star Trek the original series", "Star Trek", .earliest),
+        ("Star Trek: The Original Series", "Star Trek", .earliest)
     ])
     func release(_ text: String, title: String, release: DescribedTitle.Release) {
-        let described = DescribedTitle(text)
+        let described = DescribedTitle.readings(of: text).last
 
         #expect(described?.title == title)
         #expect(described?.release == release)
@@ -45,7 +48,7 @@ struct DescribedTitleTests {
 
     @Test("a year and a remake can both be given")
     func yearAndRemake() {
-        let described = DescribedTitle("the 2018 remake of Suspiria")
+        let described = DescribedTitle.readings(of: "the 2018 remake of Suspiria").last
 
         #expect(described?.title == "Suspiria")
         #expect(described?.years == 2018 ... 2018)
@@ -68,7 +71,7 @@ struct DescribedTitleTests {
         ("the show Fargo", "Fargo", .tv)
     ])
     func networkAndKind(_ text: String, title: String, mediaType: SearchPlan.MediaType) {
-        let described = DescribedTitle(text)
+        let described = DescribedTitle.readings(of: text).last
 
         #expect(described?.title == title)
         #expect(described?.mediaType == mediaType)
@@ -85,11 +88,14 @@ struct DescribedTitleTests {
         ("The Office the show", "The Office", .tv),
         ("Stranger Things, the show", "Stranger Things", .tv),
         ("the Barbie movie", "Barbie", .movie),
+        ("The Barbie movie", "Barbie", .movie),
+        ("The Chernobyl Series", "Chernobyl", .tv),
+        ("Fargo Series", "Fargo", .tv),
         ("the original Fargo series", "Fargo", .tv),
         ("Dune (1984 film)", "Dune (1984", .movie)
     ])
     func kindAtEnd(_ text: String, title: String, mediaType: SearchPlan.MediaType) {
-        let described = DescribedTitle(text)
+        let described = DescribedTitle.readings(of: text).last
 
         #expect(described?.title == title)
         #expect(described?.mediaType == mediaType)
@@ -99,17 +105,37 @@ struct DescribedTitleTests {
         ("Alien again", "Alien"), ("the matrix again?", "the matrix")
     ])
     func again(_ text: String, title: String) {
-        #expect(DescribedTitle(text)?.title == title)
+        #expect(DescribedTitle.readings(of: text).last?.title == title)
     }
 
     @Test("a decade at the end is when the title was released", arguments: [
         ("Batman 60s", "Batman", 1960), ("Batman the 60s", "Batman", 1960), ("Heat the 1990s", "Heat", 1990)
     ])
     func closingDecade(_ text: String, title: String, decade: Int) {
-        let described = DescribedTitle(text)
+        let described = DescribedTitle.readings(of: text).last
 
         #expect(described?.title == title)
         #expect(described?.years == decade ... decade + 9)
+    }
+
+    @Test("a decade in front is when the title was released")
+    func leadingDecade() {
+        let described = DescribedTitle.readings(of: "the 80s Dune").last
+
+        #expect(described?.title == "Dune")
+        #expect(described?.years == 1980 ... 1989)
+    }
+
+    @Test("a word that may be the title's own is first left in it", arguments: [
+        ("New Girl tv show", ["New Girl", "Girl"]),
+        ("the Netflix series New Amsterdam", ["New Amsterdam", "Amsterdam"]),
+        ("The New Pope tv series", ["New Pope", "Pope"]),
+        ("I Love the 80s tv show", ["I Love the 80s", "I Love"]),
+        ("the 1984 movie Dune", ["Dune"]),
+        ("the original Suspiria", ["Suspiria"])
+    ])
+    func readings(_ text: String, titles: [String]) {
+        #expect(DescribedTitle.readings(of: text).map(\.title) == titles)
     }
 
     @Test("a title with nothing around it is not described", arguments: [
@@ -118,7 +144,7 @@ struct DescribedTitleTests {
         "the 1984", "Netflix", "That '70s Show", "the remake of"
     ])
     func notDescribed(_ title: String) {
-        #expect(DescribedTitle(title) == nil)
+        #expect(DescribedTitle.readings(of: title).isEmpty)
     }
 
 }
