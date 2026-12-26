@@ -75,12 +75,8 @@ extension GenreRequest {
         guard hasNumber else {
             return true
         }
-        // The number in "the last 5 years".
-        switch plan.date {
-        case .lastNYears, .yearsFromNow: return true
-        default: break
-        }
-        return plan.runtimeMinMinutes != nil || plan.runtimeMaxMinutes != nil
+        return RelativeDateParser.hasYearCount(modifiers) || plan.runtimeMinMinutes != nil || plan
+            .runtimeMaxMinutes != nil
             || RuntimeRatingParser.numericRating(modifiers) != nil
     }
 

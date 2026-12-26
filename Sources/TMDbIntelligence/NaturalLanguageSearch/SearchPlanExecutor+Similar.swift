@@ -93,7 +93,8 @@ extension SearchPlanExecutor {
     /// Finds titles like a movie or TV series, of the kind the plan asks for.
     ///
     /// Those TMDb recommends are nearly all out already, so with a list word such as
-    /// "upcoming" they are only used when no title shares anything with this one.
+    /// "upcoming", or a date after this year, they are only used when no title shares
+    /// anything with this one.
     private func titles(
         like show: ResolvedShow,
         for plan: SearchPlan,
@@ -101,7 +102,8 @@ extension SearchPlanExecutor {
         into degradations: inout [SearchDegradation]
     ) async throws -> (movies: [MovieListItem], tvSeries: [TVSeriesListItem]) {
         var filter = filter
-        if let list = plan.list, SearchPlanLexicon.isAboutReleaseDates(list) {
+        let isAhead = plan.list == .upcoming || isDatedAfterThisYear(plan)
+        if isAhead || plan.list.map(SearchPlanLexicon.isAboutReleaseDates) ?? false {
             let released = try await titles(sharingTraitsOf: show, for: plan)
             guard released.movies.isEmpty, released.tvSeries.isEmpty else {
                 degradations.append(.similarityApproximated)
@@ -109,7 +111,7 @@ extension SearchPlanExecutor {
             }
             degradations.append(.relaxedConstraints)
             // "Upcoming in 2027" is one condition, and "in cinemas from the 90s" is two.
-            if list == .upcoming {
+            if isAhead {
                 filter.bounds = nil
             }
         }
@@ -203,9 +205,12 @@ private struct TitleRelease {
     /// A film in cinemas now shares everything with itself, and is not asked for.
     var excluded: SearchPlanExecutor.ResolvedShow?
 
+    /// Whether nothing it covers is out yet.
+    var isAhead = false
+
     /// Votes put the best known first, and hardly anyone has voted for what is new.
     var isByPopularity: Bool {
-        window != nil || episodes != nil
+        window != nil || episodes != nil || isAhead
     }
 
     func includes(_ item: some ListedShow) -> Bool {
@@ -234,7 +239,12 @@ extension SearchPlanExecutor {
             kind = plan.mediaType == .movie ? .movie : .tv
         }
 
-        var release = TitleRelease(bounds: bounds(for: plan), window: releaseWindow(for: plan), excluded: show)
+        var release = TitleRelease(
+            bounds: bounds(for: plan),
+            window: releaseWindow(for: plan),
+            excluded: show,
+            isAhead: isDatedAfterThisYear(plan)
+        )
         guard kind == .tv else {
             return try await (moviesSharing(traits, release: release), [])
         }

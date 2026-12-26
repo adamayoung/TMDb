@@ -243,6 +243,12 @@ extension SearchPlanExecutor {
         return calendar.component(.year, from: now())
     }
 
+    /// Whether a plan's date begins after the current year, so that hardly anything it
+    /// covers is out or has votes.
+    func isDatedAfterThisYear(_ plan: SearchPlan) -> Bool {
+        plan.date.map { yearBounds(for: $0).from > currentYear() } ?? false
+    }
+
     func startOfYear(_ year: Int) -> Date? {
         calendar().date(from: DateComponents(year: year, month: 1, day: 1))
     }

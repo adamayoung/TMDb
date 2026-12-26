@@ -263,6 +263,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - The years around a recent one are read: "Tom Hanks movies before this year",
     "popular movies until last year", "horror movies before the last 5 years" and
     "popular movies after this year". The date used to be left out (#642).
+  - "no older than 2010" and "no later than last year" were read as the opposite,
+    "older than" and "later than" (#642).
   - More ways of giving a maximum runtime are read: "under 2 hrs", "under 90
     mins", "shorter than 2 hours", "under an hour and a half" (which was read as
     an hour), "under 2 hours 30 minutes" (which was read as 2 hours) and "under

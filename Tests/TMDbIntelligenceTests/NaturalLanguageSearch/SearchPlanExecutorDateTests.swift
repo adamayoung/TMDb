@@ -85,6 +85,33 @@ struct SearchPlanExecutorDateTests {
         #expect(dataSource.lastMovieFilter?.primaryReleaseYear == .between(start: 1874, end: 2025))
     }
 
+    @Test("films of later years have no votes, so no rating is asked of them", arguments: [
+        SearchPlan(intent: .browse, date: .yearsFromNow(start: 1, end: nil), minRating: 7),
+        SearchPlan(intent: .browse, date: .since(2027), minRating: 7)
+    ])
+    func ratingAfterThisYear(_ plan: SearchPlan) async throws {
+        dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1, year: 2027)]
+
+        let result = try await executor.execute(plan)
+
+        let filter = try #require(dataSource.lastMovieFilter)
+        #expect(filter.voteAverageMin == nil)
+        #expect(filter.primaryReleaseYear != nil)
+        #expect(result.degradations == [.relaxedConstraints])
+    }
+
+    @Test("a mood asks for no rating of films of later years")
+    func moodAfterThisYear() async throws {
+        dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1, year: 2027)]
+
+        let result = try await executor.execute(
+            SearchPlan(intent: .mood, moodTerm: "feel-good", date: .yearsFromNow(start: 1, end: nil))
+        )
+
+        #expect(dataSource.lastMovieFilter?.voteAverageMin == nil)
+        #expect(!result.degradations.contains(.relaxedConstraints))
+    }
+
     @Test("a runtime ceiling leaves out titles with no runtime")
     func runtimeCeilingLeavesOutUnknownRuntimes() async throws {
         dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1)]

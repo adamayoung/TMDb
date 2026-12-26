@@ -156,6 +156,29 @@ struct RelativeDateParsingTests {
         #expect(parse("popular movies after last year") == .thisYear)
     }
 
+    @Test("a comparison with no or not in front means the opposite", arguments: [
+        ("horror movies no older than last year", SearchPlan.RelativeDate.lastNYears(1)),
+        ("horror movies no older than the last 5 years", .lastNYears(5)),
+        ("popular movies no later than this year", .yearsFromNow(start: nil, end: 0)),
+        ("popular movies not after last year", .yearsFromNow(start: nil, end: -1)),
+        ("popular movies no older than 2010", .since(2010)),
+        ("popular movies no later than 2010", .upTo(2010)),
+        ("popular movies not before the 90s", .since(1990)),
+        ("Dr. No before 1970", .upTo(1969))
+    ])
+    func negated(_ prompt: String, date: SearchPlan.RelativeDate) {
+        #expect(parse(prompt) == date)
+    }
+
+    @Test("an open end does not hide where the range starts", arguments: [
+        ("popular movies from last year until this year", SearchPlan.RelativeDate.lastNYears(1)),
+        ("popular movies from last year to this year", .lastNYears(1)),
+        ("popular movies after 2010 but before the last 5 years", .since(2011))
+    ])
+    func twoDates(_ prompt: String, date: SearchPlan.RelativeDate) {
+        #expect(parse(prompt) == date)
+    }
+
     @Test("words that only look like a date are not one", arguments: [
         "After Hours", "Before Sunrise", "Since You Went Away", "The Roaring Twenties",
         "Up to No Good", "Last Christmas", "The Past", "Last Year at Marienbad", "The Last Year of Darkness",
@@ -227,6 +250,17 @@ struct FilteredListTests {
 
         #expect(plan?.intent == .browse)
         #expect(plan?.date == date)
+    }
+
+    @Test("a list about the present is not filtered by a date that ends with it", arguments: [
+        ("upcoming movies through this year", SearchPlan.ListKind.upcoming),
+        ("trending movies until this year", .trending)
+    ])
+    func presentList(_ prompt: String, list: SearchPlan.ListKind) {
+        let plan = planner.confidentPlan(for: prompt)
+
+        #expect(plan?.intent == .list)
+        #expect(plan?.list == list)
     }
 
     @Test("a list with a runtime the parser reads is filtered by it")

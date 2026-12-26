@@ -159,7 +159,7 @@ extension SearchPlanGenreTests {
         "horror movies from last month", "cozy films for a rainy day", "thrillers with a twist",
         "horror movies rated R", "long horror movies", "Korean War movies", "Second World War movies",
         "korean war movies", "Spanish Civil War dramas", "Adventure Time series", "Adventure Time shows",
-        "comedies with Adam Sandler from last month"
+        "comedies with Adam Sandler from last month", "long horror movies before this year"
     ])
     func notUnderstood(_ prompt: String) {
         #expect(planner.confidentPlan(for: prompt)?.genres.isEmpty ?? true)

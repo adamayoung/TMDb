@@ -25,6 +25,11 @@ one.
   at the current year.
 - "until last year" includes last year. "until the last few years" stops short of
   them, because that is how the phrase is meant.
+- A date after this year asks for films that nobody has voted for. A minimum rating
+  beside it is dropped with `.relaxedConstraints`, and "movies like Dune after this
+  year" finds films by shared genres and keywords, as "upcoming" does
+  ([ADR-0035](0035-similar-titles-across-kinds.md)), because TMDb recommends films
+  that are out.
 
 ## Consequences
 
