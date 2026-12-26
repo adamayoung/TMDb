@@ -31,8 +31,9 @@ struct CreditedPeople: Equatable {
     init?(_ prompt: String) {
         let words = prompt.split(whereSeparator: \.isWhitespace).map(String.init)
         let clauses = Self.clauses(in: words)
-        guard let first = clauses.first, SearchPlanLexicon.titleLeads(in: SearchPlanLexicon.normalize(prompt)).isEmpty,
-              !SearchPlanLexicon.asksForTVSeries(SearchPlanLexicon.normalize(prompt)),
+        let normalized = SearchPlanLexicon.normalize(prompt)
+        guard let first = clauses.first, SearchPlanLexicon.titleLeads(in: normalized).isEmpty,
+              !SearchPlanLexicon.asksForTVSeries(normalized),
               let subject = Subject(words[..<first.start], isBeforeWith: first.lead.phrase == ["with"]),
               clauses.allSatisfy({ !$0.name.isEmpty }),
               clauses.count + (subject.name == nil ? 0 : 1) > 1

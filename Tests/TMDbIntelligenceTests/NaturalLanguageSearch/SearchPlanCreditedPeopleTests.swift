@@ -146,10 +146,13 @@ struct SearchPlanCreditedPeopleTests {
         ))
     }
 
-    /// The executor reports it, as it does without the list word.
-    @Test("a phrase that is not a name does not hide the director behind a list word")
-    func listWordAndNoName() {
-        let plan = planner.confidentPlan(for: "popular movies with a twist directed by Steven Spielberg")
+    /// The executor reports the phrase as a person nobody has the name of.
+    @Test("a phrase that is not a name does not hide the director", arguments: [
+        "popular movies with a twist directed by Steven Spielberg",
+        "movies with English subtitles directed by Steven Spielberg"
+    ])
+    func directorAndNoName(_ prompt: String) {
+        let plan = planner.confidentPlan(for: prompt)
 
         #expect(plan?.intent == .byPerson)
         #expect(plan?.crew == [.init(name: "Steven Spielberg", role: "Director")])
