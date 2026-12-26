@@ -73,6 +73,15 @@ struct SearchPlanThisYearTests {
             == SearchPlan(intent: .similar, mediaType: .movie, title: "Heat", date: .thisYear))
     }
 
+    @Test("a list word, a title and this year each have their place", arguments: [
+        "popular movies like Heat this year", "this year's popular movies like Heat",
+        "movies like Heat that are popular this year"
+    ])
+    func similarWithListWord(_ prompt: String) {
+        #expect(planner.confidentPlan(for: prompt)
+            == SearchPlan(intent: .similar, mediaType: .movie, title: "Heat", date: .thisYear, list: .popular))
+    }
+
     @Test("a list that is about now stays a list", arguments: [
         ("this year's upcoming movies", SearchPlan.ListKind.upcoming),
         ("upcoming movies this year", .upcoming),
