@@ -105,7 +105,10 @@ struct SearchPlanCreditedPeopleTests {
         ("movies with Tom Hanks from the 90s directed by Steven Spielberg", .decade(1990)),
         ("Tom Hanks movies from the 90s directed by Steven Spielberg", .decade(1990)),
         ("movies from the 90s with Tom Hanks directed by Steven Spielberg", .decade(1990)),
-        ("movies directed by Steven Spielberg with Tom Hanks since 2010", .since(2010))
+        ("movies directed by Steven Spielberg with Tom Hanks since 2010", .since(2010)),
+        ("movies with Tom Hanks directed by Steven Spielberg this year", .thisYear),
+        ("this year's movies with Tom Hanks directed by Steven Spielberg", .thisYear),
+        ("this year's Tom Hanks movies directed by Steven Spielberg", .thisYear)
     ])
     func dates(_ prompt: String, date: SearchPlan.RelativeDate) {
         #expect(planner.confidentPlan(for: prompt) == SearchPlan(
