@@ -15,16 +15,19 @@ import TMDbTesting
 struct LiveNaturalLanguageSearchDataSourceTests {
 
     private let movies = MockMovieService()
+    private let search = MockSearchService()
+    private let collections = MockCollectionService()
 
     private var dataSource: LiveNaturalLanguageSearchDataSource {
         LiveNaturalLanguageSearchDataSource(
             discover: MockDiscoverService(),
-            search: MockSearchService(),
+            search: search,
             genres: MockGenreService(),
             movies: movies,
             tvSeries: MockTVSeriesService(),
             people: MockPersonService(),
-            trending: MockTrendingService()
+            trending: MockTrendingService(),
+            collections: collections
         )
     }
 
@@ -49,6 +52,29 @@ struct LiveNaturalLanguageSearchDataSourceTests {
         await #expect(throws: TMDbError.unauthorised()) {
             try await dataSource.runtime(ofMovie: 1)
         }
+    }
+
+    @Test("collections are searched for by name")
+    func searchCollections() async throws {
+        let found = try await dataSource.searchCollections(query: "James Bond")
+
+        #expect(found == CollectionPageableList.sample.results)
+        #expect(search.searchCollectionsCalls.map(\.query) == ["James Bond"])
+    }
+
+    @Test("a collection's films are the ones in its details")
+    func collectionMovies() async throws {
+        let films = try await dataSource.movies(inCollection: 645)
+
+        #expect(films == Collection.sample.parts)
+        #expect(collections.detailsCalls.map(\.collectionID) == [645])
+    }
+
+    @Test("a collection TMDb no longer has does not fail the search")
+    func deletedCollection() async throws {
+        collections.detailsResult = .failure(.notFound())
+
+        #expect(try await dataSource.movies(inCollection: 645).isEmpty)
     }
 
 }

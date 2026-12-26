@@ -13,7 +13,8 @@ enum NameReading {
 
     case person(PersonListItem)
 
-    /// The titles TMDb finds for the name, and whether somebody has it as well.
+    /// The titles TMDb finds for the name, or the films in a collection of the name,
+    /// and whether somebody has it as well.
     case titles(TitleSearch, isAlsoPerson: Bool)
 
     /// Every company of the name: TMDb has Marvel as Marvel Studios, Marvel
@@ -81,7 +82,8 @@ extension SearchPlan {
 extension SearchPlanExecutor {
 
     /// Answers "X movies", where X has the shape of a person's name but may be a
-    /// title ("Rocky movies") or a studio ("Marvel movies").
+    /// title ("Rocky movies"), a studio ("Marvel movies") or a series of films ("James
+    /// Bond movies").
     func executeByPerson(
         _ plan: SearchPlan,
         prompt: String?,
@@ -155,15 +157,41 @@ extension SearchPlanExecutor {
         if let evidence = NameEvidence.titles(titles, name: name), evidence > best?.evidence ?? -1 {
             best = (.titles(titles, isAlsoPerson: person != nil), evidence)
         }
-        let evidence = best?.evidence ?? 0
-        if mayBeStudio, evidence < NameEvidence.decisive, let studio = try await studio(
-            named: name,
-            mediaType: mediaType
-        ),
-           studio.evidence > max(evidence, minimum) {
-            return .studio(studio.ids)
+        if best?.evidence ?? 0 < NameEvidence.decisive {
+            async let namedStudio = mayBeStudio ? studio(named: name, mediaType: mediaType) : nil
+            async let namedCollection = collection(named: name, mediaType: mediaType)
+            let (studio, collection) = try await (namedStudio, namedCollection)
+            if let studio, studio.evidence > best?.evidence ?? 0 {
+                best = (.studio(studio.ids), studio.evidence)
+            }
+            if let collection, collection.evidence > best?.evidence ?? 0 {
+                best = (.titles(collection.films, isAlsoPerson: person != nil), collection.evidence)
+            }
         }
-        return evidence >= minimum ? best?.reading : nil
+        return best?.evidence ?? 0 >= minimum ? best?.reading : nil
+    }
+
+    /// The films of the collection with a name, best known first, and the evidence
+    /// that they are what it means. TMDb has no collections of TV series.
+    private func collection(
+        named name: String,
+        mediaType: SearchPlan.MediaType?
+    ) async throws -> (films: TitleSearch, evidence: Double)? {
+        guard mediaType != .tv else {
+            return nil
+        }
+        let matches = try await dataSource.searchCollections(query: name).compactMap { collection in
+            NameEvidence.collectionWeight(collection, name: name).map { (id: collection.id, weight: $0) }
+        }
+        guard let match = matches.first(where: { $0.weight == 1 }) ?? matches.first else {
+            return nil
+        }
+
+        let films = try await dataSource.movies(inCollection: match.id)
+            .filter { $0.isAdultOnly != true }
+            .sorted { $0.voteCount ?? 0 > $1.voteCount ?? 0 }
+        let votes = films.first?.voteCount ?? 0
+        return (TitleSearch(movies: films), Double(votes) * match.weight)
     }
 
     /// The companies of a name, and the evidence that they are what it means.
