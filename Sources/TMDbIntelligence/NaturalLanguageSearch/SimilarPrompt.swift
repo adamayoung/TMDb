@@ -30,7 +30,10 @@ struct SimilarPrompt: Equatable {
     init?(_ prompt: String) {
         // Leads are written with single spaces.
         let prompt = prompt.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        let (lead, rest) = TitleExtractor.splitting(prompt, afterLeads: SearchPlanLexicon.similarLeads)
+        // "Die Hard but more like a comedy" is about the title before the remark.
+        let isRemark = SearchPlanLexicon.contains(SearchPlanLexicon.normalize(prompt), "but more like")
+        let leads = SearchPlanLexicon.similarLeads.filter { !isRemark || $0 != "more like" }
+        let (lead, rest) = TitleExtractor.splitting(prompt, afterLeads: leads)
         let (described, qualification) = Self.splittingQualification(rest)
         let extraction = TitleExtractor.extract(from: described, strippingLeads: [])
 

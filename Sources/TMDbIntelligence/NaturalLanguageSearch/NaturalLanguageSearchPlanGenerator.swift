@@ -64,13 +64,19 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             return listPlan(prompt: prompt, normalized: normalized)
 
         case .castOf:
-            return titlePlan(.castOf, prompt: prompt, leads: SearchPlanLexicon.castLeads)
+            return closingQuestionPlan(prompt: prompt)
+                ?? titlePlan(.castOf, extraction: Self.titleExtraction(
+                    from: prompt,
+                    strippingLeads: SearchPlanLexicon.castLeads
+                ))
 
         case .crewRole:
-            return crewRolePlan(prompt: prompt, normalized: normalized)
+            return closingQuestionPlan(prompt: prompt) ?? crewRolePlan(prompt: prompt, normalized: normalized)
 
         case .similar:
-            return SimilarPrompt(prompt)?.plan
+            var plan = SimilarPrompt(prompt)?.plan
+            plan?.promptAsTitle = promptAsTitle(prompt, normalized: normalized)
+            return plan
 
         case .byPerson:
             return byPersonPlan(prompt: prompt, normalized: normalized)
@@ -155,52 +161,31 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         )
     }
 
-    /// Plans the prompt as it is without its genre, and adds the genre to that.
-    private func genrePlan(_ request: GenreRequest) -> SearchPlan? {
-        var plan: SearchPlan?
-        switch request.subject {
-        case .titles(let origin):
-            let intent: SearchPlan.Intent = request.moodTerm == nil ? .browse : .mood
-            var titles = filteredPlan(intent, origin: origin, normalized: request.filters)
-            // Films that are not out yet have no votes.
-            if titles.list != .upcoming {
-                titles.minRating = titles.minRating ?? request.minRating
-            }
-            plan = titles
-
-        case .name(let name):
-            plan = filteredPlan(.byPerson, people: [name], normalized: request.filters)
-
-        case .person(let prompt):
-            plan = byPersonPlan(prompt: prompt, normalized: request.filters)
-
-        case .similar(let prompt):
-            guard var similar = SimilarPrompt(prompt)?.plan else {
-                return nil
-            }
-            if !request.namesMediaType {
-                similar.mediaType = similar.titleMediaType
-            }
-            plan = similar
-        }
-        if plan?.date == nil, plan?.list.map(SearchPlanLexicon.isAboutReleaseDates) != true {
-            plan?.date = request.date
-        }
-        plan?.genres = request.genres
-        plan?.moodTerm = request.moodTerm
-        return plan.flatMap { request.isMet(by: $0) ? $0 : nil }
-    }
-
     private func crewRolePlan(prompt: String, normalized: String) -> SearchPlan? {
         guard let role = SearchPlanLexicon.crewRoleJob(in: normalized) else {
             return nil
         }
-        return titlePlan(
+        var plan = titlePlan(
             .crewRole,
-            prompt: prompt,
-            leads: [role.lead],
+            extraction: Self.titleExtraction(from: prompt, strippingLeads: [role.lead]),
             crewRole: role.job
         )
+        plan?.promptAsTitle = promptAsTitle(prompt, normalized: normalized)
+        return plan
+    }
+
+    private func closingQuestionPlan(prompt: String) -> SearchPlan? {
+        guard let question = ClosingQuestion(prompt) else {
+            return nil
+        }
+        var plan = titlePlan(question.intent, extraction: question.title, crewRole: question.crewRole)
+        plan?.promptAsTitle = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        return plan
+    }
+
+    /// The prompt, when the phrase it begins with also begins titles.
+    private func promptAsTitle(_ prompt: String, normalized: String) -> String? {
+        SearchPlanLexicon.beginsLikeTitle(normalized) ? prompt.trimmingCharacters(in: .whitespacesAndNewlines) : nil
     }
 
     private func byPersonPlan(prompt: String, normalized: String) -> SearchPlan? {
@@ -230,14 +215,12 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         // byPerson runs through the discover path, which honours rating and
         // runtime constraints, so a prompt like "movies with Tom Hanks that are
         // critically acclaimed" keeps them. A directing or writing lead ("films
-        // directed by X") sets a crew role so the executor filters by crew
-        // rather than cast.
-        return filteredPlan(
-            .byPerson,
-            people: people,
-            crewRole: SearchPlanLexicon.crewRoleForByPerson(normalizedRequest),
-            normalized: normalized
-        )
+        // directed by X") sets a crew role so the executor returns their work rather
+        // than their appearances.
+        let crewRole = SearchPlanLexicon.crewRoleForByPerson(normalizedRequest)
+        var plan = filteredPlan(.byPerson, people: people, crewRole: crewRole?.role, normalized: normalized)
+        plan.isCrewRoleImplied = crewRole?.isImplied ?? false
+        return plan
     }
 
     /// A plan answered by a discover query, with the filters the prompt gives.
@@ -322,13 +305,20 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         return nil
     }
 
+    /// A decade can only say which release is meant here, so it is left in the title
+    /// for the executor to look for "I Love the 80s" first.
+    private static func titleExtraction(
+        from prompt: String,
+        strippingLeads leads: [String]
+    ) -> TitleExtractor.Extraction {
+        TitleExtractor.extract(from: prompt, strippingLeads: leads, keepingClosingDecade: true)
+    }
+
     private func titlePlan(
         _ intent: SearchPlan.Intent,
-        prompt: String,
-        leads: [String],
+        extraction: TitleExtractor.Extraction,
         crewRole: String? = nil
     ) -> SearchPlan? {
-        let extraction = TitleExtractor.extract(from: prompt, strippingLeads: leads)
         guard !extraction.title.isEmpty else {
             return nil
         }
@@ -350,6 +340,48 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     /// Title-bearing intents only distinguish movie vs TV (never person).
     private func titleMediaType(_ normalized: String) -> SearchPlan.MediaType? {
         SearchPlanLexicon.asksForTVSeries(normalized) ? .tv : nil
+    }
+
+}
+
+// MARK: - Genres and moods
+
+private extension NaturalLanguageSearchPlanGenerator {
+
+    /// Plans the prompt as it is without its genre, and adds the genre to that.
+    func genrePlan(_ request: GenreRequest) -> SearchPlan? {
+        var plan: SearchPlan?
+        switch request.subject {
+        case .titles(let origin):
+            let intent: SearchPlan.Intent = request.moodTerm == nil ? .browse : .mood
+            var titles = filteredPlan(intent, origin: origin, normalized: request.filters)
+            // Films that are not out yet have no votes.
+            if titles.list != .upcoming {
+                titles.minRating = titles.minRating ?? request.minRating
+            }
+            plan = titles
+
+        case .name(let name):
+            plan = filteredPlan(.byPerson, people: [name], normalized: request.filters)
+
+        case .person(let prompt):
+            plan = byPersonPlan(prompt: prompt, normalized: request.filters)
+
+        case .similar(let prompt):
+            guard var similar = SimilarPrompt(prompt)?.plan else {
+                return nil
+            }
+            if !request.namesMediaType {
+                similar.mediaType = similar.titleMediaType
+            }
+            plan = similar
+        }
+        if plan?.date == nil, plan?.list.map(SearchPlanLexicon.isAboutReleaseDates) != true {
+            plan?.date = request.date
+        }
+        plan?.genres = request.genres
+        plan?.moodTerm = request.moodTerm
+        return plan.flatMap { request.isMet(by: $0) ? $0 : nil }
     }
 
 }

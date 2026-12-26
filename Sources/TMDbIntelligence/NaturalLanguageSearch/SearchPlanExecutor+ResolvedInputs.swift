@@ -24,6 +24,11 @@ extension SearchPlanExecutor {
         var castIDs: [Person.ID] = []
         /// The people whose films are those they worked on.
         var crewIDs: [Person.ID] = []
+        /// Which films of the people in `crewIDs` count.
+        var crewFilms: CrewFilms?
+        /// What stands in for `crewFilms` when none of those can be found. Nil when
+        /// they are not narrowed to a job.
+        var crewFilmsInAnyJob: CrewFilms?
         var originalLanguage: String?
         var originCountry: String?
         var bounds: (from: Int, to: Int)?
@@ -160,6 +165,18 @@ extension SearchPlanExecutor {
             runtimeMax: Self.sanitizedRuntime(plan.runtimeMaxMinutes),
             minRating: Self.sanitizedRating(taste.minRating)
         )
+        if plan.mediaType != .tv {
+            let films = try await crewFilms(of: crew, for: plan)
+            if let inJob = films.inJob, !inJob.isEmpty {
+                inputs.crewFilms = inJob
+                inputs.crewFilmsInAnyJob = films.inAnyJob
+            } else {
+                inputs.crewFilms = films.inAnyJob
+                if films.inJob != nil, films.inAnyJob?.isEmpty == false {
+                    degradations.append(.relaxedConstraints)
+                }
+            }
+        }
         if inputs.hasSubject || plan.intent == .browse || !taste.genreIDs.isEmpty {
             inputs.releaseWindow = releaseWindow(for: plan)
         }
@@ -169,11 +186,12 @@ extension SearchPlanExecutor {
     ///
     /// Builds progressively relaxed inputs: full, then without the genres of a mood
     /// beside a genre asked for by name, then with fewer votes behind a rating, which
-    /// nobody asked for either, then dropping companies, the date window, genres, the rating floor, and finally the
-    /// runtime.
+    /// nobody asked for either, then dropping companies, the date window, genres, the
+    /// rating floor, the runtime, and finally the job a film-maker is asked for by.
+    ///
     /// Only adds a step when it actually drops something, so legitimate
-    /// single-constraint queries aren't re-run. Genre, rating, and runtime — the
-    /// constraints closest to user intent — are relaxed last.
+    /// single-constraint queries aren't re-run. The constraints closest to user
+    /// intent are relaxed last.
     ///
     static func relaxationLadder(_ inputs: ResolvedInputs) -> [ResolvedInputs] {
         var ladder = [inputs]
@@ -205,6 +223,11 @@ extension SearchPlanExecutor {
         }
         if current.hasRuntime {
             current = current.dropping(runtime: true)
+            ladder.append(current)
+        }
+        if current.crewFilmsInAnyJob != nil {
+            current.crewFilms = current.crewFilmsInAnyJob
+            current.crewFilmsInAnyJob = nil
             ladder.append(current)
         }
 

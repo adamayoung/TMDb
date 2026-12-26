@@ -41,7 +41,7 @@ enum PromptGrounder {
         let filters = filterWords(in: haystack, titles: excludeTitles + [title].compactMap(\.self))
         let runtime = RuntimeRatingParser.runtime(filters)
 
-        return SearchPlan(
+        var grounded = SearchPlan(
             intent: plan.intent,
             // Out-of-scope prompts deliberately degrade to a plain search (matching
             // the deterministic path, which never throws for OOS in v1) rather than
@@ -66,6 +66,9 @@ enum PromptGrounder {
             // unasked would hide most of them.
             list: plan.intent == .list ? plan.list : SearchPlanLexicon.listKind(in: haystack)
         )
+        grounded.isCrewRoleImplied = grounded.crewRole == "Director"
+            && SearchPlanLexicon.crewRoleForByPerson(haystack)?.isImplied == true
+        return grounded
     }
 
     /// Whether the title is only the "it" of "more movies like it". The model may

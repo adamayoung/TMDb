@@ -81,7 +81,8 @@ extension SearchPlanExecutor {
             plan.people,
             crewRole: plan.crewRole,
             mediaType: plan.mediaType,
-            mustBeKnown: plan.list != nil || (plan.isAnswerableWithoutName && plan.crewRole == nil),
+            mustBeKnown: plan.list != nil
+                || (plan.isAnswerableWithoutName && (plan.crewRole == nil || plan.isCrewRoleImplied)),
             into: &degradations
         )
     }

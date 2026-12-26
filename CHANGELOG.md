@@ -337,10 +337,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     are enough (#610).
   - Films in cinemas or coming soon are narrowed by a runtime or a rating
     ("movies now playing rated over 7") and keep to those release dates (#610).
+  - Words that describe a title rather than name it no longer hide it: "who
+    directed the 1984 Dune", "the original Suspiria", "the new Nosferatu", "the
+    Netflix show Dark", "cast of Fargo the series", "who directed Alien again?".
+    TMDb is searched for the title as typed first, so "The New Mutants" is still
+    that film. "The original" is the earliest release of the name that is known
+    well enough, and "the new" or "the remake of" the latest (#611).
+  - "cast of the office tv show" and "who directed the Chernobyl series" get a
+    plan, and "cast of I Love the 80s" finds that series (#611).
   - On Apple platforms, an English prompt with a foreign title or name is no
     longer taken for another language. "cast of La vita è bella", "movies like
     Cidade de Deus" and "Meg Ryan films" found nothing without the on-device
     model (#617).
+  - A question can come after the title: "Jaws cast", "Inception's cast",
+    "Succession cast list", "Jaws director" and "Interstellar composer" were
+    searched for word for word and found nothing. When the whole prompt is a
+    title, such as *The Ghost Writer*, the search still finds that title, though
+    its plan is now the question (#605).
+  - "who created Breaking Bad" and "creator of Fleabag" return a series'
+    creators. For a film they return the director. The plan's `crewRole` is
+    `Creator` (#605).
+  - "which director made Vertigo", "who shot Blade Runner 2049" and "more like
+    The Office" are understood (#605).
+  - "movies directed by Steven Spielberg" returns the films he directed, "movies
+    written by Aaron Sorkin" those with a writing credit and "music by Hans Zimmer"
+    those he composed for, before any that only have a song of his. Any crew job
+    counted, so films Spielberg had only produced came first. "Hayao Miyazaki
+    movies" starts with the films he directed and leaves out those that only thank
+    him. "movies by" somebody known for another job behind the camera, such as
+    Stephen King, returns their work in that job. A job the person never did gives
+    their other films, with `relaxedConstraints` (#609).
   - A genre or mood in a prompt no longer needs the on-device language model.
     "horror movies from the 80s", "sci-fi movies under 2 hours", "best thrillers
     of 2020", "popular animated shows", "Korean horror movies" and "funny movies"

@@ -233,6 +233,10 @@ public struct SearchPlan: Sendable, Equatable {
     /// kind: "movies like the show Fargo".
     var titleMediaType: MediaType?
 
+    /// The whole prompt, when it may be a title instead of the question this plan
+    /// reads in it: "Death Cast", "Who Shot Pat?".
+    var promptAsTitle: String?
+
     ///
     /// People named in the prompt, resolved to identifiers during execution.
     ///
@@ -241,12 +245,18 @@ public struct SearchPlan: Sendable, Equatable {
     ///
     /// A crew role named in the prompt, for example `"Director"`.
     ///
-    /// - Note: For the ``Intent/byPerson`` intent this narrows results to titles
-    ///   where the person had a crew credit, but not to the specific job — TMDb's
-    ///   discover `with_crew` filter has no job dimension. The ``Intent/crewRole``
-    ///   intent (with a `title`) filters by the exact job.
+    /// `"Creator"` asks for the creators of a TV series, or the director of a movie.
+    ///
+    /// - Note: For the ``Intent/byPerson`` intent this narrows movies to those the
+    ///   person has a credit in that job on. A person with no such credit gives their
+    ///   other work, with ``SearchDegradation/relaxedConstraints``. TV series are not
+    ///   narrowed to the job: they are those the person had any crew credit on.
     ///
     public let crewRole: String?
+
+    /// Whether `crewRole` is only what "movies by X" suggests, and not a job the
+    /// prompt names. What X is known for decides then.
+    var isCrewRoleImplied = false
 
     ///
     /// Genre names mentioned in the prompt.

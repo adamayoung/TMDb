@@ -72,12 +72,18 @@ protocol NaturalLanguageSearchDataSource: Sendable {
     /// TMDb's discover/tv cannot filter by person.
     func tvSeriesCredits(forPerson id: Person.ID) async throws -> PersonTVSeries
 
+    /// The crew credits a person has on movies, one for each job they did.
+    func movieCrewCredits(forPerson id: Person.ID) async throws -> [MovieCrewCredit]
+
     /// The credits for a movie.
     func movieCredits(forMovie id: Movie.ID) async throws -> ShowCredits
 
     /// The credits for a TV series across all of its seasons: the cast with the
     /// most episodes first, and the crew in each job with the most episodes first.
     func tvSeriesCredits(forTVSeries id: TVSeries.ID) async throws -> ShowCredits
+
+    /// The people TMDb lists as a TV series' creators. They are not in its credits.
+    func creators(ofTVSeries id: TVSeries.ID) async throws -> [Creator]
 
     /// A curated movie list.
     func curatedMovies(_ kind: SearchPlan.ListKind) async throws -> [MovieListItem]

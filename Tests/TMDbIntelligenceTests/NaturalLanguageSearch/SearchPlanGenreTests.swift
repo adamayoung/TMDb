@@ -169,6 +169,8 @@ extension SearchPlanGenreTests {
 
     @Test("a genre word in a question about a title is part of the title")
     func titleQuestions() {
+        #expect(planner.confidentPlan(for: "Date Night cast")?.intent == .castOf)
+        #expect(planner.confidentPlan(for: "Unsolved Mysteries cast")?.intent == .castOf)
         #expect(planner.confidentPlan(for: "cast of Scary Movie") == SearchPlan(intent: .castOf, title: "Scary Movie"))
         #expect(planner.confidentPlan(for: "movies like Scary Movie") == SearchPlan(
             intent: .similar, mediaType: .movie, title: "Scary Movie"
@@ -180,7 +182,9 @@ extension SearchPlanGenreTests {
         let words = GenreLexicon.promptTerms.keys.filter { !GenreLexicon.tvSeriesTerms.keys.contains($0) }
 
         #expect(words.allSatisfy(SearchPlanLexicon.hasGenre))
-        #expect(MoodLexicon.knownTerms.map(SearchPlanLexicon.normalize).allSatisfy(SearchPlanLexicon.hasMood))
+        // "Date Night" is more often the film.
+        let moods = MoodLexicon.knownTerms.map(SearchPlanLexicon.normalize).filter { $0 != "date night" }
+        #expect(moods.allSatisfy(SearchPlanLexicon.hasMood))
     }
 
 }
@@ -208,9 +212,6 @@ extension SearchPlanGenreTests {
         ("horror movies directed by Jordan Peele", SearchPlan(
             intent: .byPerson, people: ["Jordan Peele"], crewRole: "Director", genres: ["Horror"]
         )),
-        ("comedies by Mel Brooks", SearchPlan(
-            intent: .byPerson, people: ["Mel Brooks"], crewRole: "Director", genres: ["Comedy"]
-        )),
         ("comedy shows with Tina Fey", SearchPlan(
             intent: .byPerson, mediaType: .tv, people: ["Tina Fey"], genres: ["Comedy"]
         )),
@@ -223,6 +224,14 @@ extension SearchPlanGenreTests {
     ])
     func personAfter(_ prompt: String, plan: SearchPlan) {
         #expect(planner.confidentPlan(for: prompt) == plan)
+    }
+
+    @Test("\"by\" beside a genre only suggests the job, as it does without one")
+    func maker() {
+        var plan = SearchPlan(intent: .byPerson, people: ["Mel Brooks"], crewRole: "Director", genres: ["Comedy"])
+        plan.isCrewRoleImplied = true
+
+        #expect(planner.confidentPlan(for: "comedies by Mel Brooks") == plan)
     }
 
     @Test("a name in front of a genre is a person's too", arguments: [

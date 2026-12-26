@@ -246,6 +246,14 @@ struct NaturalLanguagePlannerParsingTests {
     ])
     func byLeadIsCrew(_ prompt: String) {
         #expect(plan(prompt)?.crewRole == "Director")
+        #expect(plan(prompt)?.isCrewRoleImplied == true)
+    }
+
+    @Test("a lead that names a job is not read as implying it", arguments: [
+        "movies directed by Stephen King", "movies written by Stephen King", "Stephen King movies"
+    ])
+    func namedJobIsNotImplied(_ prompt: String) throws {
+        #expect(try #require(plan(prompt)).isCrewRoleImplied == false)
     }
 
     @Test("a more specific crew lead wins over by, and cast leads set no role")

@@ -186,6 +186,10 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
         )
     }
 
+    func movieCrewCredits(forPerson id: Person.ID) async throws -> [MovieCrewCredit] {
+        try await people.movieCredits(forPerson: id).crew
+    }
+
     func runtime(ofMovie id: Movie.ID) async throws -> Duration? {
         do {
             return try await movies.details(forMovie: id).runtime
@@ -203,6 +207,10 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
         // TMDb's plain credits for a series are its latest season's, which leaves
         // out anyone who has left and every episode's director and writer.
         try await ShowCredits(tvSeries.aggregateCredits(forTVSeries: id))
+    }
+
+    func creators(ofTVSeries id: TVSeries.ID) async throws -> [Creator] {
+        try await tvSeries.details(forTVSeries: id).createdBy ?? []
     }
 
     func curatedMovies(_ listKind: SearchPlan.ListKind) async throws -> [MovieListItem] {

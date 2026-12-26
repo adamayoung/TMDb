@@ -103,7 +103,7 @@ enum SearchPlanLexicon {
     static let similarLeads = [
         "movies like", "movie like", "films like", "film like", "shows like", "show like",
         "tv shows like", "tv series like", "series like", "something like", "stuff like",
-        "similar to", "in the vein of", "reminds me of", "recommendations based on"
+        "similar to", "in the vein of", "reminds me of", "recommendations based on", "more like"
     ]
 
     static func isSimilar(_ text: String) -> Bool {
@@ -232,6 +232,30 @@ enum SearchPlanLexicon {
         return words.dropLast().contains { !articles.contains($0.lowercased()) }
     }
 
+    /// Whether what follows a title lead is one title and a word for a series: "the
+    /// office tv show", "Fargo the series", "the Chernobyl series".
+    ///
+    /// Unlike "movie" this needs no capital, because "shows" is how people ask for a
+    /// person's TV work. "Series" is plural too, so by itself it needs a "the" to be
+    /// about one: "Pedro Pascal series" is not.
+    static func isSeriesTitleAfterLead(_ title: String) -> Bool {
+        let words = title.split(whereSeparator: \.isWhitespace).prefix { !isSlotStart(normalize(String($0))) }
+        let normalized = words.map { normalize(String($0)) }
+        guard let last = normalized.last, ["series", "show"].contains(last) else {
+            return false
+        }
+        let isSingular = last == "show" || normalized.contains("the")
+            || normalized.dropLast().last.map(tvWords.contains) == true || words.last?.hasPrefix("(") == true
+        let name = normalized.dropLast().filter { !articles.contains($0) && !tvWords.contains($0) }
+        guard isSingular, let first = name.first else {
+            return false
+        }
+        return !["best", "top", "latest", "newest"].contains(first)
+            && !DescribedTitle.isNetwork(name) && !name.allSatisfy(["new", "original"].contains)
+    }
+
+    private static let tvWords: Set = ["tv", "television"]
+
     private static func isCapitalizedMovieWord(_ word: String) -> Bool {
         word.first?.isUppercase == true && ["movie", "film"].contains(word.lowercased())
     }
@@ -239,9 +263,15 @@ enum SearchPlanLexicon {
     /// A crew role implied by a `byPerson` lead ("films directed by X" → Director),
     /// so the executor can filter the discover query by crew rather than cast.
     ///
-    /// A plain "movies by X" also means the titles X made. TMDb's discover filter
-    /// matches any crew job, so "Director" covers producing and writing too.
-    static func crewRoleForByPerson(_ text: String) -> String? {
+    /// A plain "movies by X" names no job, but directing is what it usually means.
+    static func crewRoleForByPerson(_ text: String) -> (role: String, isImplied: Bool)? {
+        if let role = namedCrewRole(text) {
+            return (role, false)
+        }
+        return contains(text, anyOf: ["movies by", "movie by", "films by", "film by"]) ? ("Director", true) : nil
+    }
+
+    private static func namedCrewRole(_ text: String) -> String? {
         if contains(text, "directed by") {
             return "Director"
         }
@@ -250,9 +280,6 @@ enum SearchPlanLexicon {
         }
         if contains(text, anyOf: ["composed by", "music by", "scored by"]) {
             return "Original Music Composer"
-        }
-        if contains(text, anyOf: ["movies by", "movie by", "films by", "film by"]) {
-            return "Director"
         }
         return nil
     }
@@ -283,11 +310,19 @@ enum SearchPlanLexicon {
         "feel good", "cozy", "cosy", "scary", "uplifting", "tearjerker", "heartwarming",
         "comfort", "comforting", "wholesome", "funny", "light hearted", "lighthearted",
         "hidden gem", "hidden gems", "underrated", "comfort watch", "chill", "relaxing",
-        "mind bending", "mindbending", "date night"
+        "mind bending", "mindbending"
     ]
 
     static func hasMood(_ text: String) -> Bool {
         contains(text, anyOf: moodTerms)
+    }
+
+    /// Removes every genre and mood from normalized text.
+    static func droppingGenresAndMoods(_ text: String) -> String {
+        (genreTerms.flatMap(\.self) + moodTerms).reduce(" \(text) ") { words, term in
+            words.replacingOccurrences(of: " \(term) ", with: " ")
+        }
+        .trimmingCharacters(in: .whitespaces)
     }
 
 }
