@@ -227,61 +227,6 @@ extension SearchPlanExecutor {
 
 }
 
-// MARK: - Lists
-
-extension SearchPlanExecutor {
-
-    private func executeList(_ plan: SearchPlan) async throws -> NaturalLanguageSearchResult {
-        guard let kind = plan.list else {
-            var degradations: [SearchDegradation] = []
-            return try await executeUnderspecified(plan, degradations: &degradations)
-        }
-
-        switch plan.mediaType {
-        case .person:
-            // TMDb keeps two lists of people. Every other kind is about now.
-            let people = kind == .popular || kind == .topRated
-                ? try await dataSource.popularPeople()
-                : try await dataSource.trendingPeople()
-            return NaturalLanguageSearchResult(interpretation: plan.interpretationText, people: cap(people))
-
-        case .tv:
-            return try await NaturalLanguageSearchResult(
-                interpretation: plan.interpretationText,
-                tvSeries: cap(dataSource.curatedTVSeries(kind))
-            )
-
-        case .movie, .none:
-            return try await NaturalLanguageSearchResult(
-                interpretation: plan.interpretationText,
-                movies: cap(dataSource.curatedMovies(kind))
-            )
-        }
-    }
-
-    func executeUnderspecified(
-        _ plan: SearchPlan,
-        degradations: inout [SearchDegradation]
-    ) async throws -> NaturalLanguageSearchResult {
-        degradations.append(.underspecified)
-
-        if plan.mediaType == .tv {
-            return try await NaturalLanguageSearchResult(
-                interpretation: plan.interpretationText,
-                tvSeries: cap(dataSource.curatedTVSeries(.popular)),
-                degradations: degradations
-            )
-        }
-
-        return try await NaturalLanguageSearchResult(
-            interpretation: plan.interpretationText,
-            movies: cap(dataSource.curatedMovies(.popular)),
-            degradations: degradations
-        )
-    }
-
-}
-
 // MARK: - Discover (browse / byPerson / mood)
 
 extension SearchPlanExecutor {
@@ -299,13 +244,10 @@ extension SearchPlanExecutor {
 
         let inputs = try await resolveInputs(for: plan, into: &degradations)
 
-        let nothingResolved = inputs.genreIDs.isEmpty && inputs.companyIDs.isEmpty
-            && inputs.castIDs.isEmpty && inputs.crewIDs.isEmpty && inputs.bounds == nil && inputs.minRating == nil
-            && inputs.runtimeMax == nil
         // When nothing resolved (including a `.byPerson` plan whose people all
         // failed to resolve), degrade rather than issuing an unconstrained
         // discover that would return a broad popularity dump.
-        if nothingResolved {
+        guard Self.hasFilter(inputs, for: plan) else {
             return try await executeUnresolvedPerson(plan, degradations: &degradations)
         }
 
@@ -340,6 +282,7 @@ extension SearchPlanExecutor {
         for (level, variant) in ladder.enumerated() {
             let filter = movieFilter(plan: plan, inputs: variant)
             let movies = try await dataSource.discoverMovies(filter: filter, sortedBy: nil)
+                .filter { variant.releaseWindow?.contains($0.releaseDate) ?? true }
             if !movies.isEmpty || level == ladder.count - 1 {
                 chosen = movies
                 relaxed = level > 0 && !movies.isEmpty
@@ -353,6 +296,17 @@ extension SearchPlanExecutor {
             movies: cap(dedupe(movies)),
             degradations: degradations
         )
+    }
+
+    /// Whether anything in a plan resolved to a filter.
+    ///
+    /// A rating beside a list word is the list word's own ("highly rated"), so it
+    /// does not stand for a request when the name with it is nobody's.
+    private static func hasFilter(_ inputs: ResolvedInputs, for plan: SearchPlan) -> Bool {
+        let isListWordRating = plan.list != nil && !plan.people.isEmpty
+        return !inputs.genreIDs.isEmpty || !inputs.companyIDs.isEmpty
+            || !inputs.castIDs.isEmpty || !inputs.crewIDs.isEmpty || inputs.bounds != nil
+            || inputs.runtimeMax != nil || (inputs.minRating != nil && !isListWordRating)
     }
 
     ///
@@ -370,7 +324,7 @@ extension SearchPlanExecutor {
             current = current.dropping(companies: true)
             ladder.append(current)
         }
-        if current.bounds != nil {
+        if current.bounds != nil || current.releaseWindow != nil {
             current = current.dropping(bounds: true)
             ladder.append(current)
         }
@@ -388,6 +342,17 @@ extension SearchPlanExecutor {
         }
 
         return ladder
+    }
+
+}
+
+// MARK: - Interpretation
+
+extension SearchPlan {
+
+    /// A short, human-readable restatement of the plan for display.
+    var interpretationText: String? {
+        title
     }
 
 }

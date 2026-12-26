@@ -101,7 +101,7 @@ enum TitleExtractor {
     /// Words in front of "Tom Hanks movies" that may ask for the films or describe
     /// them rather than start the name: "Show me", "Best". They start titles too
     /// ("Top Gun", "Get Out"), so dropping them is the executor's decision.
-    private static let requestWords: Set = [
+    static let requestWords: Set = [
         "show", "me", "find", "get", "give", "list", "see", "watch", "search", "for", "recommend", "suggest",
         "any", "all", "some", "more", "most", "best", "top", "good", "great", "new", "newest", "latest", "watched"
     ]

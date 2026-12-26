@@ -42,17 +42,24 @@ extension SearchPlanExecutor {
     ///     of one name.
     ///   - mediaType: The kind of title the plan asks for, which is where a name
     ///     that may be a title is looked up.
+    ///   - list: The list word beside the names. With one, a word that finds only
+    ///     somebody obscure is not taken for a name.
     ///   - degradations: Receives a note for each name nobody has.
     ///
     func resolvePeople(
         _ names: [String],
         crewRole: String? = nil,
         mediaType: SearchPlan.MediaType? = nil,
+        list: SearchPlan.ListKind? = nil,
         into degradations: inout [SearchDegradation]
     ) async throws -> [PersonListItem] {
         var people: [PersonListItem] = []
         for name in names {
             let found = try await self.people(named: name, crewRole: crewRole, mediaType: mediaType)
+            if list != nil, found.people.count == 1, !Self.isKnownPerson(found.people[0], named: name) {
+                degradations.append(.unresolvedPerson(name))
+                continue
+            }
             people += found.people
             degradations += found.missing.map(SearchDegradation.unresolvedPerson)
         }
@@ -222,6 +229,7 @@ extension SearchPlanExecutor {
             plan.people,
             crewRole: plan.crewRole,
             mediaType: plan.mediaType,
+            list: plan.list,
             into: &degradations
         )
         guard !people.isEmpty else {
@@ -238,8 +246,15 @@ extension SearchPlanExecutor {
             series += wanted.isEmpty ? other : wanted
         }
 
-        let bounds = plan.date.map(yearBounds(for:))
+        let bounds = bounds(for: plan)
         series = filterByYear(series, bounds: bounds, date: { $0.firstAirDate })
+        series = try await narrowed(
+            series,
+            minRating: plan.minRating,
+            rating: \.voteAverage,
+            into: &degradations,
+            isAsked: isTVSeriesAsked(for: plan)
+        )
         series = applyExclusions(series, plan: plan, name: { $0.name }, into: &degradations)
         return NaturalLanguageSearchResult(
             interpretation: plan.interpretationText,
@@ -264,6 +279,9 @@ extension SearchPlanExecutor {
         let query = plan.people.joined(separator: " ")
         guard plan.intent == .byPerson, !query.isEmpty else {
             return try await executeUnderspecified(plan, degradations: &degradations)
+        }
+        guard plan.list == nil else {
+            return try await executeListWord(plan, besideTitle: query, degradations: &degradations)
         }
 
         if plan.mediaType == .tv {
