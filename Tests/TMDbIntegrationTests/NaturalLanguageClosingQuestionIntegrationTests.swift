@@ -69,6 +69,8 @@ struct NaturalLanguageClosingQuestionIntegrationTests {
         ("Blade Runner 2049 cast", "Ryan Gosling"),
         ("Jaws director", "Steven Spielberg"),
         ("Interstellar composer", "Hans Zimmer"),
+        ("Steven Spielberg director", "Steven Spielberg"),
+        ("Jackie Brown director", "Quentin Tarantino"),
         ("which director made Vertigo", "Alfred Hitchcock"),
         ("who shot Blade Runner 2049", "Roger Deakins")
     ])

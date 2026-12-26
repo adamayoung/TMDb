@@ -72,6 +72,7 @@ struct SearchPlanClosingQuestionTests {
         ("Scary Movie cast", "Scary Movie"),
         ("Family Guy cast", "Family Guy"),
         ("War Horse cast", "War Horse"),
+        ("The War with Grandpa cast", "The War with Grandpa"),
         ("American Horror Story cast", "American Horror Story")
     ])
     func cueInTitle(_ prompt: String, title: String) {
@@ -101,7 +102,8 @@ struct SearchPlanClosingQuestionTests {
 
     @Test("a prompt with no title before the last word stays a title search", arguments: [
         "The Director", "The Cast", "Cast", "Director", "The Creator", "best director", "film director",
-        "famous director", "great director", "music director", "The Best Cast", "voice cast",
+        "famous director", "great director", "music director", "The Best Cast", "voice cast", "female director",
+        "quién es el director", "películas del mismo director", "wie zit er in de cast", "chi è nel cast",
         "who's the director?", "what is the cast", "full cast", "Cast Away", "French directors",
         "which movies have the best cast"
     ])
@@ -111,7 +113,8 @@ struct SearchPlanClosingQuestionTests {
 
     @Test("a description is not taken for a title", arguments: [
         "horror director", "horror movie director", "90s cast", "superhero movie cast",
-        "a gripping crime movie with a great cast", "a feel-good comedy with a great cast"
+        "a gripping crime movie with a great cast", "a feel-good comedy with a great cast",
+        "a tense 90s drama with a strong ensemble cast", "sci-fi by a female director", "a thriller with great cast"
     ])
     func description(_ prompt: String) {
         #expect(planner.confidentPlan(for: prompt) == nil)

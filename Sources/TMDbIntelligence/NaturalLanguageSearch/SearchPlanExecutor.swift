@@ -200,11 +200,27 @@ extension SearchPlanExecutor {
             return titles
         }
 
+        if let person = try await filmMaker(namedIn: plan, prompt: prompt) {
+            return NaturalLanguageSearchResult(interpretation: plan.title, people: [person])
+        }
+
         var question = plan
         question.promptAsTitle = nil
         let answer = try await execute(question)
         let isAnswered = !answer.people.isEmpty || !answer.movies.isEmpty || !answer.tvSeries.isEmpty
         return isAnswered ? answer : titles
+    }
+
+    /// The person in "Greta Gerwig director", whose name would otherwise find a
+    /// documentary about them. Only somebody known for work behind the camera counts,
+    /// because film characters share their full names with actors.
+    private func filmMaker(namedIn plan: SearchPlan, prompt: String) async throws -> PersonListItem? {
+        guard plan.intent == .crewRole, let name = plan.title, name.contains(" "), prompt.hasPrefix(name) else {
+            return nil
+        }
+        return try await dataSource.searchPeople(query: name).first {
+            !$0.isActor && ($0.popularity ?? 0) >= 1 && TitleMatch(title: $0.name, query: name) == .exact
+        }
     }
 
 }

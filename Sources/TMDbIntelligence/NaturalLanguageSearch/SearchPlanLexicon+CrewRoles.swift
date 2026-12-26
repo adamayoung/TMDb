@@ -50,6 +50,19 @@ extension SearchPlanLexicon {
         "me", "know", "remember", "see", "out", "wonder", "wondering", "and", "so", "hey", "hi", "ok", "okay"
     ]
 
+    /// Whether a lead at the end of some words asks a question there. "The Man Who
+    /// Shot" is in a title, and "from the creator of" describes one.
+    private static func isQuestion(_ lead: String, after words: Substring) -> Bool {
+        let words = words.split(separator: " ").map(String.init)
+        if leadsInsideTitles.contains(lead) {
+            return words.last.map(wordsBeforeQuestion.contains) ?? true
+        }
+        if ["creator of", "creators of"].contains(lead) {
+            return !["from", "by"].contains(words.last { $0 != "the" })
+        }
+        return true
+    }
+
     /// Whether a prompt begins with a phrase that both questions and titles begin
     /// with: "Who Shot Pat?", "More Like Paul".
     static func beginsLikeTitle(_ text: String) -> Bool {
@@ -63,12 +76,9 @@ extension SearchPlanLexicon {
         let padded = " \(text) "
         var first: (entry: (lead: String, job: String), start: String.Index)?
         for entry in crewRoleLeads {
-            guard let start = padded.range(of: " \(entry.lead) ")?.lowerBound else {
-                continue
-            }
-            if leadsInsideTitles.contains(entry.lead),
-               let previous = padded[..<start].split(separator: " ").last,
-               !wordsBeforeQuestion.contains(String(previous)) {
+            guard let start = padded.range(of: " \(entry.lead) ")?.lowerBound,
+                  isQuestion(entry.lead, after: padded[..<start])
+            else {
                 continue
             }
             let isEarlier = first.map { start < $0.start } ?? true

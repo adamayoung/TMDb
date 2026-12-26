@@ -79,7 +79,8 @@
             "chi ha diretto La vita è bella",
             "Die besten Disney Movies",
             "Beste Nederlandse movies",
-            "Schauspieler des neuen Disney Films"
+            "Schauspieler des neuen Disney Films",
+            "películas del mismo director"
         ])
         func foreignPrompt(_ prompt: String) {
             #expect(planner.confidentPlan(for: prompt) == nil)

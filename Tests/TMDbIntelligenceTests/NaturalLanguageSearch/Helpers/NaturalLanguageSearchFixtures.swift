@@ -47,8 +47,16 @@ enum NLSFixture {
         )
     }
 
-    static func person(id: Int, name: String = "Person", knownFor department: String? = nil) -> PersonListItem {
-        PersonListItem(id: id, name: name, originalName: name, knownForDepartment: department, gender: .unknown)
+    static func person(
+        id: Int,
+        name: String = "Person",
+        knownFor department: String? = nil,
+        popularity: Double? = nil
+    ) -> PersonListItem {
+        PersonListItem(
+            id: id, name: name, originalName: name, knownForDepartment: department, gender: .unknown,
+            popularity: popularity
+        )
     }
 
     static func company(id: Int, name: String) -> ProductionCompany {

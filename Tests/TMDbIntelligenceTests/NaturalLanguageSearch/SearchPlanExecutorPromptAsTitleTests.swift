@@ -98,4 +98,36 @@ struct SearchPlanExecutorPromptAsTitleTests {
         #expect(result.movies.map(\.id) == [9])
     }
 
+    @Test("a film-maker's name before their job is that person, not a film about them")
+    func personAndJob() async throws {
+        dataSource.searchMoviesResult = [NLSFixture.movie(id: 1, title: "Greta Gerwig")]
+        dataSource.searchPeopleResult = [
+            NLSFixture.person(id: 45400, name: "Greta Gerwig", knownFor: "Directing", popularity: 5)
+        ]
+
+        let result = try await execute(
+            SearchPlan(intent: .crewRole, title: "greta gerwig", crewRole: "Director"),
+            promptAsTitle: "greta gerwig director"
+        )
+
+        #expect(result.people.map(\.id) == [45400])
+    }
+
+    @Test("somebody who only shares a title's name does not answer for it", arguments: [
+        NLSFixture.person(id: 2, name: "Jackie Brown", knownFor: "Acting", popularity: 5),
+        NLSFixture.person(id: 2, name: "Jackie Brown", knownFor: "Directing", popularity: 0.2),
+        NLSFixture.person(id: 2, name: "Jackie Browning", knownFor: "Directing", popularity: 5)
+    ])
+    func namesake(person: PersonListItem) async throws {
+        dataSource.searchMoviesResult = [NLSFixture.movie(id: 1, title: "Jackie Brown")]
+        dataSource.searchPeopleResult = [person]
+
+        let result = try await execute(
+            SearchPlan(intent: .crewRole, title: "Jackie Brown", crewRole: "Director"),
+            promptAsTitle: "Jackie Brown director"
+        )
+
+        #expect(result.people.map(\.id) == [11])
+    }
+
 }

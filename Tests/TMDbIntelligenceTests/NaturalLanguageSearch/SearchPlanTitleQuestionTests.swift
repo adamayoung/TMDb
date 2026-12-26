@@ -222,4 +222,21 @@ struct SearchPlanTitleQuestionTests {
         #expect(planner.confidentPlan(for: "more like that") == nil)
     }
 
+    @Test("\"but more like\" is a remark about the title before it", arguments: [
+        "Die Hard but more like a comedy", "movies like Die Hard but more like a comedy"
+    ])
+    func butMoreLike(_ prompt: String) {
+        let plan = planner.confidentPlan(for: prompt)
+
+        #expect(plan?.intent == .similar)
+        #expect(plan?.title == "Die Hard")
+    }
+
+    @Test("\"from the creator of X\" describes titles and does not ask who created X", arguments: [
+        "sci-fi shows from the creator of Lost", "a drama by the creators of Friends"
+    ])
+    func fromTheCreator(_ prompt: String) {
+        #expect(planner.confidentPlan(for: prompt) == nil)
+    }
+
 }

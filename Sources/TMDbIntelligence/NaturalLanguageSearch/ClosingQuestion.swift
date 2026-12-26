@@ -82,14 +82,19 @@ extension ClosingQuestion {
     /// What makes "director" a job or a kind of director: "music director".
     private static let descriptions: Set = [
         "best", "top", "good", "great", "new", "latest", "famous", "favorite", "favourite", "my favorite",
-        "my favourite", "art", "casting", "music", "assistant", "lead", "supporting"
+        "my favourite", "the best", "art", "casting", "music", "assistant", "lead", "supporting", "female", "male"
     ]
 
-    /// How a remark about the cast starts, as in "a thriller with a great cast".
-    private static let remarkEndings = [
-        "a", "an", "the", "a great", "a good", "a strong", "a big", "an amazing", "an all star", "an ensemble",
-        "the best"
-    ]
+    /// Articles that come right before "cast" or "director" when no title does. Other
+    /// languages use both words, as in "quién es el director".
+    private static let articles = SearchPlanLexicon.articles.union([
+        "el", "il", "le", "de", "del", "der", "den", "du", "nel", "mismo"
+    ])
+
+    /// How a remark about the people in a title starts: "a 90s thriller with a great
+    /// cast". Titles have these words too ("Girl with a Pearl Earring"), so they count
+    /// only beside a genre, mood or date.
+    private static let remarks = ["with a", "with an", "with great", "with good", "by a", "by an"]
 
     private static let questionWords: Set = [
         "who", "who's", "whos", "whose", "what", "what's", "whats", "which", "is", "are", "was", "were"
@@ -104,7 +109,8 @@ extension ClosingQuestion {
         let text = SearchPlanLexicon.normalize(title)
         guard !descriptions.contains(text),
               !title.split(separator: " ").contains(where: { requestedKinds.contains(String($0)) }),
-              !remarkEndings.contains(where: { text == $0 || text.hasSuffix(" " + $0) })
+              !articles.contains(text.split(separator: " ").last.map(String.init) ?? ""),
+              !(SearchPlanLexicon.hasDiscoverCue(text) && SearchPlanLexicon.contains(text, anyOf: remarks))
         else {
             return false
         }
