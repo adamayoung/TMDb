@@ -129,6 +129,18 @@ struct SearchPlanExecutorSimilarListTests {
         #expect(filter.releaseDateMax == executor.day(fromToday: 0))
     }
 
+    @Test("genres alone are used when only the title itself shares a keyword with itself")
+    func nowPlayingTitleOnly() async throws {
+        let itself = NLSFixture.movie(id: 438_631, genreIDs: [878, 12], year: 2026)
+        let other = NLSFixture.movie(id: 1, genreIDs: [878], year: 2026)
+        dataSource.discoverMoviesHandler = { $0.keywords == nil ? [itself, other] : [itself] }
+
+        let result = try await executor.execute(plan(.nowPlaying))
+
+        #expect(result.movies.map(\.id) == [1])
+        #expect(result.degradations == [.similarityApproximated])
+    }
+
     @Test("a year on an upcoming prompt narrows it further")
     func upcomingWithYear() async throws {
         dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1, genreIDs: [878], year: 2027)]

@@ -200,6 +200,9 @@ private struct TitleRelease {
     var window: SearchPlanExecutor.ReleaseWindow?
     var episodes: (first: Date, last: Date)?
 
+    /// A film in cinemas now shares everything with itself, and is not asked for.
+    var excluded: SearchPlanExecutor.ResolvedShow?
+
     /// Votes put the best known first, and hardly anyone has voted for what is new.
     var isByPopularity: Bool {
         window != nil || episodes != nil
@@ -231,19 +234,16 @@ extension SearchPlanExecutor {
             kind = plan.mediaType == .movie ? .movie : .tv
         }
 
-        var release = TitleRelease(bounds: bounds(for: plan), window: releaseWindow(for: plan))
+        var release = TitleRelease(bounds: bounds(for: plan), window: releaseWindow(for: plan), excluded: show)
         guard kind == .tv else {
-            // A film in cinemas now shares everything with itself.
-            let movies = try await moviesSharing(traits, release: release)
-            return (movies.filter { show != .movie($0.id) }, [])
+            return try await (moviesSharing(traits, release: release), [])
         }
         // A series on now can have begun in any year.
         if plan.list != .upcoming {
             release.window = nil
             release.episodes = episodeDates(for: plan)
         }
-        let tvSeries = try await tvSeriesSharing(traits, release: release)
-        return ([], tvSeries.filter { show != .tvSeries($0.id) })
+        return try await ([], tvSeriesSharing(traits, release: release))
     }
 
     private func moviesSharing(_ traits: TitleTraits, release: TitleRelease) async throws -> [MovieListItem] {
@@ -264,7 +264,7 @@ extension SearchPlanExecutor {
                 ),
                 sortedBy: release.isByPopularity ? .popularity(descending: true) : .voteCount(descending: true),
                 page: page
-            ).filter(release.includes)
+            ).filter { release.includes($0) && release.excluded != .movie($0.id) }
         }
     }
 
@@ -287,7 +287,7 @@ extension SearchPlanExecutor {
                 ),
                 sortedBy: release.isByPopularity ? .popularity(descending: true) : .voteCount(descending: true),
                 page: page
-            ).filter(release.includes)
+            ).filter { release.includes($0) && release.excluded != .tvSeries($0.id) }
         }
     }
 

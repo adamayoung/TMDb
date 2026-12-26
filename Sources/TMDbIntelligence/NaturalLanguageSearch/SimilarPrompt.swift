@@ -25,6 +25,10 @@ struct SimilarPrompt: Equatable {
     /// The words that can hold a date, rating or list word for the results, normalized.
     let context: String
 
+    /// Whether a list word is denied, or left over in the title: "less popular movies
+    /// like Heat", "movies like Heat in cinemas near me".
+    let hasUnreadListWord: Bool
+
     /// Reads a prompt, or returns `nil` when it names no title, as in "more movies
     /// like that one".
     init?(_ prompt: String) {
@@ -56,6 +60,8 @@ struct SimilarPrompt: Equatable {
         self.title = title
         self.titleMediaType = titleMediaType
         self.mediaType = Self.mediaType(in: request) ?? titleMediaType
+        self.hasUnreadListWord = Self.hasListPhrase(inside: title)
+            || Self.deniesList([request, listClause, qualification].joined(separator: " "))
         // "but from the 90s" and "but popular" are filters. Any other "but" only describes.
         let isFilter = TrailingSlotClause.begins(SearchPlanLexicon.normalize(qualification))
             || Self.beginsWithListPhrase(qualification)
@@ -151,6 +157,8 @@ extension SimilarPrompt {
 
     private static let relativeLeads = ["that are", "which are", "that is", "which is", "that's"]
 
+    private static let denials: Set = ["not", "aren't", "isn't", "never", "longer", "less", "least"]
+
     private static let listAdverbs: Set = [
         "currently", "really", "very", "quite", "pretty", "also", "still", "now", "both", "more"
     ]
@@ -160,10 +168,17 @@ extension SimilarPrompt {
     private static func splittingListClause(_ text: String) -> (title: String, clause: String) {
         let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
         let split = words.indices.dropFirst().first { index in
-            let clause = words[index...].joined(separator: " ")
+            let isAdverb = ["currently", "still"].contains(words[index])
+            let clause = words[(isAdverb ? index + 1 : index)...].joined(separator: " ")
             let normalized = SearchPlanLexicon.normalize(clause)
             if let lead = relativeLeads.first(where: { normalized.hasPrefix($0 + " ") }) {
                 return beginsWithListPhrase(String(normalized.dropFirst(lead.count)))
+            }
+            // "Dune that aren't in cinemas" and "Dune not in cinemas" are not read.
+            guard !words[1 ..< index].contains(where: ["that", "which"].contains),
+                  words[index - 1] != "now", !denials.contains(words[index - 1])
+            else {
+                return false
             }
             return closingListPhrases.contains { phrase in
                 clause.hasPrefix(phrase) && normalized.hasPrefix(phrase)
@@ -179,8 +194,32 @@ extension SimilarPrompt {
 
     private static func beginsWithListPhrase(_ text: String) -> Bool {
         let words = SearchPlanLexicon.normalize(text).split(separator: " ").map(String.init)
-            .drop(while: listAdverbs.contains)
-        return SearchPlanLexicon.listPhrases.contains { words.starts(with: $0) }
+        // "Now" is an adverb in "now in cinemas", and not in "now playing".
+        let adverbCount = words.prefix(while: listAdverbs.contains).count
+        return (0 ... adverbCount).contains { count in
+            SearchPlanLexicon.listPhrases.contains { words.dropFirst(count).starts(with: $0) }
+        }
+    }
+
+    /// Whether a list word is one the results must not have: "not in cinemas", "less
+    /// popular".
+    static func deniesList(_ text: String) -> Bool {
+        let words = SearchPlanLexicon.normalize(text).split(separator: " ").map(String.init)
+        return words.indices.contains { index in
+            denials.contains(words[index]) && beginsWithListPhrase(words[(index + 1)...].joined(separator: " "))
+        }
+    }
+
+    /// Whether a title has a list phrase in small letters after its first word. A title
+    /// can begin with one: "popular mechanics for kids".
+    private static func hasListPhrase(inside title: String) -> Bool {
+        let words = title.split(whereSeparator: \.isWhitespace).map(String.init)
+        return words.indices.dropFirst().contains { index in
+            let rest = words[index...].joined(separator: " ")
+            return words[index] == words[index].lowercased() && SearchPlanLexicon.listPhrases.contains { phrase in
+                SearchPlanLexicon.normalize(rest).split(separator: " ").map(String.init).starts(with: phrase)
+            }
+        }
     }
 
 }
@@ -260,7 +299,9 @@ extension SimilarPrompt {
             from: droppingRemark(splittingQualification(named).title),
             strippingLeads: []
         )
-        let title = extraction.title.trimmingCharacters(in: CharacterSet(charactersIn: " –—-:;"))
+        // "I saw Dune in theaters" says where, and does not ask for that.
+        let title = splittingListClause(extraction.title).title
+            .trimmingCharacters(in: CharacterSet(charactersIn: " –—-:;"))
         guard !title.isEmpty, !isPronoun(title) else {
             return nil
         }

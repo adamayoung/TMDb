@@ -57,6 +57,9 @@ struct SearchPlanSimilarListTests {
         ("movies like Dune in cinemas", "Dune", .nowPlaying),
         ("movies like Dune that are still in theaters", "Dune", .nowPlaying),
         ("movies like Dune out now", "Dune", .nowPlaying),
+        ("movies like Dune that are now playing", "Dune", .nowPlaying),
+        ("movies like Dune but now playing", "Dune", .nowPlaying),
+        ("movies like Dune currently in cinemas", "Dune", .nowPlaying),
         ("movies like Dune coming soon", "Dune", .upcoming),
         ("shows like Breaking Bad airing today", "Breaking Bad", .airingToday),
         ("I loved Arrival, any movies like it in cinemas?", "Arrival", .nowPlaying),
@@ -120,6 +123,27 @@ struct SearchPlanSimilarListTests {
         #expect(planner.confidentPlan(for: prompt) == plan)
     }
 
+    @Test("there is no plan when a list word is denied, or is in words that are not understood", arguments: [
+        "movies like Dune that are not in cinemas", "movies like Dune that aren't in cinemas",
+        "movies like Dune no longer in cinemas", "movies like Dune but not in cinemas",
+        "less popular movies like Inception", "movies like Inception that were popular",
+        "movies like Dune in cinemas near me", "shows like Breaking Bad trending now",
+        "movies like Inception popular on Netflix", "less popular comedies like Superbad"
+    ])
+    func unreadListWord(_ prompt: String) {
+        #expect(planner.confidentPlan(for: prompt) == nil)
+    }
+
+    @Test("where the earlier title was seen does not narrow what is like it", arguments: [
+        "I saw Dune in theaters, any movies like it?", "I saw Dune in theaters last night, any movies like it?"
+    ])
+    func listWordOfEarlierTitle(_ prompt: String) {
+        let plan = planner.confidentPlan(for: prompt)
+
+        #expect(plan?.title == "Dune")
+        #expect(plan?.list == nil)
+    }
+
     @Test("a comparison with nothing but a list word in it names no title")
     func comparisonWithoutTitle() {
         #expect(planner.confidentPlan(for: "popular but scarier")?.intent != .similar)
@@ -132,6 +156,7 @@ struct SearchPlanSimilarListTests {
 
         #expect(PromptGrounder.ground(kids, prompt: "shows like Popular Mechanics for Kids").list == nil)
         #expect(PromptGrounder.ground(inception, prompt: "popular movies like Inception").list == .popular)
+        #expect(PromptGrounder.ground(inception, prompt: "less popular movies like Inception").list == nil)
     }
 
 }
