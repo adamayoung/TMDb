@@ -12,13 +12,29 @@ import TMDb
 
 extension GenreRequest {
 
-    static let cinemaPhrases = ["the", "at", "at the"].flatMap { lead in
+    /// Where the words end that ask for and filter the titles, and a name or title
+    /// follows. "with a rating above 8" has no name in it.
+    static func endOfRequest(in words: [String]) -> Int {
+        let normalized = words.map(SearchPlanLexicon.normalize)
+        return words.indices.first {
+            leads.contains(normalized[$0]) && !beginsWithRating(normalized[$0...])
+        } ?? words.endIndex
+    }
+
+    /// The text the filters are read from. "At the cinema" is no list word, so the
+    /// one it means is added.
+    static func filterText(_ words: [String], _ modifiers: String) -> String {
+        let isInCinemas = SearchPlanLexicon.contains(modifiers, anyOf: cinemaPhrases)
+        return SearchPlanLexicon.normalize((words + (isInCinemas ? ["in cinemas"] : [])).joined(separator: " "))
+    }
+
+    private static let cinemaPhrases = ["the", "at", "at the"].flatMap { lead in
         ["cinema", "cinemas", "theater", "theaters", "theatre", "theatres"].map { "\(lead) \($0)" }
     }
 
     /// Whether some words begin with one such as "with a rating over 8/10", which has
     /// two numbers in one word.
-    static func beginsWithRating(_ words: ArraySlice<String>) -> Bool {
+    private static func beginsWithRating(_ words: ArraySlice<String>) -> Bool {
         let words = words.flatMap { $0.split(separator: " ").map(String.init) }
         return RuntimeRatingParser.beginsWithRating(words[...])
     }

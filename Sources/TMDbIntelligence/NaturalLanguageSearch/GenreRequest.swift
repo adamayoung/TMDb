@@ -63,11 +63,7 @@ struct GenreRequest: Equatable {
     /// like a title, or has a word that is not understood.
     init?(_ prompt: String) {
         let words = prompt.split(whereSeparator: \.isWhitespace).map(String.init)
-        let normalized = words.map(SearchPlanLexicon.normalize)
-        // "with a rating above 8" has no name in it.
-        let end = words.indices.first {
-            Self.leads.contains(normalized[$0]) && !Self.beginsWithRating(normalized[$0...])
-        } ?? words.endIndex
+        let end = Self.endOfRequest(in: words)
         let tokens = Token.tokens(in: words[..<end])
         guard let description = Self.description(in: tokens),
               let head = Self.head(of: tokens, description: description),
@@ -105,11 +101,8 @@ struct GenreRequest: Equatable {
         self.moodTerm = description.moodTerm
         self.namesMediaType = head.index != nil
         self.modifiers = "\(modifierText) \(Self.closingFilter(in: rest))"
-        self.filters = SearchPlanLexicon.normalize(
-            filters.map { $0 == head.index ? head.mediaWord : tokens[$0].text }.joined(separator: " ")
-                + (head.index == nil ? " \(head.mediaWord)" : "") + " \(rest.joined(separator: " "))"
-                + (SearchPlanLexicon.contains(modifierText, anyOf: Self.cinemaPhrases) ? " in cinemas" : "")
-        )
+        let request = filters.map { $0 == head.index ? head.mediaWord : tokens[$0].text }
+        self.filters = Self.filterText(request + (head.index == nil ? [head.mediaWord] : []) + rest, modifierText)
     }
 
     /// The subject of a prompt that ends with the genre: "horror movies", "Tom Hanks
@@ -221,7 +214,7 @@ extension GenreRequest {
     }
 
     /// Words that end the request, and that a name or title follows.
-    private static let leads = similarLeads.union([
+    static let leads = similarLeads.union([
         "with", "starring", "featuring", "by", "directed", "written", "scored", "composed"
     ])
 
@@ -290,22 +283,28 @@ extension GenreRequest {
                 && SearchPlanLexicon.droppingShowVerb("show \(tokens[index + 1].text)") == tokens[index + 1].text
         }
         if let index = tokens.indices.last(where: { mediaWords.contains(tokens[$0].text) && !isShowVerb($0) }) {
-            let isPlural = tokens[index].text.hasSuffix("s")
-            return isPlural || isSingularRequest(tokens, noun: index, description: description)
-                ? (index, mediaWord) : nil
+            guard tokens[index].text.hasSuffix("s")
+                || isSingularRequest(tokens, noun: index, description: description)
+            else {
+                return nil
+            }
+            return (index, mediaWord)
         }
+        return isAskedForByGenre(description, in: tokens) ? (nil, mediaWord) : nil
+    }
+
+    /// Whether the genre is what titles are asked for with: "comedies", "a comedy".
+    private static func isAskedForByGenre(_ description: Description, in tokens: [Token]) -> Bool {
 
         let plurals = description.indices.filter { GenreLexicon.nouns.keys.contains(tokens[$0].text) }
         let singulars = description.indices.filter { GenreLexicon.nouns.values.contains(tokens[$0].text) }
         guard plurals.count <= 1, let last = plurals.union(singulars).max() else {
-            return nil
+            return false
         }
-        return plurals.contains(last) || (plurals.isEmpty && isSingularRequest(
-            tokens,
-            noun: last,
-            description: description
-        ))
-            ? (nil, mediaWord) : nil
+        guard plurals.isEmpty else {
+            return plurals.contains(last)
+        }
+        return isSingularRequest(tokens, noun: last, description: description)
     }
 
     /// Whether a genre word belongs to a name: that of a war, or a title in front of
