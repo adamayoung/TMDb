@@ -102,7 +102,7 @@ enum TitleMatch: Equatable {
     /// so "A.I." is "ai" and not the article "a" followed by "i". An ampersand on its
     /// own is the word "and" ("Law & Order"). The hyphens are for `TitleNumber`, and
     /// the comparison ignores them.
-    private static func words(in text: String) -> [String] {
+    static func words(in text: String) -> [String] {
         text.decomposedStringWithCompatibilityMapping
             .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
             .split(whereSeparator: \.isWhitespace)
@@ -111,7 +111,7 @@ enum TitleMatch: Equatable {
     }
 
     /// A title made only of articles ("The The") keeps them.
-    private static func droppingArticles(from words: [String]) -> [String] {
+    static func droppingArticles(from words: [String]) -> [String] {
         let significantWords = words.filter { !SearchPlanLexicon.articles.contains($0) }
         return significantWords.isEmpty ? words : significantWords
     }

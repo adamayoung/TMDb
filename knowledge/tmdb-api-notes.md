@@ -366,6 +366,14 @@ First Dates` and `query=Twelve Years a Slave` return nothing. A small number can
 fail too: `query=Halloween Two` has no *Halloween II* in its top 8. Search
 again in digits.
 
+### Search often ranks a sequel with no number in its title first
+
+*2026-12-26 (issue 614).* `search/movie?query=Avatar 3` returns *Avatar: Fire and
+Ash* and then *Avatar*, and `query=Star Wars V` has *The Empire Strikes Back* first,
+although neither result says it is the third or fifth film. It is not reliable enough
+to take on its own: `query=Avengers 3` has two obscure films above *Avengers:
+Infinity War*, and `query=The Thing 2` starts with *The Thing with Two Heads*.
+
 ### Finding a person for a name proves nothing
 
 *2026-12-25 (issue #606).* `search/person` has a result for nearly any word:

@@ -126,18 +126,6 @@ struct NaturalLanguagePlannerIntegrationTests {
         #expect(result.people.contains { $0.name == person })
     }
 
-    @Test("a sequel typed with the other kind of numeral is not taken for a related film", arguments: [
-        ("cast of Rocky 2", "Michael B. Jordan"),
-        ("cast of Evil Dead 2", "Embeth Davidtz"),
-        ("cast of Die Hard II", "Jeremy Irons")
-    ])
-    func sequelIsNotRelatedFilm(_ prompt: String, person: String) async throws {
-        let result = try await search(prompt)
-
-        #expect(!result.people.isEmpty)
-        #expect(!result.people.contains { $0.name == person })
-    }
-
     @Test("a title ending in a year has recommendations")
     func similarToTitleWithYear() async throws {
         let result = try await search("movies like Blade Runner 2049")
@@ -313,6 +301,39 @@ struct NaturalLanguagePlannerIntegrationTests {
         let result = try await search(prompt)
 
         #expect(!result.movies.isEmpty || !result.tvSeries.isEmpty || !result.people.isEmpty)
+    }
+
+}
+
+// MARK: - Sequels
+
+extension NaturalLanguagePlannerIntegrationTests {
+
+    @Test("a sequel is found by its number when its own title has none, or another kind", arguments: [
+        ("cast of Halloween 3", "Tom Atkins"),
+        ("cast of Avatar 3", "Oona Chaplin"),
+        ("cast of Thor 3", "Cate Blanchett"),
+        ("cast of Shrek 3", "Justin Timberlake"),
+        ("cast of Avengers 3", "Peter Dinklage"),
+        ("cast of Matrix 2", "Lambert Wilson"),
+        ("cast of X-Men 2", "Brian Cox")
+    ])
+    func numberedSequel(_ prompt: String, person: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(result.people.contains { $0.name == person })
+    }
+
+    @Test("a sequel typed with the other kind of numeral is not taken for a related film", arguments: [
+        ("cast of Rocky 2", "Michael B. Jordan"),
+        ("cast of Evil Dead 2", "Embeth Davidtz"),
+        ("cast of Die Hard II", "Jeremy Irons")
+    ])
+    func sequelIsNotRelatedFilm(_ prompt: String, person: String) async throws {
+        let result = try await search(prompt)
+
+        #expect(!result.people.isEmpty)
+        #expect(!result.people.contains { $0.name == person })
     }
 
 }
