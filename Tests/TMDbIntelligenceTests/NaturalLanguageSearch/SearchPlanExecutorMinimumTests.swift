@@ -19,7 +19,8 @@ struct SearchPlanExecutorMinimumTests {
     init() {
         let dataSource = MockNaturalLanguageSearchDataSource()
         self.dataSource = dataSource
-        let now = NLSFixture.date(year: 2026)
+        // 11:00 GMT is the same day in every time zone the tests run in.
+        let now = NLSFixture.date(year: 2026).addingTimeInterval(11 * 60 * 60)
         self.executor = SearchPlanExecutor(dataSource: dataSource, resultLimit: 20, now: { now })
     }
 
