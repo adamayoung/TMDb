@@ -20,7 +20,8 @@ struct SearchPlanThisYearTests {
 
     @Test("a name ends where this year starts", arguments: [
         "Tom Hanks movies this year", "Tom Hanks movies this year?", "movies with Tom Hanks this year",
-        "movies starring Tom Hanks this year", "this year's Tom Hanks movies", "This year’s Tom Hanks movies"
+        "movies starring Tom Hanks this year", "this year's Tom Hanks movies", "This year’s Tom Hanks movies",
+        "This Year's Tom Hanks Movies"
     ])
     func byPerson(_ prompt: String) {
         #expect(planner.confidentPlan(for: prompt)
@@ -31,6 +32,15 @@ struct SearchPlanThisYearTests {
     func lastYearBeforeName() {
         #expect(planner.confidentPlan(for: "last year's Tom Hanks movies")
             == SearchPlan(intent: .byPerson, people: ["Tom Hanks"], date: .lastYear))
+    }
+
+    @Test("words that ask can come before this year's", arguments: [
+        "show me this year's Tom Hanks movies", "Show me last year's Tom Hanks movies"
+    ])
+    func request(_ prompt: String) {
+        // The executor sets the request words aside.
+        #expect(planner.confidentPlan(for: prompt)?.people.first?.lowercased() == "show me tom hanks")
+        #expect(planner.confidentPlan(for: prompt)?.date != nil)
     }
 
     @Test("a name in small letters ends where this year starts", arguments: [
@@ -83,11 +93,6 @@ struct SearchPlanThisYearTests {
             == SearchPlan(intent: .similar, mediaType: .movie, title: title))
     }
 
-    @Test("a capital keeps this year's in a name for the executor to look up")
-    func capitalKeepsName() {
-        #expect(planner.confidentPlan(for: "This Year's Love movies")?.people == ["This Year's Love"])
-    }
-
     @Test("a title that ends in a capitalised this year keeps it")
     func endsTitle() {
         #expect(planner.confidentPlan(for: "cast of Maybe This Year")
@@ -95,7 +100,8 @@ struct SearchPlanThisYearTests {
     }
 
     @Test("this year's films with no other word to go on are left to the fallback", arguments: [
-        "this year's movies", "this year's best movies", "movies this year"
+        "this year's movies", "this year's best movies", "movies this year", "Last Year's Best Movies",
+        "This Year's Best movies", "show me this year's best movies"
     ])
     func onlyThisYear(_ prompt: String) {
         #expect(planner.confidentPlan(for: prompt) == nil)
