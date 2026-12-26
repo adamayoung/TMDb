@@ -224,9 +224,7 @@ public extension MediaListItem {
         ) ?? container.decode(String.self, forKey: .originalName)
         self.originalLanguage = try container.decode(String.self, forKey: .originalLanguage)
         self.overview = try container.decode(String.self, forKey: .overview)
-        // Some results omit `genre_ids` entirely; default to an empty array
-        // rather than failing to decode.
-        self.genreIDs = try container.decodeIfPresent([Genre.ID].self, forKey: .genreIDs) ?? []
+        self.genreIDs = try container.decodeGenreIDs(forKey: .genreIDs)
         self.posterPath = try container.decodeIfPresent(URL.self, forKey: .posterPath)
         self.backdropPath = try container.decodeIfPresent(URL.self, forKey: .backdropPath)
         self.popularity = try container.decodeIfPresent(Double.self, forKey: .popularity)

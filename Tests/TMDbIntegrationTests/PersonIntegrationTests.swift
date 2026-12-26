@@ -99,6 +99,17 @@ struct PersonIntegrationTests {
         #expect(!credits.crew.isEmpty)
     }
 
+    /// Peter Jackson and Lana Wachowski are credited on films TMDb has since deleted,
+    /// which their credits send without `genre_ids` (#639).
+    @Test("credits decode when TMDb has deleted one of the films", arguments: [(108, 120), (9340, 603)])
+    func creditsWithDeletedMovie(personID: Person.ID, movieID: Movie.ID) async throws {
+        let movieCredits = try await personService.movieCredits(forPerson: personID)
+        let combinedCredits = try await personService.combinedCredits(forPerson: personID)
+
+        #expect(movieCredits.allMovies.contains { $0.id == movieID })
+        #expect(combinedCredits.allShows.contains { $0.id == movieID })
+    }
+
     @Test("tvSeriesCredits")
     func tvSeriesCredits() async throws {
         let personID = 500

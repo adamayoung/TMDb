@@ -235,7 +235,7 @@ extension TVSeriesCrewCredit {
         self.originalName = try container.decode(String.self, forKey: .originalName)
         self.originalLanguage = try container.decode(String.self, forKey: .originalLanguage)
         self.overview = try container.decode(String.self, forKey: .overview)
-        self.genreIDs = try container.decode([Genre.ID].self, forKey: .genreIDs)
+        self.genreIDs = try container.decodeGenreIDs(forKey: .genreIDs)
         self.firstAirDate = try container.decodeNonEmptyDateIfPresent(forKey: .firstAirDate)
         self.firstCreditAirDate = try container.decodeNonEmptyDateIfPresent(forKey: .firstCreditAirDate)
         self.originCountries = try container.decode([String].self, forKey: .originCountries)
