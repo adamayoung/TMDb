@@ -39,7 +39,7 @@ public struct PersonCombinedCredits: Identifiable, Codable, Equatable, Hashable,
         let castShows = cast.map { credit -> Show in
             switch credit {
             case .movie(let movieCredit):
-                return .movie(
+                .movie(
                     MovieListItem(
                         id: movieCredit.id,
                         title: movieCredit.title,
@@ -58,7 +58,7 @@ public struct PersonCombinedCredits: Identifiable, Codable, Equatable, Hashable,
                     )
                 )
             case .tvSeries(let tvCredit):
-                return .tvSeries(
+                .tvSeries(
                     TVSeriesListItem(
                         id: tvCredit.id,
                         name: tvCredit.name,
@@ -82,7 +82,7 @@ public struct PersonCombinedCredits: Identifiable, Codable, Equatable, Hashable,
         let crewShows = crew.map { credit -> Show in
             switch credit {
             case .movie(let movieCredit):
-                return .movie(
+                .movie(
                     MovieListItem(
                         id: movieCredit.id,
                         title: movieCredit.title,
@@ -101,7 +101,7 @@ public struct PersonCombinedCredits: Identifiable, Codable, Equatable, Hashable,
                     )
                 )
             case .tvSeries(let tvCredit):
-                return .tvSeries(
+                .tvSeries(
                     TVSeriesListItem(
                         id: tvCredit.id,
                         name: tvCredit.name,

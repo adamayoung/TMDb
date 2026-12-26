@@ -108,7 +108,7 @@ struct MockV4AccountServiceTests {
     }
 
     @Test("movieWatchlist throws the injected failure")
-    func movieWatchlistThrowsInjectedFailure() async throws {
+    func movieWatchlistThrowsInjectedFailure() async {
         service.movieWatchlistResult = .failure(.unauthorised(TMDbErrorContext()))
 
         await #expect(throws: TMDbError.unauthorised(TMDbErrorContext())) {

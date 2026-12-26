@@ -35,7 +35,7 @@ struct TMDbCertificationServiceTests {
     }
 
     @Test("movieCertifications when errors throw error")
-    func movieCertificationsWhenErrosThrowError() async throws {
+    func movieCertificationsWhenErrosThrowError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -58,7 +58,7 @@ struct TMDbCertificationServiceTests {
     }
 
     @Test("tvSeriesCertifications when errors throw error")
-    func tvSeriesCertificationsWhenErrorsThrowsError() async throws {
+    func tvSeriesCertificationsWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {

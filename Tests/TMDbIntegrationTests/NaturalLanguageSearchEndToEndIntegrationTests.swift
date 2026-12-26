@@ -160,7 +160,7 @@
         }
 
         @Test("a non-English prompt degrades gracefully instead of throwing")
-        func nonEnglishPrompt() async throws {
+        func nonEnglishPrompt() async {
             // CI runners have no Apple Intelligence, so the multilingual language-model
             // fallback is unavailable. A confidently non-English prompt must therefore
             // abstain to a plain literal search — not be mis-parsed by the English

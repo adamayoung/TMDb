@@ -199,6 +199,7 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
     func curatedMovies(_ listKind: SearchPlan.ListKind) async throws -> [MovieListItem] {
         switch listKind.kind {
         case .trending: try await trending.movies().results
+        case .trendingThisWeek: try await trending.movies(inTimeWindow: .week).results
         case .popular: try await movies.popular().results
         case .topRated: try await movies.topRated().results
         case .nowPlaying, .airingToday: try await movies.nowPlaying().results
@@ -209,6 +210,7 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
     func curatedTVSeries(_ listKind: SearchPlan.ListKind) async throws -> [TVSeriesListItem] {
         switch listKind.kind {
         case .trending: try await trending.tvSeries().results
+        case .trendingThisWeek: try await trending.tvSeries(inTimeWindow: .week).results
         case .popular: try await tvSeries.popular().results
         case .topRated: try await tvSeries.topRated().results
         case .airingToday: try await tvSeries.airingToday().results
@@ -216,8 +218,8 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
         }
     }
 
-    func trendingPeople() async throws -> [PersonListItem] {
-        try await trending.people().results
+    func trendingPeople(inTimeWindow timeWindow: TrendingTimeWindowFilterType) async throws -> [PersonListItem] {
+        try await trending.people(inTimeWindow: timeWindow).results
     }
 
     func popularPeople() async throws -> [PersonListItem] {

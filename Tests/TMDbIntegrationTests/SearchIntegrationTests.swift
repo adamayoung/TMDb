@@ -118,14 +118,14 @@ struct SearchIntegrationTests {
     }
 
     @Test("searchAll with empty query throws bad request")
-    func searchAllWithEmptyQueryThrowsBadRequest() async throws {
+    func searchAllWithEmptyQueryThrowsBadRequest() async {
         await #expect(throws: TMDbError.self) {
             _ = try await searchService.searchAll(query: "")
         }
     }
 
     @Test("searchMovies with whitespace query throws bad request")
-    func searchMoviesWithWhitespaceQueryThrowsBadRequest() async throws {
+    func searchMoviesWithWhitespaceQueryThrowsBadRequest() async {
         await #expect(throws: TMDbError.self) {
             _ = try await searchService.searchMovies(query: "   ")
         }

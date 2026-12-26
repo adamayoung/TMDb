@@ -50,7 +50,7 @@ struct TMDbTVEpisodeServiceTranslationsTests {
     }
 
     @Test("translations when errors throws error")
-    func translationsWhenErrorsThrowsError() async throws {
+    func translationsWhenErrorsThrowsError() async {
         let episodeNumber = 1
         let seasonNumber = 2
         let tvSeriesID = 1

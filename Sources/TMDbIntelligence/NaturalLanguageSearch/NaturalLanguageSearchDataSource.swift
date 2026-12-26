@@ -86,7 +86,7 @@ protocol NaturalLanguageSearchDataSource: Sendable {
     func curatedTVSeries(_ kind: SearchPlan.ListKind) async throws -> [TVSeriesListItem]
 
     /// Trending people.
-    func trendingPeople() async throws -> [PersonListItem]
+    func trendingPeople(inTimeWindow timeWindow: TrendingTimeWindowFilterType) async throws -> [PersonListItem]
 
     /// Popular people.
     func popularPeople() async throws -> [PersonListItem]

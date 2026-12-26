@@ -26,7 +26,7 @@ struct TMDbGuestSessionServiceTests {
         "rated methods with an empty guest session ID throw bad request and perform no request",
         arguments: ["", "  \n "]
     )
-    func ratedMethodsWithEmptyGuestSessionIDThrowBadRequest(guestSessionID: String) async throws {
+    func ratedMethodsWithEmptyGuestSessionIDThrowBadRequest(guestSessionID: String) async {
         let expectedError = TMDbError.badRequest(
             TMDbErrorContext(statusMessage: "Guest session ID must not be empty")
         )
@@ -70,7 +70,7 @@ struct TMDbGuestSessionServiceTests {
     }
 
     @Test("ratedMovies when errors throws error")
-    func ratedMoviesWhenErrorsThrowsError() async throws {
+    func ratedMoviesWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -110,7 +110,7 @@ struct TMDbGuestSessionServiceTests {
 
     @Test("ratedTVSeries when errors throws error")
     func ratedTVSeriesWhenErrorsThrowsError()
-    async throws {
+    async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -152,7 +152,7 @@ struct TMDbGuestSessionServiceTests {
 
     @Test("ratedTVEpisodes when errors throws error")
     func ratedTVEpisodesWhenErrorsThrowsError()
-    async throws {
+    async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {

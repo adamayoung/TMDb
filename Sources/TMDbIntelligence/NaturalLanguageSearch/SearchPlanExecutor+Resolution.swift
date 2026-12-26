@@ -119,7 +119,7 @@ extension SearchPlanExecutor {
         let score: Double
 
         var isExact: Bool {
-            match == .exact || match == .exactIgnoringArticles
+            match.isExact
         }
     }
 

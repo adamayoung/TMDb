@@ -34,7 +34,7 @@ struct TMDbMovieServiceTranslationsTests {
     }
 
     @Test("translations when errors throws error")
-    func translationsWhenErrorsThrowsError() async throws {
+    func translationsWhenErrorsThrowsError() async {
         let movieID = 1
         apiClient.addResponse(.failure(.unknown))
 

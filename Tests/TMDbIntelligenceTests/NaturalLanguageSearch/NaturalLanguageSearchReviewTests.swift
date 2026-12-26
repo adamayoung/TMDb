@@ -271,7 +271,7 @@ struct TMDbNaturalLanguageSearchServiceReviewTests {
     }
 
     @Test("unsupported language is rethrown and not rescued by the fallback")
-    func unsupportedLanguageRethrown() async throws {
+    func unsupportedLanguageRethrown() async {
         planner.planError = .unsupportedLanguage
 
         await #expect(throws: NaturalLanguageSearchError.unsupportedLanguage) {

@@ -56,7 +56,7 @@ struct TMDbPersonServiceTranslationsTests {
     }
 
     @Test("translations when errors throws error")
-    func translationsWhenErrorsThrowsError() async throws {
+    func translationsWhenErrorsThrowsError() async {
         let personID = 500
         apiClient.addResponse(.failure(.unknown))
 

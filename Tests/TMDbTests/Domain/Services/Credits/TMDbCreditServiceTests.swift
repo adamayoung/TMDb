@@ -42,7 +42,7 @@ struct TMDbCreditServiceTests {
     }
 
     @Test("details when errors throws error")
-    func detailsWhenErrorsThrowsError() async throws {
+    func detailsWhenErrorsThrowsError() async {
         let creditID = "invalid"
         apiClient.addResponse(.failure(.unknown))
 
@@ -54,7 +54,7 @@ struct TMDbCreditServiceTests {
     }
 
     @Test("details with empty ID throws bad request and performs no request")
-    func detailsWithEmptyIDThrowsBadRequest() async throws {
+    func detailsWithEmptyIDThrowsBadRequest() async {
         await #expect(throws: TMDbError.badRequest(TMDbErrorContext(statusMessage: "Credit ID must not be empty"))) {
             _ = try await service.details(forCredit: "")
         }
@@ -63,7 +63,7 @@ struct TMDbCreditServiceTests {
     }
 
     @Test("details with whitespace ID throws bad request and performs no request")
-    func detailsWithWhitespaceIDThrowsBadRequest() async throws {
+    func detailsWithWhitespaceIDThrowsBadRequest() async {
         await #expect(throws: TMDbError.badRequest(TMDbErrorContext(statusMessage: "Credit ID must not be empty"))) {
             _ = try await service.details(forCredit: "  \n ")
         }

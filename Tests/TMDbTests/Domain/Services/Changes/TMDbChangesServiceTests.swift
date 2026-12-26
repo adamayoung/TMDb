@@ -32,7 +32,7 @@ struct TMDbChangesServiceTests {
     }
 
     @Test("movieChanges when errors throws error")
-    func movieChangesWhenErrorsThrowsError() async throws {
+    func movieChangesWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -52,7 +52,7 @@ struct TMDbChangesServiceTests {
     }
 
     @Test("tvSeriesChanges when errors throws error")
-    func tvSeriesChangesWhenErrorsThrowsError() async throws {
+    func tvSeriesChangesWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -72,7 +72,7 @@ struct TMDbChangesServiceTests {
     }
 
     @Test("personChanges when errors throws error")
-    func personChangesWhenErrorsThrowsError() async throws {
+    func personChangesWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -93,7 +93,7 @@ struct TMDbChangesServiceTests {
     }
 
     @Test("movieDetails when errors throws error")
-    func movieDetailsWhenErrorsThrowsError() async throws {
+    func movieDetailsWhenErrorsThrowsError() async {
         let movieID = 550
         apiClient.addResponse(.failure(.unknown))
 
@@ -117,7 +117,7 @@ struct TMDbChangesServiceTests {
     }
 
     @Test("tvSeriesDetails when errors throws error")
-    func tvSeriesDetailsWhenErrorsThrowsError() async throws {
+    func tvSeriesDetailsWhenErrorsThrowsError() async {
         let tvSeriesID = 1399
         apiClient.addResponse(.failure(.unknown))
 
@@ -141,7 +141,7 @@ struct TMDbChangesServiceTests {
     }
 
     @Test("personDetails when errors throws error")
-    func personDetailsWhenErrorsThrowsError() async throws {
+    func personDetailsWhenErrorsThrowsError() async {
         let personID = 287
         apiClient.addResponse(.failure(.unknown))
 
@@ -165,7 +165,7 @@ struct TMDbChangesServiceTests {
     }
 
     @Test("tvSeasonDetails when errors throws error")
-    func tvSeasonDetailsWhenErrorsThrowsError() async throws {
+    func tvSeasonDetailsWhenErrorsThrowsError() async {
         let seasonID = 3624
         apiClient.addResponse(.failure(.unknown))
 
@@ -189,7 +189,7 @@ struct TMDbChangesServiceTests {
     }
 
     @Test("tvEpisodeDetails when errors throws error")
-    func tvEpisodeDetailsWhenErrorsThrowsError() async throws {
+    func tvEpisodeDetailsWhenErrorsThrowsError() async {
         let episodeID = 62085
         apiClient.addResponse(.failure(.unknown))
 

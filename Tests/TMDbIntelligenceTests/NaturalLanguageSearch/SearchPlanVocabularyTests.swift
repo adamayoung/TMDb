@@ -25,6 +25,7 @@ struct SearchPlanVocabularyTests {
 
     private static let allListKinds: [(SearchPlan.ListKind, String)] = [
         (.trending, "trending"),
+        (.trendingThisWeek, "trendingThisWeek"),
         (.popular, "popular"),
         (.topRated, "topRated"),
         (.nowPlaying, "nowPlaying"),

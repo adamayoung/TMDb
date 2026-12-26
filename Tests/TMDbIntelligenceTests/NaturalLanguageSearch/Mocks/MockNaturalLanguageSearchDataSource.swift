@@ -53,6 +53,7 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
         var lastTVFilter: DiscoverTVSeriesFilter?
         var lastCuratedMovieKind: SearchPlan.ListKind?
         var lastCuratedTVKind: SearchPlan.ListKind?
+        var lastTrendingPeopleWindow: TrendingTimeWindowFilterType?
         var searchMoviesQueries: [String] = []
         var movieCreditsIDs: [Movie.ID] = []
         var recommendedMoviesIDs: [Movie.ID] = []
@@ -375,8 +376,9 @@ extension MockNaturalLanguageSearchDataSource {
         }
     }
 
-    func trendingPeople() async throws -> [PersonListItem] {
-        trendingPeopleResult
+    func trendingPeople(inTimeWindow timeWindow: TrendingTimeWindowFilterType) async throws -> [PersonListItem] {
+        withLock { $0.lastTrendingPeopleWindow = timeWindow }
+        return trendingPeopleResult
     }
 
     func popularPeople() async throws -> [PersonListItem] {

@@ -55,7 +55,7 @@ struct TMDbDiscoverServiceTests {
     }
 
     @Test("movies when errors throws error")
-    func moviesWhenErrorsThrowsError() async throws {
+    func moviesWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -183,7 +183,7 @@ struct TMDbDiscoverServiceTests {
     }
 
     @Test("tvSeries when errors throws error")
-    func tvSeriesWhenErrorsThrowsError() async throws {
+    func tvSeriesWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {
@@ -222,7 +222,7 @@ struct TMDbDiscoverServiceTests {
     }
 
     @Test("movies with an unknown release type throws bad request without a call")
-    func moviesWithUnknownReleaseTypeThrows() async throws {
+    func moviesWithUnknownReleaseTypeThrows() async {
         let filter = DiscoverMovieFilter(releaseTypes: [.theatrical, .unknown])
 
         await #expect(throws: TMDbError.badRequest(
@@ -246,7 +246,7 @@ struct TMDbDiscoverServiceTests {
     }
 
     @Test("tvSeries with an unknown status throws bad request without a call")
-    func tvSeriesWithUnknownStatusThrows() async throws {
+    func tvSeriesWithUnknownStatusThrows() async {
         let filter = DiscoverTVSeriesFilter(withStatus: [.ended, .unknown])
 
         await #expect(throws: TMDbError.badRequest(
@@ -259,7 +259,7 @@ struct TMDbDiscoverServiceTests {
     }
 
     @Test("tvSeries with an unknown type throws bad request without a call")
-    func tvSeriesWithUnknownTypeThrows() async throws {
+    func tvSeriesWithUnknownTypeThrows() async {
         let filter = DiscoverTVSeriesFilter(withType: [.scripted, .unknown])
 
         await #expect(throws: TMDbError.badRequest(

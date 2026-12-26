@@ -65,7 +65,7 @@ struct TMDbMovieServiceChangesTests {
     }
 
     @Test("changes for movie when errors throws error")
-    func changesForMovieWhenErrorsThrowsError() async throws {
+    func changesForMovieWhenErrorsThrowsError() async {
         let movieID = 1
         apiClient.addResponse(.failure(.unknown))
 
@@ -114,7 +114,7 @@ struct TMDbMovieServiceChangesTests {
     }
 
     @Test("changes list when errors throws error")
-    func changesListWhenErrorsThrowsError() async throws {
+    func changesListWhenErrorsThrowsError() async {
         apiClient.addResponse(.failure(.unknown))
 
         await #expect(throws: TMDbError.unknown) {

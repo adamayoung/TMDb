@@ -46,24 +46,11 @@ enum SearchPlanLexicon {
         phrases.contains { contains(text, $0) }
     }
 
-    // MARK: - List
-
-    private static let listKinds: [(phrases: [String], kind: SearchPlan.ListKind)] = [
-        (["trending"], .trending),
-        (["now playing", "in cinemas", "in theaters", "in theatres", "new releases", "out now"], .nowPlaying),
-        (["upcoming", "coming soon"], .upcoming),
-        (["airing today", "on tv today", "on air today"], .airingToday),
-        (["top rated", "highly rated", "best rated"], .topRated),
-        (["popular", "most popular"], .popular)
-    ]
-
-    static func listKind(in text: String) -> SearchPlan.ListKind? {
-        listKinds.first { contains(text, anyOf: $0.phrases) }?.kind
-    }
+    // MARK: - Media type
 
     static func mediaType(in prompt: String) -> SearchPlan.MediaType? {
         let text = droppingShowVerb(prompt)
-        if contains(text, anyOf: ["actor", "actors", "actress", "actresses", "people", "directors"]) {
+        if contains(text, anyOf: ["actor", "actors", "actress", "actresses", "directors"]) || asksForPeople(text) {
             return .person
         }
         if contains(text, anyOf: [
@@ -75,6 +62,16 @@ enum SearchPlanLexicon {
             return .movie
         }
         return nil
+    }
+
+    /// Whether "people" is what the prompt asks for. In "popular movies people
+    /// love" the movies are, and the people only love them.
+    private static func asksForPeople(_ text: String) -> Bool {
+        let words = text.split(separator: " ")
+        guard let people = words.firstIndex(of: "people") else {
+            return false
+        }
+        return !words[..<people].contains { ["movies", "films", "shows", "series", "sitcoms"].contains($0) }
     }
 
     /// Words that follow "show" when it asks to be shown something.
@@ -99,29 +96,6 @@ enum SearchPlanLexicon {
     /// only ever separates TV from the rest, never people.
     static func asksForTVSeries(_ text: String) -> Bool {
         contains(droppingShowVerb(text), anyOf: ["show", "shows", "series", "tv", "television"])
-    }
-
-    /// Whether a list prompt also asks for something a curated list cannot do.
-    ///
-    /// TMDb's curated lists take no date or runtime, so "popular movies from the
-    /// 90s" has to be answered another way. The trending, now-playing, upcoming and
-    /// airing-today lists are already about the present, so "this year" adds
-    /// nothing to them and only an explicit date counts.
-    static func isFilteredList(_ text: String) -> Bool {
-        guard let kind = listKind(in: text) else {
-            return false
-        }
-        if hasRuntimeCue(text) {
-            return true
-        }
-        let date = RelativeDateParser.parse(text)
-        if kind == .popular || kind == .topRated {
-            return date != nil || hasDateCue(text)
-        }
-        switch date {
-        case .decade, .exactYear, .between, .lastYear, .lastNYears, .since, .upTo: return true
-        case .thisYear, .recent, .none: return false
-        }
     }
 
     // MARK: - Similar
@@ -229,10 +203,7 @@ enum SearchPlanLexicon {
     static func isMovieTitle(_ prompt: String) -> Bool {
         let words = prompt.split(whereSeparator: \.isWhitespace)
             .map { $0.trimmingCharacters(in: edgePunctuation) }
-        guard words.count >= 2, let first = words.first, let last = words.last else {
-            return false
-        }
-        guard isCapitalizedMovieWord(last) else {
+        guard words.count >= 2, let first = words.first, let last = words.last, isCapitalizedMovieWord(last) else {
             return false
         }
         return words.count == 2 || articles.contains(first.lowercased())
