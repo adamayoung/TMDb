@@ -36,13 +36,13 @@ struct NaturalLanguagePlannerIntegrationTests {
         }
     }
 
-    private let planner = NaturalLanguageSearchPlanGenerator(
+    let planner = NaturalLanguageSearchPlanGenerator(
         classifier: RuleBasedIntentClassifier(),
         personExtractor: NoNames(),
         languageDetector: AlwaysEnglish()
     )
 
-    private let executor: SearchPlanExecutor
+    let executor: SearchPlanExecutor
 
     init() {
         let client = CredentialHelper.shared.makeClient()
@@ -57,9 +57,9 @@ struct NaturalLanguagePlannerIntegrationTests {
         ))
     }
 
-    private func search(_ prompt: String) async throws -> NaturalLanguageSearchResult {
+    func search(_ prompt: String) async throws -> NaturalLanguageSearchResult {
         let plan = try #require(planner.confidentPlan(for: prompt))
-        return try await executor.execute(plan)
+        return try await executor.execute(plan, prompt: prompt)
     }
 
     @Test("a title question finds the right people", arguments: [

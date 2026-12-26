@@ -15,8 +15,9 @@ import TMDb
 enum ListRequest {
 
     /// The prompt as it would be without its list words, when what is left asks
-    /// for a person's films: "movies with Tom Hanks", "Tom Hanks movies". Nil when
-    /// it does not, and when the prompt has no list word.
+    /// for a person's films or those of a nationality: "movies with Tom Hanks", "Tom
+    /// Hanks movies", "French movies". Nil when it does not, and when the prompt has
+    /// no list word.
     static func personPrompt(in prompt: String) -> String? {
         let text = SearchPlanLexicon.normalize(prompt)
         guard SearchPlanLexicon.listKind(in: text) != nil, SearchPlanLexicon.titleLeads(in: text).isEmpty,
@@ -28,6 +29,9 @@ enum ListRequest {
         let request = joiningLeadToMediaWord(droppingListWords(from: prompt))
         let normalized = SearchPlanLexicon.normalize(request)
         if SearchPlanLexicon.contains(normalized, anyOf: SearchPlanLexicon.filmographyLeads) {
+            return request
+        }
+        if NaturalLanguageSearchPlanGenerator.origin(prompt: request, normalized: normalized) != nil {
             return request
         }
         let names = NaturalLanguageSearchPlanGenerator.structuralPeople(prompt: request, normalized: normalized)

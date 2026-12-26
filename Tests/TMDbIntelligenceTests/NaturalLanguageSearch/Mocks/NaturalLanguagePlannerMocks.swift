@@ -100,6 +100,7 @@ final class MockIntentClassifier: IntentClassifying, Sendable {
 final class MockDeterministicSearchPlanning: DeterministicSearchPlanning, Sendable {
     private struct Storage {
         var plan: SearchPlan?
+        var tentativePlan: SearchPlan?
         var calls: [String] = []
     }
 
@@ -107,6 +108,11 @@ final class MockDeterministicSearchPlanning: DeterministicSearchPlanning, Sendab
     var plan: SearchPlan? {
         get { state.withLock { $0.plan } }
         set { state.withLock { $0.plan = newValue } }
+    }
+
+    var tentativePlan: SearchPlan? {
+        get { state.withLock { $0.tentativePlan } }
+        set { state.withLock { $0.tentativePlan = newValue } }
     }
 
     var calls: [String] {
@@ -118,5 +124,9 @@ final class MockDeterministicSearchPlanning: DeterministicSearchPlanning, Sendab
             storage.calls.append(prompt)
             return storage.plan
         }
+    }
+
+    func tentativePlan(for _: String) -> SearchPlan? {
+        tentativePlan
     }
 }
