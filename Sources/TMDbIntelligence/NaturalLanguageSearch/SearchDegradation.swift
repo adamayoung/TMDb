@@ -41,6 +41,12 @@ public enum SearchDegradation: Sendable, Equatable {
     /// genres) were dropped to find results.
     case relaxedConstraints
 
+    /// The prompt asked for TV series like a movie, or movies like a TV series.
+    ///
+    /// TMDb only recommends titles of the same kind, so the results are titles of
+    /// the kind asked for that share genres and keywords with the one named.
+    case similarityApproximated
+
     /// One or more titles or franchises were excluded from results.
     case excludedTermsApplied([String])
 

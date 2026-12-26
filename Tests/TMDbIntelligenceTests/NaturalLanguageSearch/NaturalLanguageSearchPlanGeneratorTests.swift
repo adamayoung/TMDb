@@ -156,7 +156,7 @@ struct NaturalLanguageSearchPlanGeneratorTests {
         #expect(tv?.mediaType == .tv)
 
         let movie = make().confidentPlan(for: "movies like Inception")
-        #expect(movie?.mediaType == nil)
+        #expect(movie?.mediaType == .movie)
     }
 
     @Test("who starred in is a cast query, not a plain find")

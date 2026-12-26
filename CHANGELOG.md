@@ -92,6 +92,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with no `default:` needs the three new cases. A lone upper bound from the
   on-device model, which used to become `exactYear`, is now `upTo`.
 
+- **Breaking:** `SearchDegradation` (in `TMDbIntelligence`) gains
+  `similarityApproximated`, for a prompt that asks for TV series like a movie or
+  movies like a TV series. A `switch` over it with no `default:` needs the new
+  case. `SearchPlan.mediaType` on a `similar` plan is now always the kind of title
+  to return, so "movies like Inception" gives `movie` where it gave `nil` (#608).
+
 ### Deprecated
 
 - `KeywordService.movies(forKeyword:page:language:)`, `movies(forKeyword:)`,
@@ -266,6 +272,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     (#615).
   - "90 minutes or less" and "max 90 minutes" are read as a maximum runtime
     (#615).
+  - "shows like Inception" finds the film and returns TV series that share its
+    genres and keywords, instead of recommendations for an unrelated series, and
+    "movies like Breaking Bad" returns movies. TMDb only recommends titles of the
+    same kind, so these results carry the new `similarityApproximated` (#608).
+  - "movies like Inception but scarier" no longer looks for a film of that whole
+    name, "Die Hard but funnier" is read the same way, and "I loved Arrival, any
+    movies like it?" is about *Arrival*. "More movies like that one", with no title
+    in it, has no plan (#608).
+  - "Something Like Summer", with those capitals, finds the film of that name
+    (#608).
+  - A date on "movies like X" is applied to up to three pages of recommendations.
+    "movies like Heat from the 80s" returned one film (#608).
   - A list word such as "popular" or "highly rated" no longer hides the rest of
     the prompt. "popular movies with Tom Hanks" and "highly rated Tom Hanks
     movies" return his films, "upcoming Tom Hanks movies" those not released yet,

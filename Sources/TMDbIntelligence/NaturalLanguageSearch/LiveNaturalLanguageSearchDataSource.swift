@@ -52,15 +52,20 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
         try await genres.tvSeriesGenres()
     }
 
-    func discoverMovies(filter: DiscoverMovieFilter, sortedBy: MovieSort?) async throws -> [MovieListItem] {
-        try await discover.movies(filter: filter, sortedBy: sortedBy).results
+    func discoverMovies(
+        filter: DiscoverMovieFilter,
+        sortedBy: MovieSort?,
+        page: Int?
+    ) async throws -> [MovieListItem] {
+        try await discover.movies(filter: filter, sortedBy: sortedBy, page: page).results
     }
 
     func discoverTVSeries(
         filter: DiscoverTVSeriesFilter,
-        sortedBy: TVSeriesSort?
+        sortedBy: TVSeriesSort?,
+        page: Int?
     ) async throws -> [TVSeriesListItem] {
-        try await discover.tvSeries(filter: filter, sortedBy: sortedBy).results
+        try await discover.tvSeries(filter: filter, sortedBy: sortedBy, page: page).results
     }
 
     func searchMovies(query: String) async throws -> [MovieListItem] {
@@ -94,12 +99,28 @@ struct LiveNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource {
         )
     }
 
-    func recommendedMovies(forMovie id: Movie.ID) async throws -> [MovieListItem] {
-        try await movies.recommendations(forMovie: id).results
+    func recommendedMovies(forMovie id: Movie.ID, page: Int) async throws -> [MovieListItem] {
+        try await movies.recommendations(forMovie: id, page: page).results
     }
 
-    func recommendedTVSeries(forTVSeries id: TVSeries.ID) async throws -> [TVSeriesListItem] {
-        try await tvSeries.recommendations(forTVSeries: id).results
+    func recommendedTVSeries(forTVSeries id: TVSeries.ID, page: Int) async throws -> [TVSeriesListItem] {
+        try await tvSeries.recommendations(forTVSeries: id, page: page).results
+    }
+
+    func traits(ofMovie id: Movie.ID) async throws -> TitleTraits {
+        let details = try await movies.details(forMovie: id, appending: .keywords)
+        return TitleTraits(
+            genreIDs: (details.movie.genres ?? []).map(\.id),
+            keywordIDs: (details.keywords ?? []).map(\.id)
+        )
+    }
+
+    func traits(ofTVSeries id: TVSeries.ID) async throws -> TitleTraits {
+        let details = try await tvSeries.details(forTVSeries: id, appending: .keywords)
+        return TitleTraits(
+            genreIDs: (details.tvSeries.genres ?? []).map(\.id),
+            keywordIDs: (details.keywords ?? []).map(\.id)
+        )
     }
 
     func tvSeriesCredits(forPerson id: Person.ID) async throws -> PersonTVSeries {

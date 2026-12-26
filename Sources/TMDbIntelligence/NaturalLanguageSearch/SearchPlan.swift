@@ -63,7 +63,8 @@ public struct SearchPlan: Sendable, Equatable {
         /// People in a particular crew role for a title.
         public static let crewRole = Intent(kind: .crewRole)
 
-        /// Titles similar to a particular title.
+        /// Titles similar to a particular title, which can be of the other kind, as
+        /// in "shows like Inception".
         public static let similar = Intent(kind: .similar)
 
         /// A top-level curated list (trending, popular, and so on).
@@ -218,12 +219,19 @@ public struct SearchPlan: Sendable, Equatable {
     ///
     /// The media type the prompt concerns, if determinable.
     ///
+    /// For the ``Intent/similar`` intent this is the kind of title to return, not
+    /// the kind `title` is.
+    ///
     public let mediaType: MediaType?
 
     ///
     /// A movie or TV series title mentioned in the prompt.
     ///
     public let title: String?
+
+    /// The kind `title` is, when a similar prompt says so and may ask for the other
+    /// kind: "movies like the show Fargo".
+    var titleMediaType: MediaType?
 
     ///
     /// People named in the prompt, resolved to identifiers during execution.
