@@ -233,6 +233,10 @@ public struct SearchPlan: Sendable, Equatable {
     /// kind: "movies like the show Fargo".
     var titleMediaType: MediaType?
 
+    /// The whole prompt, when it may be a title instead of the question this plan
+    /// reads in it: "Death Cast", "Who Shot Pat?".
+    var promptAsTitle: String?
+
     ///
     /// People named in the prompt, resolved to identifiers during execution.
     ///
@@ -240,6 +244,8 @@ public struct SearchPlan: Sendable, Equatable {
 
     ///
     /// A crew role named in the prompt, for example `"Director"`.
+    ///
+    /// `"Creator"` asks for the creators of a TV series, or the director of a movie.
     ///
     /// - Note: For the ``Intent/byPerson`` intent this narrows results to titles
     ///   where the person had a crew credit, but not to the specific job — TMDb's

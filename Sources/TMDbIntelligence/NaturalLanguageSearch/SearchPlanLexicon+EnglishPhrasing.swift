@@ -16,7 +16,8 @@ extension SearchPlanLexicon {
 
     /// The words a prompt asks its question with, without the title or name it asks
     /// about: "show me the cast of" in "show me the cast of La vita è bella". `nil`
-    /// when the prompt has no phrase that a title or name follows.
+    /// when the prompt has no phrase that a title or name follows, and does not end
+    /// in one that comes after a title: "cast" in "La vita è bella cast".
     ///
     /// The words before the phrase are included, because they show when the phrase
     /// is not English after all: "wie was de producer of regisseur van Titanic".
@@ -26,7 +27,10 @@ extension SearchPlanLexicon {
             return personLead
         }
         let leads = titleLeads(in: text)
-        return leads.isEmpty ? nil : TitleExtractor.extract(from: prompt, strippingLeads: leads).context
+        guard !leads.isEmpty else {
+            return ClosingQuestion(prompt)?.question
+        }
+        return TitleExtractor.extract(from: prompt, strippingLeads: leads).context
     }
 
     /// Whether a prompt is a name followed by "movies" or "films", such as "Meg Ryan

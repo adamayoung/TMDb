@@ -26,25 +26,6 @@ extension SearchPlanExecutor {
         case tvSeries(TVSeries.ID)
     }
 
-    func credits(forTitle plan: SearchPlan) async throws -> ShowCredits? {
-        // A date on a cast or crew question says which release is meant ("who
-        // directed Dune in 1984").
-        guard let title = plan.title,
-              let show = try await resolveShow(
-                  title: title,
-                  mediaType: plan.mediaType,
-                  released: plan.date.map(yearBounds(for:))
-              )
-        else {
-            return nil
-        }
-
-        switch show {
-        case .movie(let id): return try await dataSource.movieCredits(forMovie: id)
-        case .tvSeries(let id): return try await dataSource.tvSeriesCredits(forTVSeries: id)
-        }
-    }
-
     /// Resolves a title to a movie or TV series.
     ///
     /// The title is looked up as typed. If TMDb has no title of that name that anyone

@@ -569,7 +569,10 @@ cinematographers and editors are not series-level crew. `GET
 /tv/{id}/aggregate_credits` covers every season: 686 cast for The Office, sorted
 by `total_episode_count`, and each crew member's `jobs[]` with an
 `episode_count` per job. Its crew is in no useful order, so sort by episode
-count. Creators are in neither; they are `created_by` on `GET /tv/{id}`.
+count. Creators are in neither; they are `created_by` on `GET /tv/{id}`. That
+is empty for 46 of the 300 series with the most votes (2026-12-26), mostly
+anime. Their author is an aggregate crew member instead, with the job "Comic
+Book", "Original Concept", "Original Story" or "Author".
 An aggregate crew entry is one person in one `department`, so a person who
 worked in two departments appears twice, and `department` differs from
 `known_for_department` for about a quarter of Breaking Bad's crew.

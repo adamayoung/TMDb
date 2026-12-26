@@ -57,13 +57,19 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             return listPlan(prompt: prompt, normalized: normalized)
 
         case .castOf:
-            return titlePlan(.castOf, prompt: prompt, leads: SearchPlanLexicon.castLeads)
+            return closingQuestionPlan(prompt: prompt)
+                ?? titlePlan(.castOf, extraction: Self.titleExtraction(
+                    from: prompt,
+                    strippingLeads: SearchPlanLexicon.castLeads
+                ))
 
         case .crewRole:
-            return crewRolePlan(prompt: prompt, normalized: normalized)
+            return closingQuestionPlan(prompt: prompt) ?? crewRolePlan(prompt: prompt, normalized: normalized)
 
         case .similar:
-            return SimilarPrompt(prompt)?.plan
+            var plan = SimilarPrompt(prompt)?.plan
+            plan?.promptAsTitle = promptAsTitle(prompt, normalized: normalized)
+            return plan
 
         case .byPerson:
             return byPersonPlan(prompt: prompt, normalized: normalized)
@@ -148,12 +154,27 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         guard let role = SearchPlanLexicon.crewRoleJob(in: normalized) else {
             return nil
         }
-        return titlePlan(
+        var plan = titlePlan(
             .crewRole,
-            prompt: prompt,
-            leads: [role.lead],
+            extraction: Self.titleExtraction(from: prompt, strippingLeads: [role.lead]),
             crewRole: role.job
         )
+        plan?.promptAsTitle = promptAsTitle(prompt, normalized: normalized)
+        return plan
+    }
+
+    private func closingQuestionPlan(prompt: String) -> SearchPlan? {
+        guard let question = ClosingQuestion(prompt) else {
+            return nil
+        }
+        var plan = titlePlan(question.intent, extraction: question.title, crewRole: question.crewRole)
+        plan?.promptAsTitle = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        return plan
+    }
+
+    /// The prompt, when the phrase it begins with also begins titles.
+    private func promptAsTitle(_ prompt: String, normalized: String) -> String? {
+        SearchPlanLexicon.beginsLikeTitle(normalized) ? prompt.trimmingCharacters(in: .whitespacesAndNewlines) : nil
     }
 
     private func byPersonPlan(prompt: String, normalized: String) -> SearchPlan? {
@@ -277,15 +298,20 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         return nil
     }
 
+    /// A decade can only say which release is meant here, so it is left in the title
+    /// for the executor to look for "I Love the 80s" first.
+    private static func titleExtraction(
+        from prompt: String,
+        strippingLeads leads: [String]
+    ) -> TitleExtractor.Extraction {
+        TitleExtractor.extract(from: prompt, strippingLeads: leads, keepingClosingDecade: true)
+    }
+
     private func titlePlan(
         _ intent: SearchPlan.Intent,
-        prompt: String,
-        leads: [String],
+        extraction: TitleExtractor.Extraction,
         crewRole: String? = nil
     ) -> SearchPlan? {
-        // A decade can only say which release is meant here, so it is left in the title
-        // for the executor to look for "I Love the 80s" first.
-        let extraction = TitleExtractor.extract(from: prompt, strippingLeads: leads, keepingClosingDecade: true)
         guard !extraction.title.isEmpty else {
             return nil
         }

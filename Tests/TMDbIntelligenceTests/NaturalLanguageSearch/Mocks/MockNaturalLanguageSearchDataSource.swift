@@ -76,6 +76,8 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
         var discoverMoviesCallCount = 0
         var discoverMoviesSorts: [MovieSort?] = []
         var personTVCreditsIDs: [Person.ID] = []
+        var creatorsResult: [Creator] = []
+        var creatorsIDs: [TVSeries.ID] = []
     }
 
     func withLock<R>(_ body: (inout Storage) -> R) -> R {
@@ -148,11 +150,6 @@ extension MockNaturalLanguageSearchDataSource {
     var movieCreditsResult: ShowCredits {
         get { withLock { $0.movieCreditsResult } }
         set { withLock { $0.movieCreditsResult = newValue } }
-    }
-
-    var tvSeriesCreditsResult: ShowCredits {
-        get { withLock { $0.tvSeriesCreditsResult } }
-        set { withLock { $0.tvSeriesCreditsResult = newValue } }
     }
 
     var curatedMoviesResult: [MovieListItem] {
