@@ -106,11 +106,11 @@ struct SearchPlanExecutorCollectionTests {
         #expect(result.movies.map(\.id) == [50, 60])
     }
 
-    @Test("a film of the name that is not in the series is kept, and one that only mentions it is not")
+    @Test("a film of the name that is not in the series is added once, and one that only mentions it is not")
     func filmOutsideCollection() async throws {
         dataSource.searchMoviesResult = [
             NLSFixture.movie(id: 60, title: "Jack Ryan: Shadow Recruit", votes: 3270),
-            NLSFixture.movie(id: 50, title: "Film", votes: 3907),
+            NLSFixture.movie(id: 50, title: "Jack Ryan: Patriot Games", votes: 3907),
             NLSFixture.movie(id: 61, title: "The Making of Jack Ryan")
         ]
         stub(collection: "The Jack Ryan Collection", votes: 3907)
