@@ -26,14 +26,25 @@ extension SearchPlanLexicon {
         if let personLead = byPersonPrefixes.first(where: { text.hasPrefix($0) }) {
             return personLead
         }
-        if let credited = CreditedPeople(prompt) {
-            return credited.words(around: text)
+        if let words = requestWords(in: prompt) {
+            return words
         }
         let leads = titleLeads(in: text)
         guard !leads.isEmpty else {
             return ClosingQuestion(prompt)?.question
         }
         return TitleExtractor.extract(from: prompt, strippingLeads: leads).context
+    }
+
+    /// The words around the names in a request such as "Penélope Cruz movies directed by
+    /// Pedro Almodóvar", when there are enough of them to tell the language. "Films"
+    /// alone is Dutch as well.
+    private static func requestWords(in prompt: String) -> String? {
+        guard let request = TitleRequest(prompt), !request.names.isEmpty else {
+            return nil
+        }
+        let hasPhrase = request.names.contains { $0.relation != .any }
+        return hasPhrase || request.ownWords.split(separator: " ").count > 2 ? request.ownWords : nil
     }
 
     /// Whether a prompt is a name followed by "movies" or "films", such as "Meg Ryan

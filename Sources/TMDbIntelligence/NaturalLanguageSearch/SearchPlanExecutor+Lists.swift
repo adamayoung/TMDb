@@ -8,6 +8,41 @@
 import Foundation
 import TMDb
 
+private extension SearchPlan {
+
+    /// Whether the plan asks for more than TMDb's lists can do, which take no filter.
+    var isFilteredList: Bool {
+        guard intent == .list, mediaType != .person, title == nil else {
+            return false
+        }
+        // Upcoming series come from discover already.
+        let hasDate = date != nil && !(mediaType == .tv && list == .upcoming)
+        // The top rated list has a high rating by itself.
+        let hasRating = minRating != nil && list != .topRated
+        return hasDate || hasRating || !genres.isEmpty || moodTerm != nil || originalLanguage != nil
+            || originCountry != nil || runtimeMinMinutes != nil || runtimeMaxMinutes != nil
+    }
+
+}
+
+extension SearchPlan {
+
+    /// The plan as one for a search with filters, when it is a list with some. The
+    /// on-device model makes such a plan for "best movies of the 80s".
+    func answeringFilteredList() -> SearchPlan {
+        guard isFilteredList else {
+            return self
+        }
+        var plan = self
+        plan.intent = moodTerm == nil ? .browse : .mood
+        if list == .topRated {
+            plan.minRating = minRating ?? 7
+        }
+        return plan
+    }
+
+}
+
 // MARK: - Lists
 
 extension SearchPlanExecutor {
@@ -186,8 +221,8 @@ extension SearchPlanExecutor {
         let candidates = asked.isEmpty ? items : asked
         let votes = floor > 0 ? [Self.ratedVoteCount, Self.fewestRatedVotes] : [0]
         let rated = votes.map { minVotes in candidates.filter { (rating($0, minVotes) ?? 0) >= floor } }
-        if !items.isEmpty, asked.isEmpty || rated[0].isEmpty, !degradations.contains(.relaxedConstraints) {
-            degradations.append(.relaxedConstraints)
+        if !items.isEmpty, asked.isEmpty || rated[0].isEmpty {
+            degradations.noteRelaxed()
         }
         return rated.first { !$0.isEmpty } ?? candidates
     }

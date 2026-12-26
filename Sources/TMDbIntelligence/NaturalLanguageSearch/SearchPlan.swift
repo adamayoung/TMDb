@@ -237,7 +237,7 @@ public struct SearchPlan: Sendable, Equatable {
     ///
     /// Set for a prompt that names a language, so `"French films"` gives `"fr"`.
     ///
-    public let originalLanguage: String?
+    public internal(set) var originalLanguage: String?
 
     ///
     /// The country the titles come from, as an ISO 3166-1 code.
@@ -245,7 +245,7 @@ public struct SearchPlan: Sendable, Equatable {
     /// Set for a prompt that names a nationality which is not also a language, so
     /// `"British tv shows"` gives `"GB"`.
     ///
-    public let originCountry: String?
+    public internal(set) var originCountry: String?
 
     ///
     /// A subjective mood term mapped to genres during execution.

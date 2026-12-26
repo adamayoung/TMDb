@@ -149,7 +149,7 @@ struct NaturalLanguagePlannerParsingTests {
     }
 
     @Test("a phrase containing an article is never taken as a name", arguments: [
-        "The Rock movies", "The lego movie", "What are the best Tom Hanks movies"
+        "The Rock movies", "The lego movie"
     ])
     func articleIsNotAName(_ prompt: String) {
         #expect(plan(prompt) == nil)

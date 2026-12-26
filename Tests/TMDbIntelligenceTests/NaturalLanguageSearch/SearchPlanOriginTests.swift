@@ -27,12 +27,9 @@ struct SearchPlanOriginTests {
         ("french movies", "fr"),
         ("Korean movies", "ko"),
         ("Japanese films", "ja"),
-        ("Best Korean movies", "ko"),
         ("show me Spanish films", "es"),
         ("Bollywood movies", "hi"),
-        ("the best French films", "fr"),
-        ("French-language films", "fr"),
-        ("best Spanish language movies", "es")
+        ("French-language films", "fr")
     ])
     func language(_ prompt: String, code: String) {
         #expect(planner.confidentPlan(for: prompt) == SearchPlan(intent: .browse, originalLanguage: code))
@@ -43,11 +40,20 @@ struct SearchPlanOriginTests {
         ("Indian movies", "IN"),
         ("american movies", "US"),
         ("Hong Kong films", "HK"),
-        ("New Zealand movies", "NZ"),
-        ("best New Zealand movies", "NZ")
+        ("New Zealand movies", "NZ")
     ])
     func country(_ prompt: String, code: String) {
         #expect(planner.confidentPlan(for: prompt) == SearchPlan(intent: .browse, originCountry: code))
+    }
+
+    @Test("\"best\" asks for a high rating", arguments: [
+        ("Best Korean movies", SearchPlan(intent: .browse, originalLanguage: "ko", minRating: 7)),
+        ("the best French films", SearchPlan(intent: .browse, originalLanguage: "fr", minRating: 7)),
+        ("best Spanish language movies", SearchPlan(intent: .browse, originalLanguage: "es", minRating: 7)),
+        ("best New Zealand movies", SearchPlan(intent: .browse, originCountry: "NZ", minRating: 7))
+    ])
+    func best(_ prompt: String, plan: SearchPlan) {
+        #expect(planner.confidentPlan(for: prompt) == plan)
     }
 
     @Test("the rest of the prompt still counts")

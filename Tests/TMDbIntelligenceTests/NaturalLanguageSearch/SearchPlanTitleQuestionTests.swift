@@ -17,6 +17,19 @@ import Testing
 @Suite("Search plans for questions about a title")
 struct SearchPlanTitleQuestionTests {
 
+    @Test("a question can be about voices, or about what comes next")
+    func voicesAndNext() {
+        let planner = NaturalLanguageSearchPlanGenerator(
+            classifier: RuleBasedIntentClassifier(),
+            personExtractor: MockPersonNameExtractor(),
+            languageDetector: MockPromptLanguageDetector()
+        )
+
+        #expect(planner.confidentPlan(for: "who voices in Frozen") == SearchPlan(intent: .castOf, title: "Frozen"))
+        #expect(planner.confidentPlan(for: "what to watch after Breaking Bad")
+            == SearchPlan(intent: .similar, title: "Breaking Bad"))
+    }
+
     private let planner = NaturalLanguageSearchPlanGenerator(
         classifier: RuleBasedIntentClassifier(),
         personExtractor: MockPersonNameExtractor(),

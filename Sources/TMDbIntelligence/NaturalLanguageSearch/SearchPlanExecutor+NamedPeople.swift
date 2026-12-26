@@ -29,10 +29,10 @@ extension SearchPlanExecutor {
     /// Finds the people a plan names, and sorts them by what the plan asks of each.
     func namedPeople(
         in plan: SearchPlan,
-        known person: PersonListItem?,
+        known: [String: PersonListItem],
         into degradations: inout [SearchDegradation]
     ) async throws -> NamedPeople {
-        let people = try await people(for: plan, known: person, into: &degradations)
+        let people = try await people(for: plan, known: known, into: &degradations)
         let credited = try await filmMakers(creditedIn: plan, into: &degradations)
 
         // A crew role asks for what they made. Without one, a person's films are

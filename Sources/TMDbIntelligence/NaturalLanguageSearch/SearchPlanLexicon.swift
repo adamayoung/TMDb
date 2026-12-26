@@ -54,7 +54,7 @@ enum SearchPlanLexicon {
             return .person
         }
         if contains(text, anyOf: [
-            "show", "shows", "series", "tv", "television", "sitcom", "sitcoms", "airing", "on air"
+            "show", "shows", "series", "tv", "television", "sitcom", "sitcoms", "airing", "on air", "on the air"
         ]) {
             return .tv
         }
@@ -103,7 +103,8 @@ enum SearchPlanLexicon {
     static let similarLeads = [
         "movies like", "movie like", "films like", "film like", "shows like", "show like",
         "tv shows like", "tv series like", "series like", "something like", "stuff like",
-        "similar to", "in the vein of", "reminds me of", "recommendations based on", "more like"
+        "similar to", "in the vein of", "reminds me of", "recommendations based on", "more like",
+        "what to watch after"
     ]
 
     static func isSimilar(_ text: String) -> Bool {
@@ -119,7 +120,7 @@ enum SearchPlanLexicon {
         "who appears in", "who acted in", "who played in", "who plays in", "lead actors in",
         "who starred in", "who stars in", "who was in", "who is starring in", "who's starring in",
         "who acts in", "who appeared in", "who was cast in", "which actors are in", "what actors are in",
-        "actresses in"
+        "actresses in", "who voices in", "who voiced in", "who does the voices in"
     ]
 
     static func isCastOf(_ text: String) -> Bool {
@@ -286,7 +287,7 @@ enum SearchPlanLexicon {
 
     // MARK: - Genres
 
-    /// Genre vocabulary used to detect a discover/browse cue. ``GenreRequest`` reads
+    /// Genre vocabulary used to detect a discover/browse cue. ``TitleRequest`` reads
     /// the prompts whose every word is understood, and the rest are deferred to the
     /// language-model fallback, so only presence is needed here.
     static let genreTerms: [[String]] = [
@@ -315,6 +316,12 @@ enum SearchPlanLexicon {
 
     static func hasMood(_ text: String) -> Bool {
         contains(text, anyOf: moodTerms)
+    }
+
+    /// Whether normalized text begins with a word for a kind of film, as "hidden gems" and
+    /// "classic" are.
+    static func beginsWithDescription(_ text: String) -> Bool {
+        (genreTerms.flatMap(\.self) + moodTerms + ["classic"]).contains { "\(text) ".hasPrefix("\($0) ") }
     }
 
     /// Removes every genre and mood from normalized text.

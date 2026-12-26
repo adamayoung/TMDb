@@ -44,6 +44,7 @@ extension SearchPlanExecutor {
     ///     that may be a title is looked up.
     ///   - mustBeKnown: Whether a word that finds only somebody obscure is not taken
     ///     for a name.
+    ///   - known: The people already found, by name.
     ///   - degradations: Receives a note for each name nobody has.
     ///
     func resolvePeople(
@@ -51,10 +52,15 @@ extension SearchPlanExecutor {
         crewRole: String? = nil,
         mediaType: SearchPlan.MediaType? = nil,
         mustBeKnown: Bool = false,
+        known: [String: PersonListItem] = [:],
         into degradations: inout [SearchDegradation]
     ) async throws -> [PersonListItem] {
         var people: [PersonListItem] = []
         for name in names {
+            if let person = known[name] {
+                people.append(person)
+                continue
+            }
             let found = try await self.people(named: name, crewRole: crewRole, mediaType: mediaType)
             if mustBeKnown, found.people.count == 1, !Self.isKnownPerson(found.people[0], named: name) {
                 degradations.append(.unresolvedPerson(name))
@@ -67,16 +73,12 @@ extension SearchPlanExecutor {
         return people
     }
 
-    /// The people a plan names, which is the one person already found for it if
-    /// there is one.
+    /// The people a plan names, with those already found for it.
     func people(
         for plan: SearchPlan,
-        known person: PersonListItem?,
+        known: [String: PersonListItem],
         into degradations: inout [SearchDegradation]
     ) async throws -> [PersonListItem] {
-        if let person {
-            return [person]
-        }
         let isAnswerableWithoutThem = plan.isAnswerableWithoutName || plan.people.count + plan.crew.count > 1
         return try await resolvePeople(
             plan.people,
@@ -84,6 +86,7 @@ extension SearchPlanExecutor {
             mediaType: plan.mediaType,
             mustBeKnown: plan.list != nil
                 || (isAnswerableWithoutThem && (plan.crewRole == nil || plan.isCrewRoleImplied)),
+            known: known,
             into: &degradations
         )
     }
@@ -248,15 +251,15 @@ extension SearchPlanExecutor {
     ///
     /// - Parameters:
     ///   - plan: The plan to answer.
-    ///   - person: The person the plan's name stands for, when already known.
+    ///   - known: The people already found, by name.
     ///   - degradations: Receives a note for each part of the plan that was not met.
     ///
     func executeByPersonTVSeries(
         _ plan: SearchPlan,
-        person: PersonListItem?,
+        known: [String: PersonListItem],
         degradations: inout [SearchDegradation]
     ) async throws -> NaturalLanguageSearchResult {
-        let people = try await people(for: plan, known: person, into: &degradations)
+        let people = try await people(for: plan, known: known, into: &degradations)
         guard !people.isEmpty else {
             return try await executeWithoutPerson(plan, degradations: &degradations)
         }
@@ -277,7 +280,7 @@ extension SearchPlanExecutor {
         let attainable = taste.attainable(among: series.map(\.genreIDs))
         let isAsked = try await isTVSeriesAsked(for: plan)
         series = narrowed(series, minRating: taste.minRating, rating: Self.rating, into: &degradations) {
-            isAsked($0) && attainable.matches($0.genreIDs)
+            isAsked($0) && attainable.matches($0.genreIDs) && Self.isFromOrigin(of: plan, $0)
         }
         noteRelaxed(attainable, from: taste, into: &degradations)
         series = applyExclusions(series, plan: plan, name: { $0.name }, into: &degradations)
@@ -288,9 +291,16 @@ extension SearchPlanExecutor {
         )
     }
 
+    private static func isFromOrigin(of plan: SearchPlan, _ series: TVSeriesListItem) -> Bool {
+        let language = nonBlank(plan.originalLanguage)
+        let country = nonBlank(plan.originCountry)
+        return (language == nil || series.originalLanguage == language)
+            && (country.map(series.originCountries.contains) ?? true)
+    }
+
     func noteRelaxed(_ taste: Taste, from asked: Taste, into degradations: inout [SearchDegradation]) {
-        if taste.genreIDs != asked.genreIDs, !degradations.contains(.relaxedConstraints) {
-            degradations.append(.relaxedConstraints)
+        if taste.genreIDs != asked.genreIDs {
+            degradations.noteRelaxed()
         }
     }
 
@@ -306,7 +316,7 @@ extension SearchPlanExecutor {
         var plan = plan
         plan.intent = .browse
         plan.people = []
-        return try await executeDiscover(plan, degradations: &degradations)
+        return try await executeDiscover(WeighedNames(plan: plan), degradations: &degradations)
     }
 
     ///
@@ -334,7 +344,10 @@ extension SearchPlanExecutor {
         guard !titles.isEmpty else {
             return try await executeUnderspecified(plan, degradations: &degradations)
         }
-        return try await result(for: titles, plan: plan, degradations: &degradations)
+        var names = WeighedNames(plan: plan)
+        names.plan.people = []
+        names.plan.crew = []
+        return try await result(for: titles, names: names, degradations: &degradations)
     }
 
 }

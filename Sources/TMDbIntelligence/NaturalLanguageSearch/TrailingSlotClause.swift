@@ -99,7 +99,11 @@ enum TrailingSlotClause {
         guard let first = words.first else {
             return false
         }
-        if ["last", "past", "this", "recent"].contains(first) {
+        // "Two years ago", "over 10 years ago" and "a few years ago".
+        if zip(words.prefix(5), words.dropFirst()).contains(where: { $0.hasPrefix("year") && $1 == "ago" }) {
+            return true
+        }
+        if ["last", "past", "this", "next", "recent"].contains(first) {
             return words.dropFirst().prefix(3).contains { $0.hasPrefix("year") || $0.hasPrefix("decade") }
         }
         return SearchPlanLexicon.isYear(first) || SearchPlanLexicon.isDecade(first)

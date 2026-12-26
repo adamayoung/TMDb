@@ -242,7 +242,9 @@ extension SearchPlanGenreTests {
 
     @Test("a name in front of a genre is a person's too", arguments: [
         ("Tom Hanks comedies", SearchPlan(intent: .byPerson, people: ["Tom Hanks"], genres: ["Comedy"])),
-        ("Best Will Ferrell comedies", SearchPlan(intent: .byPerson, people: ["Will Ferrell"], genres: ["Comedy"])),
+        ("Best Will Ferrell comedies", SearchPlan(
+            intent: .byPerson, people: ["Will Ferrell"], genres: ["Comedy"], minRating: 7
+        )),
         ("Adam Sandler's comedies", SearchPlan(intent: .byPerson, people: ["Adam Sandler"], genres: ["Comedy"])),
         ("Tom Cruise action movies from the 90s", SearchPlan(
             intent: .byPerson, people: ["Tom Cruise"], genres: ["Action"], date: .decade(1990)

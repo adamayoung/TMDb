@@ -19,31 +19,42 @@ import TMDb
 enum RelativeDateParser {
 
     static func parse(_ normalized: String) -> SearchPlan.RelativeDate? {
-        let words = normalized.split { $0 == " " || $0 == "–" || $0 == "—" }.map(String.init)
+        let words = words(of: normalized)
         let terms = terms(in: words)
 
-        if let range = range(terms, in: words) {
+        if let range = range(terms, in: words) ?? countedRange(words) {
             return range
         }
         if let date = lastNYears(words, besideOtherDate: !terms.isEmpty) {
             return date
         }
+        if let range = rangeToCountedYear(terms, in: words) {
+            return .since(range.start)
+        }
         if let date = bounded(terms, in: words) {
             return date
-        }
-        if joinsLastYearToThis(words) {
-            return .lastNYears(1)
         }
         if let date = thisYear(words) {
             return date
         }
-        if let date = lastYear(words) {
+        if let date = lastYear(words) ?? nextYear(words) ?? yearsAgo(words) {
             return date
         }
         if SearchPlanLexicon.contains(normalized, anyOf: ["recent", "recently"]) {
             return .recent
         }
         return nil
+    }
+
+    /// Whether the date of a prompt has more years in it than were asked for. "From 2010
+    /// to last year" has a named year and one counted from now, which no date holds.
+    static func widensRange(_ normalized: String) -> Bool {
+        let words = words(of: normalized)
+        return rangeToCountedYear(terms(in: words), in: words).map { $0.end != 0 } ?? false
+    }
+
+    private static func words(of normalized: String) -> [String] {
+        normalized.split { $0 == " " || $0 == "–" || $0 == "—" }.map(String.init)
     }
 
 }
@@ -126,7 +137,7 @@ extension RelativeDateParser {
 
 extension RelativeDateParser {
 
-    private static let rangeJoins: Set = ["and", "to", "through", "thru", "until", "till"]
+    static let rangeJoins: Set = ["and", "to", "through", "thru", "until", "till"]
 
     /// Two dates with a joining word, or nothing, between them. A hyphen is
     /// already a space by now, so "2010-2015" is two years side by side.
@@ -144,157 +155,21 @@ extension RelativeDateParser {
         return nil
     }
 
-}
-
-// MARK: - This year and the ones before it
-
-extension RelativeDateParser {
-
-    private static let lastWords: Set = ["last", "past"]
-    private static let yearWords: Set = ["year", "year's"]
-    private static let vagueCounts = ["couple": 2, "few": 3]
-
-    /// Words after which "last year" at the start of a prompt is a title:
-    /// "Last Year at Marienbad", "The Last Year of Darkness".
-    private static let titleJoins: Set = ["at", "in", "of"]
-
-    /// Whether a normalized prompt names this year, and not as the opening of a title.
-    static func hasThisYear(_ normalized: String) -> Bool {
-        thisYearIndex(in: normalized.split(separator: " ").map(String.init)) != nil
-    }
-
-    /// Whether a normalized prompt names last year or the last few years, and not as
-    /// the opening of a title.
-    static func hasLastYears(_ normalized: String) -> Bool {
-        let words = normalized.split(separator: " ").map(String.init)
-        if lastYearIndex(in: words) != nil {
-            return true
-        }
-        guard let index = yearCount(in: words)?.index else {
-            return false
-        }
-        return !isOpening(index, in: words)
-    }
-
-    /// Whether a normalized prompt has a number of years in it: "the last 5 years".
-    static func hasYearCount(_ normalized: String) -> Bool {
-        yearCount(in: normalized.split(separator: " ").map(String.init)) != nil
-    }
-
-    private static func thisYear(_ words: [String]) -> SearchPlan.RelativeDate? {
-        thisYearIndex(in: words).map { openEnded(0 ... 0, at: $0, in: words) ?? .thisYear }
-    }
-
-    private static func lastYear(_ words: [String]) -> SearchPlan.RelativeDate? {
-        guard let index = lastYearIndex(in: words) else {
-            return nil
-        }
-        return openEnded(-1 ... -1, at: index, in: words)
-            ?? (DateComparison(before: index, in: words) == .since ? .lastNYears(1) : .lastYear)
-    }
-
-    /// An open end gives way to another date, which it would hide: "after 2010 but
-    /// before the last 5 years".
-    private static func lastNYears(_ words: [String], besideOtherDate: Bool) -> SearchPlan.RelativeDate? {
-        guard let count = yearCount(in: words) else {
-            return nil
-        }
-        guard let date = openEnded(-count.years ... 0, at: count.index, in: words) else {
-            return .lastNYears(count.years)
-        }
-        return besideOtherDate ? nil : date
-    }
-
-    /// The date for the years around the phrase at `index` ("before last year"), or
-    /// `nil` when the prompt asks for the phrase itself.
-    ///
-    /// `years` is what the phrase covers, counted from the current year.
-    private static func openEnded(
-        _ years: ClosedRange<Int>,
-        at index: Int,
-        in words: [String]
-    ) -> SearchPlan.RelativeDate? {
-        switch DateComparison(before: index, in: words) {
-        case .after:
-            let start = years.upperBound + 1
-            return start == 0 ? .thisYear : .yearsFromNow(start: start, end: nil)
-
-        // "Until last year" has that year in it. "Until the last few years" stops short of them.
-        case .until where years.count == 1:
-            return .yearsFromNow(start: nil, end: years.upperBound)
-
-        case .before, .until:
-            return .yearsFromNow(start: nil, end: years.lowerBound - 1)
-
-        case .since, nil:
-            return nil
-        }
-    }
-
-    /// Whether a prompt joins last year to this one: "from last year until this year".
-    private static func joinsLastYearToThis(_ words: [String]) -> Bool {
-        guard let last = lastYearIndex(in: words), let this = thisYearIndex(in: words), this == last + 3 else {
-            return false
-        }
-        return rangeJoins.contains(words[last + 2])
-    }
-
-    private static func isOpening(_ index: Int, in words: [String]) -> Bool {
-        words[..<index].allSatisfy(SearchPlanLexicon.articles.contains)
-    }
-
-    private static func thisYearIndex(in words: [String]) -> Int? {
-        words.indices.dropLast().first { index in
-            words[index] == "this" && yearWords.contains(words[index + 1])
-                && !(index == 0 && isTitleAfterThisYears(words))
-        }
-    }
-
-    /// Whether a prompt is "this year's" and one word that asks for nothing, as in
-    /// the film "This Year's Love".
-    private static func isTitleAfterThisYears(_ words: [String]) -> Bool {
-        guard words.count == 3, words[1] == "year's" else {
-            return false
-        }
-        return SearchPlanLexicon.mediaType(in: words[2]) == nil && !SearchPlanLexicon.hasGenre(words[2])
-            && SearchPlanLexicon.listKind(in: words[2]) == nil
-    }
-
-    private static func lastYearIndex(in words: [String]) -> Int? {
-        words.indices.dropLast().first { index in
-            lastWords.contains(words[index]) && yearWords.contains(words[index + 1])
-                && !(isOpening(index, in: words) && isTitle(followedBy: words.dropFirst(index + 2)))
-        }
-    }
-
-    /// Whether "last year" is the start of a title, given the words after it. "The
-    /// last year of Tom Hanks movies" is not one.
-    private static func isTitle(followedBy words: ArraySlice<String>) -> Bool {
-        let rest = words.joined(separator: " ")
-        return words.first.map(titleJoins.contains) == true
-            && SearchPlanLexicon.mediaType(in: rest) == nil && !SearchPlanLexicon.hasGenre(rest)
-    }
-
-    /// The number of years in "the last five years", and where "last" stands.
-    private static func yearCount(in words: [String]) -> (index: Int, years: Int)? {
-        for index in words.indices where lastWords.contains(words[index]) {
-            let rest = words[(index + 1)...]
-            guard let next = rest.first else {
+    /// A range from a named year to one counted from the current one, as in "from 2010 to
+    /// this year" and "after the 90s until last year".
+    private static func rangeToCountedYear(_ terms: [Term], in words: [String]) -> (start: Int, end: Int)? {
+        for term in terms {
+            let join = term.words.upperBound
+            let isBetween = term.words.lowerBound > 0 && words[term.words.lowerBound - 1] == "between"
+            guard join < words.count, rangeJoins.contains(words[join]), words[join] != "and" || isBetween,
+                  let end = countedYears(in: words).first(where: { $0.words.lowerBound == join + 1 })
+            else {
                 continue
             }
-            if next == "decade" {
-                return (index, 10)
+            if case .lower(let year) = bound(of: term, in: words) {
+                return (year, end.offset)
             }
-            let unit = rest.dropFirst().first { next != "couple" || $0 != "of" }
-            guard let count = vagueCounts[next] ?? RuntimeRatingParser.number(next), let unit else {
-                continue
-            }
-            if unit.hasPrefix("year") {
-                return (index, count)
-            }
-            if unit.hasPrefix("decade") {
-                return (index, count * 10)
-            }
+            return (term.years.lowerBound, end.offset)
         }
         return nil
     }

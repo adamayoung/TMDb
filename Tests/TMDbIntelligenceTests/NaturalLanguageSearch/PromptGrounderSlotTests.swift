@@ -53,6 +53,18 @@ struct PromptGrounderSlotTests {
         #expect(grounded.moodTerm == moodTerm)
     }
 
+    @Test("a genre or mood narrows a list only when the prompt has it", arguments: [
+        ("what is trending", [], nil), ("what scary drama is trending", ["Drama"], "scary")
+    ] as [(String, [String], String?)])
+    func listGenre(_ prompt: String, genres: [String], moodTerm: String?) {
+        let raw = SearchPlan(intent: .list, genres: ["Drama"], moodTerm: "scary", list: .trending)
+
+        let grounded = PromptGrounder.ground(raw, prompt: prompt)
+
+        #expect(grounded.genres == genres)
+        #expect(grounded.moodTerm == moodTerm)
+    }
+
     @Test("takes a maximum runtime from the prompt, not from the model", arguments: [
         ("scary movies", nil),
         ("horror movies under 90 minutes", 90),

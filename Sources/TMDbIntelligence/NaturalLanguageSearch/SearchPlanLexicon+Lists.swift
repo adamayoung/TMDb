@@ -17,7 +17,10 @@ extension SearchPlanLexicon {
         (["trending"], .trending),
         // Before the cinema phrases, which only say where: "upcoming movies in cinemas".
         (["upcoming", "coming soon"], .upcoming),
-        (["now playing", "in cinemas", "in theaters", "in theatres", "new releases", "out now"], .nowPlaying),
+        ([
+            "now playing", "in cinemas", "in theaters", "in theatres", "new releases", "out now", "currently airing",
+            "on the air"
+        ], .nowPlaying),
         (["airing today", "on tv today", "on air today"], .airingToday),
         (["top rated", "highly rated", "best rated"], .topRated),
         (["most popular", "popular"], .popular)
@@ -54,11 +57,16 @@ extension SearchPlanLexicon {
         if kind == .popular || kind == .topRated {
             return date != nil || hasDateCue(text)
         }
+        return narrowsPresent(date)
+    }
+
+    /// Whether a date leaves out some of what is out now or soon.
+    static func narrowsPresent(_ date: SearchPlan.RelativeDate?) -> Bool {
         switch date {
-        case .decade, .exactYear, .between, .lastYear, .lastNYears, .since, .upTo: return true
+        case .decade, .exactYear, .between, .lastYear, .lastNYears, .since, .upTo: true
         // "Upcoming movies until this year" has nothing more to filter by.
-        case .yearsFromNow(let start, let end): return start != nil || (end ?? 0) < 0
-        case .thisYear, .recent, .none: return false
+        case .yearsFromNow(let start, let end): start != nil || (end ?? 0) < 0
+        case .thisYear, .recent, .none: false
         }
     }
 

@@ -1,6 +1,7 @@
 # ADR-0038: Plan genre prompts by rule when every word is understood
 
-- **Status:** Accepted (in 21.0.0, unreleased)
+- **Status:** Accepted (in 21.0.0, unreleased; amended in part by
+  [ADR-0041](0041-read-every-part-of-a-prompt.md), which replaces `GenreRequest`)
 - **Date:** 2026-12-26
 - **Deciders:** Adam Young
 

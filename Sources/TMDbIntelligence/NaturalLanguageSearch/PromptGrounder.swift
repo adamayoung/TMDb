@@ -17,7 +17,7 @@ import TMDb
 /// people, companies, exclusions) are dropped unless they appear in the prompt.
 /// Gazetteer-derived fields (genres, crew role) are left as-is — a canonical
 /// "Science Fiction" need not be a substring of "sci-fi". Titles like another one are
-/// filtered by the genre and mood, so there the prompt must have one.
+/// filtered by the genre and mood, and so are lists, so there the prompt must have one.
 ///
 /// The date, runtime and rating are read from the prompt with the parsers the
 /// deterministic planner uses. The model fills in every optional field, so most
@@ -40,6 +40,7 @@ enum PromptGrounder {
         let excludeTitles = plan.excludeTitles.filter(present)
         let filters = filterWords(in: haystack, titles: excludeTitles + [title].compactMap(\.self))
         let similarFilters = SimilarPrompt.deniesList(filters) ? "" : filters
+        let isNarrowed = [.similar, .list].contains(plan.intent)
         let runtime = RuntimeRatingParser.runtime(filters)
 
         var grounded = SearchPlan(
@@ -55,10 +56,10 @@ enum PromptGrounder {
             people: plan.people.filter(present),
             crewRole: plan.crewRole.flatMap(nonBlank),
             crew: plan.crew.filter { present($0.name) },
-            genres: plan.intent != .similar || SearchPlanLexicon.hasGenre(filters) ? plan.genres : [],
+            genres: !isNarrowed || SearchPlanLexicon.hasGenre(filters) ? plan.genres : [],
             excludeTitles: excludeTitles,
             companies: plan.companies.filter(present),
-            moodTerm: plan.intent != .similar || SearchPlanLexicon.hasMood(filters)
+            moodTerm: !isNarrowed || SearchPlanLexicon.hasMood(filters)
                 ? plan.moodTerm.flatMap(nonBlank) : nil,
             date: RelativeDateParser.parse(filters),
             runtimeMinMinutes: runtime.min,

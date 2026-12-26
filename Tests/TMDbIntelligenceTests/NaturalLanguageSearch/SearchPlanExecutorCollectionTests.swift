@@ -120,14 +120,14 @@ struct SearchPlanExecutorCollectionTests {
         #expect(result.movies.map(\.id) == [50, 60])
     }
 
-    @Test("titles are kept when the best known film has the name itself")
-    func titleWinsTie() async throws {
+    @Test("the series is added when the best known film has the name itself")
+    func seriesOfTitle() async throws {
         dataSource.searchMoviesResult = [NLSFixture.movie(id: 60, title: "Paddington", votes: 4521)]
         stub(collection: "Paddington Collection", votes: 4521)
 
         let result = try await executor.execute(SearchPlan(intent: .byPerson, people: ["Paddington"]))
 
-        #expect(result.movies.map(\.id) == [60])
+        #expect(result.movies.map(\.id) == [50, 60])
     }
 
     @Test("a studio beats a series that ends with its name")
