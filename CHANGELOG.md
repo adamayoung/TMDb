@@ -280,6 +280,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     (#608).
   - A date on "movies like X" is applied to up to three pages of recommendations.
     "movies like Heat from the 80s" returned one film (#608).
+  - On Apple platforms, an English prompt with a foreign title or name is no
+    longer taken for another language. "cast of La vita è bella", "movies like
+    Cidade de Deus" and "Meg Ryan films" found nothing without the on-device
+    model (#617).
 - With `TMDbConfiguration.cache` enabled, creating a v3 request token is no
   longer cached. Two people signing in through one `TMDbClient` could be given
   the same token, letting one of them create a session on the other's account.
