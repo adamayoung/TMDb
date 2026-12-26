@@ -54,7 +54,7 @@ enum SearchPlanLexicon {
             return .person
         }
         if contains(text, anyOf: [
-            "show", "shows", "series", "tv", "television", "sitcom", "sitcoms", "airing", "on air"
+            "show", "shows", "series", "tv", "television", "sitcom", "sitcoms", "airing", "on air", "on the air"
         ]) {
             return .tv
         }
@@ -316,6 +316,12 @@ enum SearchPlanLexicon {
 
     static func hasMood(_ text: String) -> Bool {
         contains(text, anyOf: moodTerms)
+    }
+
+    /// Whether normalized text begins with a word for a kind of film, as "hidden gems" and
+    /// "classic" are.
+    static func beginsWithDescription(_ text: String) -> Bool {
+        (genreTerms.flatMap(\.self) + moodTerms + ["classic"]).contains { "\(text) ".hasPrefix("\($0) ") }
     }
 
     /// Removes every genre and mood from normalized text.

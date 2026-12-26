@@ -19,6 +19,8 @@ struct SearchPlanEnglishPhrasingTests {
         ("show me the cast of La vita è bella", "show me the cast of"),
         ("movies like Cidade de Deus from the 90s", "movies like from the 90s"),
         ("movies with Penélope Cruz", "movies with"),
+        ("penelope cruz movies directed by pedro almodovar", "movies directed by"),
+        ("Penélope Cruz horror movies from the 90s", "horror movies from the 90s"),
         ("wie was de producer of regisseur van Titanic", "wie was de producer of")
     ])
     func questionWords(_ prompt: String, expected: String) throws {
@@ -34,6 +36,7 @@ struct SearchPlanEnglishPhrasingTests {
         "film horror italiani",
         "Das Leben der Anderen",
         "Meg Ryan films",
+        "Beste Nederlandse films",
         ""
     ])
     func noQuestionWords(_ prompt: String) {

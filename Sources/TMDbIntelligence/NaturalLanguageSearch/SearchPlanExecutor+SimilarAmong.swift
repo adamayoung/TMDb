@@ -25,14 +25,23 @@ extension SearchPlanExecutor {
     /// first that have the most genres in common with the title.
     ///
     /// TMDb recommends some 40 titles for one, which leaves nobody's films among them.
+    ///
+    /// - Returns: The titles, or `nil` when nobody has any of the names, as in "serial
+    ///   killer movies like Se7en". The names are then in `degradations`.
     func executeSimilar(
         to show: ResolvedShow,
         among names: WeighedNames,
         degradations: inout [SearchDegradation]
-    ) async throws -> NaturalLanguageSearchResult {
+    ) async throws -> NaturalLanguageSearchResult? {
         var plan = names.plan
         plan.mediaType = plan.mediaType ?? show.mediaType
-        degradations.append(.similarityApproximated)
+        var notes: [SearchDegradation] = []
+        var inputs = try await resolveInputs(for: plan, names: names, into: &notes)
+        guard inputs.hasSubject else {
+            degradations += notes.filter { if case .unresolvedPerson = $0 { true } else { false } }
+            return nil
+        }
+        degradations += [.similarityApproximated] + notes
 
         // Horror has no equivalent among the genres of TV series.
         let genreIDs = try await traits(of: show).genreIDs
@@ -40,7 +49,6 @@ extension SearchPlanExecutor {
         let shared: ([Genre.ID]) -> Int = {
             isSameKind ? Set($0).intersection(genreIDs).count : GenreLexicon.sharedCount($0, genreIDs)
         }
-        var inputs = try await resolveInputs(for: plan, names: names, into: &degradations)
         if inputs.genreIDs.isEmpty {
             inputs.similarGenreIDs = isSameKind
                 ? genreIDs : GenreLexicon.equivalents(of: genreIDs, for: plan.mediaType ?? .movie)

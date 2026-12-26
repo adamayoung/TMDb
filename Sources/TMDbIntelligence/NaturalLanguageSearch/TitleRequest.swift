@@ -66,6 +66,9 @@ struct TitleRequest {
     /// date, runtime, rating and list word are read from.
     let filters: String
 
+    /// The words of the prompt without its names and the title in "like X".
+    let ownWords: String
+
     let asksForSeries: Bool
     let asksForBothKinds: Bool
 
@@ -109,9 +112,10 @@ struct TitleRequest {
         self.asksForSeries = labelled.asksForSeries
         self.asksForBothKinds = labelled.asksForBothKinds
         self.namesMediaType = head == .mediaWord
+        self.ownWords = labelled.ownWords + (clause == nil ? "" : " like")
         self.filters = [labelled.filterText, clause?.filterText(in: similar) ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " ")
-        guard isUnderstood else {
+        guard isUnderstood, !labelled.hasSeveralOriginsOrMoods else {
             return nil
         }
     }
@@ -193,10 +197,12 @@ private struct SimilarClause {
     /// The date, runtime and list word that follow the title.
     func filterText(in similar: SimilarPrompt?) -> String {
         let words = similar?.context.split(separator: " ").map(String.init) ?? []
-        guard let lead = words.lastIndex(where: { ["like", "to"].contains($0) }) else {
+        // "From 2000 to 2010" has a "to" as well.
+        let isLead: (Int) -> Bool = { words[$0] == "like" || words[$0 ..< words.count].starts(with: ["similar", "to"]) }
+        guard let start = words.indices.first(where: isLead) else {
             return ""
         }
-        return words[(lead + 1)...].joined(separator: " ")
+        return words[(start + (words[start] == "like" ? 1 : 2))...].joined(separator: " ")
     }
 
 }

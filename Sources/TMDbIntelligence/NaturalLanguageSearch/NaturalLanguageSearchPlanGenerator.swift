@@ -35,10 +35,11 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     }
 
     func confidentPlan(for prompt: String) -> SearchPlan? {
-        // Every word of a request but a name is English, so there is no language to
-        // detect.
+        // Every word of a request but a name is English, so only a name leaves a
+        // language to detect: "Beste Nederlandse films".
         if let request = TitleRequest(prompt), let plan = request.plan {
-            return request.isCertain ? plan : nil
+            let isEnglish = request.names.isEmpty || !languageDetector.isConfidentlyNonEnglish(prompt)
+            return request.isCertain && isEnglish ? plan : nil
         }
 
         // The classifier and lexicon are English-only. A confidently non-English
@@ -156,10 +157,13 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
     private func byPersonPlan(prompt: String, normalized: String) -> SearchPlan? {
         // The prompt's shape comes first because name recognition cuts, pads and
         // splits names ("Michael" for "Michael B. Jordan"). Recognition finds the
-        // names the shape cannot, as in "something Bruce Willis has done".
+        // names the shape cannot, as in "something Bruce Willis has done", and the
+        // second one in "movies starring Tom Hanks with Meg Ryan set in New York".
+        // There it gives the first name whole, so it has not cut that one.
         var people = Self.structuralPeople(prompt: prompt, normalized: normalized)
-        if people.isEmpty {
-            people = personExtractor.people(in: prompt)
+        let recognised = personExtractor.people(in: prompt)
+        if people.allSatisfy(recognised.contains), recognised.count > people.count {
+            people = recognised
         }
         guard !people.isEmpty else {
             return nil
@@ -207,6 +211,8 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         // inventing a person from a common noun ("superhero movies"), and
         // refuse an article, which names do not contain ("The Hobbit movies").
         guard let first = core.first, first.isUppercase,
+              // "French and Italian movies".
+              !SearchPlanExecutor.splittingNames(core).allSatisfy({ SearchPlanLexicon.origin($0) != nil }),
               !SearchPlanLexicon.contains(
                   SearchPlanLexicon.normalize(core),
                   anyOf: Array(SearchPlanLexicon.articles)

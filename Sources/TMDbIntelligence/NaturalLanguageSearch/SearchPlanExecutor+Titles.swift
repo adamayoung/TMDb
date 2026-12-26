@@ -63,7 +63,9 @@ extension SearchPlanExecutor {
         // Nothing found by a search says these.
         var isRelaxed = plan.moodTerm != nil || !plan.companies.isEmpty || !names.studioIDs.isEmpty
 
-        for films in try await films(ofPeopleIn: names, into: &degradations) {
+        let people = try await films(ofPeopleIn: names, into: &degradations)
+        isRelaxed = isRelaxed || people.isInAnotherJob
+        for films in people.films {
             let isNarrowed = titles.narrow(movies: { films.contains($0.id) }, tvSeries: { _ in false })
             isRelaxed = isRelaxed || !isNarrowed
         }
@@ -140,12 +142,15 @@ extension SearchPlanExecutor {
 
     /// The films each person in a plan has the part in that it asks for. A film has to
     /// be in all of them.
+    ///
+    /// - Returns: The films, and whether they are from another job than the one asked for,
+    ///   because nobody named has done that.
     private func films(
         ofPeopleIn names: WeighedNames,
         into degradations: inout [SearchDegradation]
-    ) async throws -> [Set<Movie.ID>] {
+    ) async throws -> (films: [Set<Movie.ID>], isInAnotherJob: Bool) {
         guard !names.plan.people.isEmpty || !names.plan.crew.isEmpty else {
-            return []
+            return ([], false)
         }
         let named = try await namedPeople(in: names.plan, known: names.people, into: &degradations)
         let crew = try await limit(crewFilms(of: named.crew), to: named.castOrCrew)
@@ -154,7 +159,7 @@ extension SearchPlanExecutor {
         for person in named.cast {
             try await films.append(dataSource.movieIDs(withCastMember: person.id))
         }
-        return films
+        return (films, crew.inJob?.isEmpty == true && crew.inAnyJob?.isEmpty == false)
     }
 
 }

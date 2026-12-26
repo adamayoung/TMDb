@@ -274,7 +274,8 @@ private struct NameRun {
             return hasCapitals || lead == nil || (lead == "with" ? !description.hasGenre : lead != "from")
         }
         guard let first = words.first, first.isCapitalized,
-              !words.contains(where: { SearchPlanLexicon.articles.contains($0.text) })
+              !words.contains(where: { SearchPlanLexicon.articles.contains($0.text) }),
+              !SearchPlanLexicon.beginsWithDescription(SearchPlanLexicon.normalize(text))
         else {
             return false
         }

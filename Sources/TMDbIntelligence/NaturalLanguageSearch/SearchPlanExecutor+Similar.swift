@@ -63,8 +63,9 @@ extension SearchPlanExecutor {
             return NaturalLanguageSearchResult(interpretation: plan.title)
         }
 
-        if names.needsDiscover {
-            return try await executeSimilar(to: show, among: names, degradations: &degradations)
+        if names.needsDiscover,
+           let result = try await executeSimilar(to: show, among: names, degradations: &degradations) {
+            return result
         }
 
         var taste = try await taste(for: plan, mediaType: plan.mediaType ?? show.mediaType, into: &degradations)

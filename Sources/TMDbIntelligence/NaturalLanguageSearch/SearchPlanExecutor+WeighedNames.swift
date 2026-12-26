@@ -94,13 +94,17 @@ extension SearchPlanExecutor {
         }
         // A plan the language model made can name the studio as a company too.
         let mayBeStudio = plan.companies.allSatisfy { $0 == name }
+        let isBesideTitle = plan.intent == .similar
+        let isBesideGenre = !plan.genres.isEmpty || plan.moodTerm != nil
         let hasOtherPart = plan.date != nil || plan.originalLanguage != nil || plan.originCountry != nil
         return NameQuestion(
             mediaType: plan.mediaType,
             isMaker: relation == .maker,
+            crewRole: relation == .maker ? plan.crewRole : nil,
             mayBeStudio: mayBeStudio,
             isOptional: plan.isAnswerableWithoutName || !isOnlyName || (written?.isCertain == false && hasOtherPart),
-            isLoneWord: relation == .any && !name.contains(" ") && (!plan.genres.isEmpty || plan.moodTerm != nil)
+            isLoneWord: relation == .any && !name.contains(" ") && (isBesideGenre || isBesideTitle),
+            isBesideTitle: isBesideTitle
         )
     }
 
@@ -143,6 +147,7 @@ extension SearchPlanExecutor {
             if let reading, !reading.isPerson {
                 names.add(reading, for: name)
                 let others = parts.filter { $0 != part }.joined(separator: " and ")
+                names.plan.people.append(others)
                 try await weigh(others, as: question, request: nil, in: &names, into: &degradations)
                 return
             }

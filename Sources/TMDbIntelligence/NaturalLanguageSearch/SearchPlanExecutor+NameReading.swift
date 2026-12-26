@@ -45,6 +45,9 @@ struct NameQuestion {
     /// Whether the name is whoever made the titles, a person or a studio: "movies by X".
     var isMaker = false
 
+    /// The job the prompt asks for, which tells people of the same name apart.
+    var crewRole: String?
+
     var mayBeStudio = true
 
     /// Whether the prompt can be answered without the name, so that a word nobody knows
@@ -54,6 +57,15 @@ struct NameQuestion {
     /// Whether it is one word beside a genre, which is as often a description: "dark
     /// comedies". Then only what has the word for its whole name counts.
     var isLoneWord = false
+
+    /// Whether it stands before "movies like X". A title that only begins with the words
+    /// is then no reason to leave X out.
+    var isBesideTitle = false
+
+    /// Whether only a title, series or studio that has the words for its whole name counts.
+    var wholeOnly: Bool {
+        isLoneWord || isBesideTitle
+    }
 
     /// The least evidence that makes the words a name.
     var minimumEvidence: Double {
@@ -76,7 +88,7 @@ extension SearchPlanExecutor {
     /// The best supported reading of a name. See ``NameEvidence``.
     func reading(of name: String, as question: NameQuestion) async throws -> NameReading? {
         let mediaType = question.mediaType
-        async let namedPerson = person(named: name, crewRole: nil)
+        async let namedPerson = person(named: name, crewRole: question.crewRole)
         async let namedTitles = question.isMaker ? TitleSearch() : searchTitles(name, mediaType: mediaType)
         let (person, titles) = try await (namedPerson, namedTitles)
 
@@ -84,7 +96,7 @@ extension SearchPlanExecutor {
         if let person, question.accepts(person, named: name) {
             best = (.person(person), NameEvidence.person(person, name: name, mediaType: mediaType))
         }
-        let titleEvidence = NameEvidence.titles(titles, name: name, wholeOnly: question.isLoneWord)
+        let titleEvidence = NameEvidence.titles(titles, name: name, wholeOnly: question.wholeOnly)
         if let titleEvidence, titleEvidence > best?.evidence ?? -1 {
             best = (.titles(titles, isAlsoPerson: person != nil), titleEvidence)
         }
@@ -93,9 +105,9 @@ extension SearchPlanExecutor {
         // The series of a title nobody knows says nothing about "Christmas movies".
         let isTitle = best?.reading.titles != nil
         async let namedStudio = question.mayBeStudio && !isDecided
-            ? studio(named: name, mediaType: mediaType, wholeOnly: question.isLoneWord) : nil
+            ? studio(named: name, mediaType: mediaType, wholeOnly: question.wholeOnly) : nil
         async let namedCollection = !question.isMaker && (isTitle || !isDecided)
-            ? collection(named: name, mediaType: mediaType, wholeOnly: question.isLoneWord) : nil
+            ? collection(named: name, mediaType: mediaType, wholeOnly: question.wholeOnly) : nil
         let (studio, collection) = try await (namedStudio, namedCollection)
         if let studio, studio.evidence > best?.evidence ?? 0 {
             best = (.studio(studio.ids), studio.evidence)

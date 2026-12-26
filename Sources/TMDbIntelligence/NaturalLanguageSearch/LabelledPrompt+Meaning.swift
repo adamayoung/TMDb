@@ -32,6 +32,18 @@ extension LabelledPrompt {
         }.first
     }
 
+    /// Whether there are two nationalities or moods, of which a plan can have one.
+    var hasSeveralOriginsOrMoods: Bool {
+        let origins = words.map(\.label).filter { if case .origin = $0 { true } else { false } }
+        let moods = words.map(\.label).filter { if case .mood = $0 { true } else { false } }
+        return [origins, moods].contains { labels in labels.contains { $0 != labels.first } }
+    }
+
+    /// The words that are not in a name.
+    var ownWords: String {
+        words.filter { $0.label != .name }.map(\.text).joined(separator: " ")
+    }
+
     /// The words that can say when the titles are from, how long and how good they are.
     var filterText: String {
         let words = words.filter { word in
