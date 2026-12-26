@@ -67,6 +67,31 @@ struct SearchPlanMinimumFilterTests {
         #expect(planner.confidentPlan(for: prompt) == plan)
     }
 
+    @Test("a list of what is out now or soon keeps its dates beside a filter", arguments: [
+        (
+            "now playing movies rated over 7",
+            SearchPlan(intent: .browse, mediaType: .movie, minRating: 7, list: .nowPlaying)
+        ),
+        (
+            "upcoming movies over 2 hours",
+            SearchPlan(intent: .browse, mediaType: .movie, runtimeMinMinutes: 121, list: .upcoming)
+        ),
+        (
+            "upcoming movies under 2 hours",
+            SearchPlan(intent: .browse, mediaType: .movie, runtimeMaxMinutes: 120, list: .upcoming)
+        ),
+        ("trending movies rated over 7", SearchPlan(intent: .browse, mediaType: .movie, minRating: 7))
+    ])
+    func currentList(_ prompt: String, plan: SearchPlan) {
+        #expect(planner.confidentPlan(for: prompt) == plan)
+    }
+
+    @Test("a list of series on now is not swapped for series of any date")
+    func currentTVList() {
+        #expect(planner.confidentPlan(for: "shows airing today rated over 8")?.intent == .list)
+        #expect(planner.confidentPlan(for: "shows airing today over an hour") == nil)
+    }
+
     @Test("a list that is only highly rated stays a list")
     func ratedList() {
         #expect(planner.confidentPlan(for: "highly rated movies")?.intent == .list)
@@ -89,10 +114,15 @@ struct SearchPlanMinimumFilterTests {
     }
 
     @Test("a title that looks like a minimum stays whole", arguments: [
-        "127 Hours", "The Score", "More Than a Game", "Over the Top", "48 Hrs.", "Mad Max"
+        "127 Hours", "The Score", "More Than a Game", "Over the Top", "48 Hrs.", "Mad Max", "30 Minutes or Less"
     ])
     func titleLikeAMinimum(_ title: String) {
         #expect(planner.confidentPlan(for: "cast of \(title)")?.title == title.trimmingCharacters(in: ["."]))
+    }
+
+    @Test("a title that is a runtime follows the movie")
+    func runtimeTitleAfterTheMovie() {
+        #expect(planner.confidentPlan(for: "cast of the movie 30 Minutes or Less")?.title == "30 Minutes or Less")
     }
 
     @Test("a maximum from the model becomes the minimum the prompt gives", arguments: [

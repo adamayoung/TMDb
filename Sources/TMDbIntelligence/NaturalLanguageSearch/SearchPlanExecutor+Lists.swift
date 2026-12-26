@@ -177,18 +177,19 @@ extension SearchPlanExecutor {
     func narrowed<Item>(
         _ items: [Item],
         minRating: Double?,
-        rating: (Item) -> Double?,
+        rating: (_ item: Item, _ minVotes: Int) -> Double?,
         into degradations: inout [SearchDegradation],
         isAsked: (Item) -> Bool
     ) -> [Item] {
         let floor = Self.sanitizedRating(minRating) ?? 0
         let asked = items.filter(isAsked)
         let candidates = asked.isEmpty ? items : asked
-        let rated = candidates.filter { (rating($0) ?? 0) >= floor }
-        if !items.isEmpty, asked.isEmpty || rated.isEmpty {
+        let votes = floor > 0 ? [Self.ratedVoteCount, Self.fewestRatedVotes] : [0]
+        let rated = votes.map { minVotes in candidates.filter { (rating($0, minVotes) ?? 0) >= floor } }
+        if !items.isEmpty, asked.isEmpty || rated[0].isEmpty {
             degradations.append(.relaxedConstraints)
         }
-        return rated.isEmpty ? candidates : rated
+        return rated.first { !$0.isEmpty } ?? candidates
     }
 
     /// The years a window touches. Discover filters a movie's own release date by

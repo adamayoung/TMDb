@@ -94,6 +94,32 @@ struct SearchPlanExecutorMinimumTests {
         #expect(dataSource.lastMovieFilter?.voteCountMin == nil)
     }
 
+    @Test("a niche search asks for fewer votes before it gives up what the prompt asks for")
+    func fewerVotes() async throws {
+        dataSource.discoverMoviesHandler = { ($0.voteCountMin ?? 0) <= 20 ? [NLSFixture.movie(id: 1)] : [] }
+
+        let result = try await executor.execute(SearchPlan(intent: .browse, date: .decade(1930), minRating: 8))
+
+        let filter = try #require(dataSource.lastMovieFilter)
+        #expect(result.movies.map(\.id) == [1])
+        #expect(filter.voteCountMin == 20)
+        #expect(filter.voteAverageMin == 8)
+        #expect(filter.primaryReleaseYear == .between(start: 1930, end: 1939))
+    }
+
+    @Test("films in cinemas with a rating are those out in the last weeks")
+    func nowPlayingWithRating() async throws {
+        // "Now" is 1 June 2026.
+        dataSource.discoverMoviesResult = [NLSFixture.movie(id: 1, year: 2026), NLSFixture.movie(id: 2, year: 1994)]
+
+        let result = try await executor.execute(
+            SearchPlan(intent: .browse, mediaType: .movie, minRating: 7, list: .nowPlaying)
+        )
+
+        #expect(result.movies.map(\.id) == [1])
+        #expect(dataSource.lastMovieFilter?.primaryReleaseYear == .on(2026))
+    }
+
     @Test("a film whose own runtime is outside the range is left out", arguments: [
         (SearchPlan(intent: .browse, runtimeMinMinutes: 121), [3, 4]),
         (SearchPlan(intent: .browse, runtimeMaxMinutes: 120), [1, 2]),
@@ -154,6 +180,22 @@ struct SearchPlanExecutorMinimumTests {
         dataSource.personTVCreditsResult = [
             series(id: 1, voteAverage: 10, voteCount: 1),
             series(id: 2, voteAverage: 8.5, voteCount: 4000)
+        ]
+
+        let result = try await executor.execute(
+            SearchPlan(intent: .byPerson, mediaType: .tv, people: ["Tom Hanks"], minRating: 8)
+        )
+
+        #expect(result.tvSeries.map(\.id) == [2])
+    }
+
+    @Test("a person's little-known series are still judged by their rating")
+    func personTVSeriesFewVotes() async throws {
+        dataSource.searchPeopleResult = [NLSFixture.person(id: 31)]
+        dataSource.personTVCreditsResult = [
+            series(id: 1, voteAverage: 10, voteCount: 1),
+            series(id: 2, voteAverage: 8.6, voteCount: 150),
+            series(id: 3, voteAverage: 3.1, voteCount: 90)
         ]
 
         let result = try await executor.execute(

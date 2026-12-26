@@ -20,11 +20,13 @@ extension SearchPlanExecutor {
         /// The people whose films are those they worked on.
         let crewIDs: [Person.ID]
         let bounds: (from: Int, to: Int)?
-        /// The release dates a list word beside a person asks for.
+        /// The release dates a list word beside a person or a filter asks for.
         var releaseWindow: ReleaseWindow?
         var runtimeMin: Int?
         let runtimeMax: Int?
         let minRating: Double?
+        /// How many votes a title needs for `minRating` to be compared with its rating.
+        var ratedVoteCount = SearchPlanExecutor.ratedVoteCount
 
         var hasRuntime: Bool {
             runtimeMin != nil || runtimeMax != nil
@@ -47,7 +49,8 @@ extension SearchPlanExecutor {
                 releaseWindow: dropBounds ? nil : releaseWindow,
                 runtimeMin: runtime ? nil : runtimeMin,
                 runtimeMax: runtime ? nil : runtimeMax,
-                minRating: rating ? nil : minRating
+                minRating: rating ? nil : minRating,
+                ratedVoteCount: ratedVoteCount
             )
         }
     }
@@ -88,7 +91,7 @@ extension SearchPlanExecutor {
             castIDs: cast.map(\.id),
             crewIDs: crew.map(\.id),
             bounds: bounds(for: plan),
-            releaseWindow: people.isEmpty ? nil : releaseWindow(for: plan),
+            releaseWindow: people.isEmpty && plan.intent != .browse ? nil : releaseWindow(for: plan),
             runtimeMin: Self.sanitizedRuntime(plan.runtimeMinMinutes),
             runtimeMax: Self.sanitizedRuntime(plan.runtimeMaxMinutes),
             minRating: Self.sanitizedRating(minRating)
@@ -170,7 +173,7 @@ extension SearchPlanExecutor {
             primaryReleaseYear: inputs.bounds.map(primaryReleaseYear(for:))
                 ?? inputs.releaseWindow.map(primaryReleaseYear(touching:)),
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
-            voteCountMin: inputs.minRating.map { _ in Self.ratedVoteCount },
+            voteCountMin: inputs.minRating.map { _ in inputs.ratedVoteCount },
             companies: inputs.companyIDs.isEmpty ? nil : inputs.companyIDs,
             runtimeMin: Self.runtimeFloor(for: inputs),
             runtimeMax: inputs.runtimeMax.map { RuntimeMinutes.duration(fromMinutes: $0) },
@@ -199,7 +202,7 @@ extension SearchPlanExecutor {
             firstAirDateMin: firstAirDateMin,
             firstAirDateMax: firstAirDateMax,
             voteAverageMin: Self.sanitizedRating(inputs.minRating),
-            voteCountMin: inputs.minRating.map { _ in Self.ratedVoteCount },
+            voteCountMin: inputs.minRating.map { _ in inputs.ratedVoteCount },
             companies: inputs.companyIDs.isEmpty ? nil : inputs.companyIDs,
             runtimeMin: Self.runtimeFloor(for: inputs),
             runtimeMax: inputs.runtimeMax.map { RuntimeMinutes.duration(fromMinutes: $0) },

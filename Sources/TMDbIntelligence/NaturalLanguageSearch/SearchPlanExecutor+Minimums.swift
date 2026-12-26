@@ -16,14 +16,18 @@ extension SearchPlanExecutor {
     /// ask for as many, and without it "rated over 8" finds films with one vote.
     static let ratedVoteCount = 200
 
+    /// How many do when nothing has ``ratedVoteCount``, as with the films of a small
+    /// country or an early decade.
+    static let fewestRatedVotes = 20
+
     /// A movie's rating, or nil when too few people have voted for it to count.
-    static func rating(_ movie: MovieListItem) -> Double? {
-        (movie.voteCount ?? 0) >= ratedVoteCount ? movie.voteAverage : nil
+    static func rating(_ movie: MovieListItem, minVotes: Int) -> Double? {
+        (movie.voteCount ?? 0) >= minVotes ? movie.voteAverage : nil
     }
 
     /// A series' rating, or nil when too few people have voted for it to count.
-    static func rating(_ series: TVSeriesListItem) -> Double? {
-        (series.voteCount ?? 0) >= ratedVoteCount ? series.voteAverage : nil
+    static func rating(_ series: TVSeriesListItem, minVotes: Int) -> Double? {
+        (series.voteCount ?? 0) >= minVotes ? series.voteAverage : nil
     }
 
     /// A runtime ceiling on its own also matches every title whose runtime TMDb

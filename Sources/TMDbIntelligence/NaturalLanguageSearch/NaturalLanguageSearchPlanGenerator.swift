@@ -110,7 +110,10 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
         let date = RelativeDateParser.parse(normalized)
         let runtime = RuntimeRatingParser.runtime(normalized)
         let hasFilter = date != nil || !runtime.isEmpty || RuntimeRatingParser.numericRating(normalized) != nil
-        guard mediaType != .person, hasFilter else {
+        // A date takes the place of "upcoming" or "now playing".
+        let list = SearchPlanLexicon.listKind(in: normalized)
+            .flatMap { date == nil && SearchPlanLexicon.isAboutReleaseDates($0) ? $0 : nil }
+        guard mediaType != .person, hasFilter, list == nil || mediaType != .tv else {
             return nil
         }
         return SearchPlan(
@@ -119,7 +122,8 @@ struct NaturalLanguageSearchPlanGenerator: DeterministicSearchPlanning {
             date: date,
             runtimeMinMinutes: runtime.min,
             runtimeMaxMinutes: runtime.max,
-            minRating: RuntimeRatingParser.minRating(normalized)
+            minRating: RuntimeRatingParser.minRating(normalized),
+            list: list
         )
     }
 

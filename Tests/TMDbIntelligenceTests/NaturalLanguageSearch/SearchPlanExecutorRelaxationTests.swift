@@ -37,7 +37,7 @@ struct SearchPlanExecutorRelaxationTests {
 
         #expect(result.movies.map(\.id) == [1])
         #expect(result.degradations.contains(.relaxedConstraints))
-        #expect(dataSource.discoverMoviesCallCount == 2)
+        #expect(dataSource.discoverMoviesCallCount == 3)
     }
 
     @Test("relaxation is not reported when every relaxed variant also returns empty")
@@ -66,7 +66,7 @@ struct SearchPlanExecutorRelaxationTests {
 
         #expect(result.movies.map(\.id) == [1])
         #expect(result.degradations.contains(.relaxedConstraints))
-        #expect(dataSource.discoverMoviesCallCount == 2)
+        #expect(dataSource.discoverMoviesCallCount == 3)
     }
 
     @Test("a runtime-only query is relaxed rather than dead-ending empty")
@@ -98,18 +98,20 @@ struct SearchPlanExecutorRelaxationTests {
 
         let ladder = SearchPlanExecutor.relaxationLadder(inputs)
 
-        // full, -companies, -bounds, -genres, -rating, -runtime
-        #expect(ladder.count == 6)
-        #expect(ladder[0].companyIDs == [2])
-        #expect(ladder[1].companyIDs.isEmpty)
-        #expect(ladder[1].bounds != nil)
-        #expect(ladder[2].bounds == nil)
-        #expect(ladder[2].genreIDs == [1])
-        #expect(ladder[3].genreIDs.isEmpty)
-        #expect(ladder[3].minRating == 7)
-        #expect(ladder[4].minRating == nil)
-        #expect(ladder[4].runtimeMax == 120)
-        #expect(ladder[5].runtimeMax == nil)
+        // full, fewer votes, -companies, -bounds, -genres, -rating, -runtime
+        #expect(ladder.count == 7)
+        #expect(ladder[0].ratedVoteCount == 200)
+        #expect(ladder[1].ratedVoteCount == 20)
+        #expect(ladder[1].companyIDs == [2])
+        #expect(ladder[2].companyIDs.isEmpty)
+        #expect(ladder[2].bounds != nil)
+        #expect(ladder[3].bounds == nil)
+        #expect(ladder[3].genreIDs == [1])
+        #expect(ladder[4].genreIDs.isEmpty)
+        #expect(ladder[4].minRating == 7)
+        #expect(ladder[5].minRating == nil)
+        #expect(ladder[5].runtimeMax == 120)
+        #expect(ladder[6].runtimeMax == nil)
     }
 
     @Test("a person-only query is not re-run (person is never relaxed)")

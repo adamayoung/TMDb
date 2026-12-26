@@ -44,8 +44,11 @@ extension SearchPlanLexicon {
         guard let kind = listKind(in: text) else {
             return false
         }
-        if hasRuntimeCue(text) || RuntimeRatingParser.numericRating(text) != nil {
+        if hasRuntimeCue(text) {
             return true
+        }
+        if RuntimeRatingParser.numericRating(text) != nil {
+            return !isAboutReleaseDates(kind) || mediaType(in: text) != .tv
         }
         let date = RelativeDateParser.parse(text)
         if kind == .popular || kind == .topRated {
@@ -55,6 +58,12 @@ extension SearchPlanLexicon {
         case .decade, .exactYear, .between, .lastYear, .lastNYears, .since, .upTo: return true
         case .thisYear, .recent, .none: return false
         }
+    }
+
+    /// Whether a list is of what is out now or soon. Discover can only stand in for
+    /// one by release date, which says nothing about a series that is on now.
+    static func isAboutReleaseDates(_ kind: SearchPlan.ListKind) -> Bool {
+        [.nowPlaying, .upcoming, .airingToday].contains(kind)
     }
 
 }

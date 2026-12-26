@@ -48,6 +48,11 @@ extension RuntimeRatingParser {
         case atLeast
         case atMost
 
+        /// What it means with "no" or "not" in front of it.
+        var negated: Comparison {
+            self == .atMost ? .atLeast : .atMost
+        }
+
         func bounds(_ minutes: Int) -> RuntimeBounds {
             switch self {
             case .moreThan: RuntimeBounds(min: minutes + 1)
@@ -61,13 +66,9 @@ extension RuntimeRatingParser {
     private static let runtimeLeads: [(words: [String], comparison: Comparison)] = [
         (["over"], .moreThan), (["above"], .moreThan), (["more", "than"], .moreThan), (["longer", "than"], .moreThan),
         (["at", "least"], .atLeast), (["minimum"], .atLeast), (["minimum", "of"], .atLeast),
-        (["no", "less", "than"], .atLeast), (["not", "less", "than"], .atLeast),
-        (["no", "shorter", "than"], .atLeast), (["not", "shorter", "than"], .atLeast), (["not", "under"], .atLeast),
         (["under"], .atMost), (["below"], .atMost), (["less", "than"], .atMost), (["shorter", "than"], .atMost),
         (["at", "most"], .atMost), (["up", "to"], .atMost), (["max"], .atMost), (["maximum"], .atMost),
-        (["maximum", "of"], .atMost),
-        (["no", "more", "than"], .atMost), (["not", "more", "than"], .atMost),
-        (["no", "longer", "than"], .atMost), (["not", "longer", "than"], .atMost), (["not", "over"], .atMost)
+        (["maximum", "of"], .atMost)
     ]
 
     private static let runtimeTails: [(words: [String], comparison: Comparison)] = [
@@ -100,9 +101,13 @@ extension RuntimeRatingParser {
     }
 
     private static func runtimeClause(at words: ArraySlice<String>) -> (bounds: RuntimeBounds, length: Int)? {
-        for lead in runtimeLeads where words.starts(with: lead.words) {
-            if let duration = duration(at: words.dropFirst(lead.words.count)) {
-                return (lead.comparison.bounds(duration.minutes), lead.words.count + duration.length)
+        let isNegated = words.first.map(isNegation) == true
+        let compared = isNegated ? words.dropFirst().drop { $0 == "much" } : words
+        for lead in runtimeLeads where compared.starts(with: lead.words) {
+            let rest = compared.dropFirst(lead.words.count)
+            if let duration = duration(at: rest) {
+                let comparison = isNegated ? lead.comparison.negated : lead.comparison
+                return (comparison.bounds(duration.minutes), rest.startIndex - words.startIndex + duration.length)
             }
         }
         if words.first == "between" {
@@ -115,6 +120,11 @@ extension RuntimeRatingParser {
         return runtimeTails.first { rest.starts(with: $0.words) }.map { tail in
             (tail.comparison.bounds(duration.minutes), rest.startIndex - words.startIndex + tail.words.count)
         }
+    }
+
+    /// "no longer than", "not over", "aren't under", "nothing below".
+    private static func isNegation(_ word: String) -> Bool {
+        ["no", "not", "nothing", "never"].contains(word) || word.hasSuffix("n't")
     }
 
     /// Reads "90 minutes and 2 hours" and "90 and 120 minutes".
@@ -280,11 +290,21 @@ extension RuntimeRatingParser {
         else {
             return nil
         }
+        var scale: String?
         if rest.starts(with: ["out", "of"]) {
             rest = rest.dropFirst(2)
+            scale = rest.popFirst()
+        } else if let word = rest.first, ["5", "10"].contains(word) {
+            // "8/10" is two words once it is normalized.
+            scale = rest.popFirst()
         }
-        // "8/10" is two words once it is normalized.
-        rest = rest.drop { $0 == "10" }
+        // "4 stars" may be out of five or ten.
+        if let word = rest.first, ["star", "stars"].contains(word) {
+            guard value > 5 || scale != nil else {
+                return nil
+            }
+            rest = rest.dropFirst()
+        }
         let isCompared = lead != nil || number.hasSuffix("+") || ratingTails.contains { rest.starts(with: $0) }
         // "rated 8" is a rating, and the 2 in "The Score 2" is not.
         guard isCompared || (cue == "rated" && !needsComparison),
@@ -292,7 +312,11 @@ extension RuntimeRatingParser {
         else {
             return nil
         }
-        return value
+        switch scale {
+        case nil, "10": return value
+        case "5": return value <= 5 ? value * 2 : nil
+        default: return nil
+        }
     }
 
     private static func ratingNumber(_ word: String) -> Double? {

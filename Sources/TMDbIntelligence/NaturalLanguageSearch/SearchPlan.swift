@@ -288,7 +288,9 @@ public struct SearchPlan: Sendable, Equatable {
     ///
     /// For ``Intent/byPerson`` it is the list word the prompt used beside the
     /// person, as in "upcoming Tom Hanks movies". ``ListKind/upcoming`` and
-    /// ``ListKind/nowPlaying`` narrow that person's titles by release date.
+    /// ``ListKind/nowPlaying`` narrow that person's titles by release date. For
+    /// ``Intent/browse`` they do the same for movies with a runtime or rating, as in
+    /// "upcoming movies over 2 hours".
     ///
     public let list: ListKind?
 

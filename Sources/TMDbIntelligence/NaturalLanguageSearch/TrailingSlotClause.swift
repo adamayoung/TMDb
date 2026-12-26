@@ -46,7 +46,9 @@ enum TrailingSlotClause {
         guard let first = words.first else {
             return false
         }
-        if RuntimeRatingParser.beginsWithRuntime(words) || RuntimeRatingParser.beginsWithRating(words) {
+        // "30 Minutes or Less" is a film, so a title only ends at "under 30 minutes".
+        let isComparison = RuntimeRatingParser.number(first) == nil && RuntimeRatingParser.beginsWithRuntime(words)
+        if isComparison || RuntimeRatingParser.beginsWithRating(words) {
             return true
         }
 

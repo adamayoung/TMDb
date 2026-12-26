@@ -292,7 +292,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     matches the runtime of a movie's translations, so films well outside it were
     returned. The check takes one request for each movie found (#610).
   - A minimum rating, "highly rated" included, leaves out titles with fewer than
-    200 votes, as TMDb's own top rated lists do (#610).
+    200 votes, as TMDb's own top rated lists do. If that finds nothing, 20 votes
+    are enough (#610).
+  - Films in cinemas or coming soon are narrowed by a runtime or a rating
+    ("movies now playing rated over 7") and keep to those release dates (#610).
   - On Apple platforms, an English prompt with a foreign title or name is no
     longer taken for another language. "cast of La vita è bella", "movies like
     Cidade de Deus" and "Meg Ryan films" found nothing without the on-device

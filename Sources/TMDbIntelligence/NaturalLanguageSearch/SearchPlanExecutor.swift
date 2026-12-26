@@ -312,8 +312,9 @@ extension SearchPlanExecutor {
     }
 
     ///
-    /// Builds progressively relaxed inputs: full, then dropping companies, the
-    /// date window, genres, the rating floor, and finally the runtime.
+    /// Builds progressively relaxed inputs: full, then with fewer votes behind a
+    /// rating, which nobody asked for by name, then dropping companies, the date window, genres, the rating floor, and
+    /// finally the runtime.
     /// Only adds a step when it actually drops something, so legitimate
     /// single-constraint queries aren't re-run. Genre, rating, and runtime — the
     /// constraints closest to user intent — are relaxed last.
@@ -322,6 +323,10 @@ extension SearchPlanExecutor {
         var ladder = [inputs]
         var current = inputs
 
+        if current.minRating != nil {
+            current.ratedVoteCount = fewestRatedVotes
+            ladder.append(current)
+        }
         if !current.companyIDs.isEmpty {
             current = current.dropping(companies: true)
             ladder.append(current)

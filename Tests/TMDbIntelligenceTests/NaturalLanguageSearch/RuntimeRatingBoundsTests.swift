@@ -57,7 +57,9 @@ struct RuntimeRatingBoundsTests {
 
     @Test("a comparison with a no in front of it is the opposite one", arguments: [
         "movies no longer than 2 hours", "movies no more than 2 hours", "movies not over 2 hours",
-        "movies not longer than 2 hours", "movies not more than 2 hours"
+        "movies not longer than 2 hours", "movies not more than 2 hours", "movies that aren't over 2 hours",
+        "movies that aren’t longer than 2 hours", "nothing over 2 hours", "movies never longer than 2 hours",
+        "movies not much longer than 2 hours"
     ])
     func negatedFloor(_ prompt: String) {
         #expect(runtime(prompt) == .init(min: nil, max: 120))
@@ -99,6 +101,11 @@ struct RuntimeRatingBoundsTests {
         ("movies rated 8+", 8),
         ("movies rated 8/10 or higher", 8),
         ("movies rated 8 out of 10", 8),
+        ("movies rated over 8 stars", 8),
+        ("movies rated over 8 2010", 8),
+        ("movies rated 4 out of 5", 8),
+        ("movies rated 4/5 or higher", 8),
+        ("movies rated over 3.5 out of 5", 7),
         ("movies rated at least 7", 7),
         ("movies rated higher than 7", 7),
         ("movies rated no lower than 7", 7),
@@ -119,6 +126,8 @@ struct RuntimeRatingBoundsTests {
     @Test("a number that is not a minimum rating is left alone", arguments: [
         "movies rated under 5", "movies rated 5 or lower", "movies rated 5 or less", "movies rated below 5",
         "movies rated 18", "movies rated PG-13", "movies rated R", "movies rated over 80",
+        "movies rated 4 out of 5 or lower", "movies rated 7 out of 5", "movies rated 5 stars",
+        "movies rated 4 stars or more", "movies rated 3 out of 4",
         "movies over 2 hours", "The Score over 2 hours", "movies like The Score 2", "movies with a rating"
     ])
     func notARating(_ prompt: String) {
