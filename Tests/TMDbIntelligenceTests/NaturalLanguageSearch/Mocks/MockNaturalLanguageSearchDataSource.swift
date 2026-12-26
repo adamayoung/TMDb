@@ -79,6 +79,10 @@ final class MockNaturalLanguageSearchDataSource: NaturalLanguageSearchDataSource
         var personMovieCredits = PersonMovieCredits()
         var creatorsResult: [Creator] = []
         var creatorsIDs: [TVSeries.ID] = []
+        var searchCollectionsResult: [CollectionListItem] = []
+        var collectionMovies: [Collection.ID: [MovieListItem]] = [:]
+        var searchCollectionsQueries: [String] = []
+        var collectionIDs: [Collection.ID] = []
     }
 
     func withLock<R>(_ body: (inout Storage) -> R) -> R {
@@ -126,11 +130,6 @@ extension MockNaturalLanguageSearchDataSource {
     var searchPeopleResult: [PersonListItem] {
         get { withLock { $0.searchPeopleResult } }
         set { withLock { $0.searchPeopleResult = newValue } }
-    }
-
-    var searchCompaniesResult: [ProductionCompany] {
-        get { withLock { $0.searchCompaniesResult } }
-        set { withLock { $0.searchCompaniesResult = newValue } }
     }
 
     var searchAllResult: SearchAllResult {
@@ -290,13 +289,6 @@ extension MockNaturalLanguageSearchDataSource {
         }
 
         return handler?(query) ?? result
-    }
-
-    func searchCompanies(query: String) async throws -> [ProductionCompany] {
-        withLock { storage in
-            storage.searchCompaniesQueries.append(query)
-            return storage.searchCompaniesResult
-        }
     }
 
     func searchAll(query: String) async throws -> SearchAllResult {

@@ -41,7 +41,8 @@ import TMDb
                 movies: movies,
                 tvSeries: tvSeries,
                 people: people,
-                trending: trending
+                trending: trending,
+                collections: collections
             )
 
             let personExtractor = NLTaggerPersonNameExtractor()
