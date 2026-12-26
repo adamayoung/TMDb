@@ -107,8 +107,10 @@ enum ListRequest {
         let (words, first) = removingListPhrases(from: prompt)
         // "movies" in "movies in cinemas with Tom Hanks" is what the lead needs, and
         // "show" in "show me popular movies" is a verb.
-        let leading = parts(SearchPlanLexicon.droppingShowVerb(parts(words[..<first].joined(separator: " "))
-                .joined(separator: " ")))
+        let leading = parts(SearchPlanLexicon.droppingShowVerb(
+            parts(words[..<first].joined(separator: " "))
+                .joined(separator: " ")
+        ))
         let onlyServesListWord = leading.allSatisfy { isRequestWord($0) && !mediaWords.contains($0) }
         let kept = onlyServesListWord ? Array(words[first...]) : words
         return droppingClosingPhrases(kept)
@@ -166,7 +168,7 @@ enum ListRequest {
         guard !media.isEmpty,
               let lead = rest.firstIndex(where: { ["with", "starring", "featuring", "by"].contains($0.lowercased()) }),
               SearchPlanLexicon.trimmingTrailingSlots(SearchPlanLexicon.normalize(rest[..<lead].joined(separator: " ")))
-                  .split(separator: " ").allSatisfy({ connectives.contains(String($0)) })
+                .split(separator: " ").allSatisfy({ connectives.contains(String($0)) })
         else {
             return words.joined(separator: " ")
         }
