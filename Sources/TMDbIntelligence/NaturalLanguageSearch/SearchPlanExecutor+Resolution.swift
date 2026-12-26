@@ -171,6 +171,9 @@ extension SearchPlanExecutor {
         let voteCount: Int
         let score: Double
 
+        private static let fewestVotesOfKnownTitle = 10
+        private static let voteAdvantageOverObscureTitle = 50
+
         var isExact: Bool {
             match.isExact
         }
@@ -178,7 +181,7 @@ extension SearchPlanExecutor {
         /// Whether it has the typed title and is not one that nobody knows. TMDb has a
         /// 2025 film called "The Barbie Movie" with one vote.
         var isKnownExactTitle: Bool {
-            isExact && voteCount >= 10
+            isExact && voteCount >= Self.fewestVotesOfKnownTitle
         }
 
         /// Whether a result for a title without its describing words should replace one
@@ -196,7 +199,7 @@ extension SearchPlanExecutor {
 
         /// Whether it is known well enough to be meant beside a title with some votes.
         func hasShareOfVotes(_ votes: Int) -> Bool {
-            voteCount * 50 >= votes
+            voteCount * Self.voteAdvantageOverObscureTitle >= votes
         }
     }
 
