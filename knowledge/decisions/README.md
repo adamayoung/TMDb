@@ -64,6 +64,7 @@ paragraph is what sanctions them.
 | [0038](0038-genre-prompts-without-a-model.md) | Plan genre prompts by rule when every word is understood | 2026-12-26 | Accepted (in 21.0.0, unreleased) |
 | [0039](0039-a-job-for-each-person.md) | Name the people with a job in a list of their own on `SearchPlan` | 2026-12-26 | Accepted (in 21.0.0, unreleased) |
 | [0040](0040-years-counted-from-the-current-one.md) | One date case for years counted from the current one | 2026-12-26 | Accepted (in 21.0.0, unreleased) |
+| [0042](0042-dated-list-for-now-playing-and-upcoming.md) | A dated list type for now playing and upcoming | 2026-12-27 | Accepted (in 21.0.0, unreleased) |
 
 > **Keep the Status column true.** "In X, unreleased" becomes "shipped in X" when
 > X is **tagged** — a `CHANGELOG.md` section is not a release. For breaking changes

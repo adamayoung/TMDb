@@ -102,7 +102,7 @@ struct TMDbMovieServiceListsTests {
 
     @Test("nowPlaying with default parameter values returns movies")
     func nowPlayingWithDefaultParameterValuesReturnsMovies() async throws {
-        let expectedResult = MoviePageableList.mock()
+        let expectedResult = DatedMoviePageableList.mock()
         apiClient.addResponse(.success(expectedResult))
         let expectedRequest = MoviesNowPlayingRequest(page: nil)
 
@@ -117,7 +117,7 @@ struct TMDbMovieServiceListsTests {
         let page = 2
         let country = "GB"
         let language = "en"
-        let expectedResult = MoviePageableList.mock()
+        let expectedResult = DatedMoviePageableList.mock()
         apiClient.addResponse(.success(expectedResult))
         let expectedRequest = MoviesNowPlayingRequest(
             page: page, country: country, language: language
@@ -214,7 +214,7 @@ struct TMDbMovieServiceListsTests {
 
     @Test("upcoming with default parameter values returns movies")
     func upcomingWithDefaultParameterValuesReturnsMovies() async throws {
-        let expectedResult = MoviePageableList.mock()
+        let expectedResult = DatedMoviePageableList.mock()
         apiClient.addResponse(.success(expectedResult))
         let expectedRequest = UpcomingMoviesRequest(page: nil, country: nil, language: nil)
 
@@ -229,7 +229,7 @@ struct TMDbMovieServiceListsTests {
         let page = 2
         let country = "GB"
         let language = "en"
-        let expectedResult = MoviePageableList.mock()
+        let expectedResult = DatedMoviePageableList.mock()
         apiClient.addResponse(.success(expectedResult))
         let expectedRequest = UpcomingMoviesRequest(
             page: page, country: country, language: language

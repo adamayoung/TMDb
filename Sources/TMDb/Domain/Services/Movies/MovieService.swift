@@ -198,13 +198,13 @@ public protocol MovieService: Sendable {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Now playing movies as a pageable list.
+    /// - Returns: Now playing movies as a pageable list, with the range of release dates it covers.
     ///
     func nowPlaying(
         page: Int?,
         country: String?,
         language: String?
-    ) async throws(TMDbError) -> MoviePageableList
+    ) async throws(TMDbError) -> DatedMoviePageableList
 
     ///
     /// Returns a list of current popular movies.
@@ -267,13 +267,13 @@ public protocol MovieService: Sendable {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Upcoming movies as a pageable list.
+    /// - Returns: Upcoming movies as a pageable list, with the range of release dates it covers.
     ///
     func upcoming(
         page: Int?,
         country: String?,
         language: String?
-    ) async throws(TMDbError) -> MoviePageableList
+    ) async throws(TMDbError) -> DatedMoviePageableList
 
     ///
     /// Returns watch providers for a movie in all available countries.

@@ -89,7 +89,7 @@ struct TMDbMovieServiceConfigurationTests {
     func nowPlayingUsesConfigurationDefaultCountry() async throws {
         let configuration = TMDbConfiguration(defaultCountry: "GB")
         let service = TMDbMovieService(apiClient: apiClient, configuration: configuration)
-        let expectedResult = MoviePageableList.mock()
+        let expectedResult = DatedMoviePageableList.mock()
         apiClient.addResponse(.success(expectedResult))
         let expectedRequest = MoviesNowPlayingRequest(page: nil, country: "GB", language: nil)
 

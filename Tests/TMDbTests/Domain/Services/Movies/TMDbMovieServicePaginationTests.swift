@@ -99,8 +99,8 @@ struct TMDbMovieServicePaginationTests {
 
     @Test("allNowPlaying yields items from multiple pages")
     func allNowPlayingYieldsItemsFromMultiplePages() async throws {
-        apiClient.addResponse(.success(MoviePageableList.mock(page: 1, totalPages: 2)))
-        apiClient.addResponse(.success(MoviePageableList.mock(page: 2, totalPages: 2)))
+        apiClient.addResponse(.success(DatedMoviePageableList.mock(page: 1, totalPages: 2)))
+        apiClient.addResponse(.success(DatedMoviePageableList.mock(page: 2, totalPages: 2)))
 
         var items: [MovieListItem] = []
         for try await item in service.allNowPlaying() {
@@ -112,7 +112,7 @@ struct TMDbMovieServicePaginationTests {
 
     @Test("allNowPlayingPages yields page objects")
     func allNowPlayingPagesYieldsPageObjects() async throws {
-        apiClient.addResponse(.success(MoviePageableList.mock(page: 1, totalPages: 1)))
+        apiClient.addResponse(.success(DatedMoviePageableList.mock(page: 1, totalPages: 1)))
 
         var pages: [MoviePageableList] = []
         for try await page in service.allNowPlayingPages() {
@@ -126,8 +126,8 @@ struct TMDbMovieServicePaginationTests {
 
     @Test("allUpcoming yields items from multiple pages")
     func allUpcomingYieldsItemsFromMultiplePages() async throws {
-        apiClient.addResponse(.success(MoviePageableList.mock(page: 1, totalPages: 2)))
-        apiClient.addResponse(.success(MoviePageableList.mock(page: 2, totalPages: 2)))
+        apiClient.addResponse(.success(DatedMoviePageableList.mock(page: 1, totalPages: 2)))
+        apiClient.addResponse(.success(DatedMoviePageableList.mock(page: 2, totalPages: 2)))
 
         var items: [MovieListItem] = []
         for try await item in service.allUpcoming() {
@@ -139,7 +139,7 @@ struct TMDbMovieServicePaginationTests {
 
     @Test("allUpcomingPages yields page objects")
     func allUpcomingPagesYieldsPageObjects() async throws {
-        apiClient.addResponse(.success(MoviePageableList.mock(page: 1, totalPages: 1)))
+        apiClient.addResponse(.success(DatedMoviePageableList.mock(page: 1, totalPages: 1)))
 
         var pages: [MoviePageableList] = []
         for try await page in service.allUpcomingPages() {

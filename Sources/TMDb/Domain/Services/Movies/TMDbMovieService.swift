@@ -100,7 +100,7 @@ final class TMDbMovieService: MovieService {
         page: Int? = nil,
         country: String? = nil,
         language: String? = nil
-    ) async throws(TMDbError) -> MoviePageableList {
+    ) async throws(TMDbError) -> DatedMoviePageableList {
         let languageCode = language ?? configuration.defaultLanguage
         let countryCode = country ?? configuration.defaultCountry
         let request = MoviesNowPlayingRequest(
@@ -140,7 +140,7 @@ final class TMDbMovieService: MovieService {
         page: Int? = nil,
         country: String? = nil,
         language: String? = nil
-    ) async throws(TMDbError) -> MoviePageableList {
+    ) async throws(TMDbError) -> DatedMoviePageableList {
         let languageCode = language ?? configuration.defaultLanguage
         let countryCode = country ?? configuration.defaultCountry
         let request = UpcomingMoviesRequest(

@@ -7,7 +7,7 @@
 
 import Foundation
 
-final class MoviesNowPlayingRequest: DecodableAPIRequest<MoviePageableList> {
+final class MoviesNowPlayingRequest: DecodableAPIRequest<DatedMoviePageableList> {
 
     init(page: Int? = nil, country: String? = nil, language: String? = nil) {
         let path = "/movie/now_playing"

@@ -83,7 +83,7 @@ public extension MovieService {
         language: String? = nil
     ) -> PagedAsyncSequence<MovieListItem> {
         PagedAsyncSequence { [self] page in
-            try await nowPlaying(page: page, country: country, language: language)
+            try await nowPlaying(page: page, country: country, language: language).pageableList
         }
     }
 
@@ -106,7 +106,7 @@ public extension MovieService {
         language: String? = nil
     ) -> PagedAsyncSequence<MovieListItem> {
         PagedAsyncSequence { [self] page in
-            try await upcoming(page: page, country: country, language: language)
+            try await upcoming(page: page, country: country, language: language).pageableList
         }
     }
 
@@ -257,6 +257,8 @@ public extension MovieService {
     ///
     /// Pages are fetched lazily as they are consumed from the sequence.
     ///
+    /// The pages leave out the release date range that ``nowPlaying(page:country:language:)`` returns.
+    ///
     /// [TMDb API - Movie Lists: Now Playing](https://developer.themoviedb.org/reference/movie-now-playing-list)
     ///
     /// - Parameters:
@@ -271,7 +273,7 @@ public extension MovieService {
         language: String? = nil
     ) -> PagedPagesAsyncSequence<MovieListItem> {
         PagedPagesAsyncSequence { [self] page in
-            try await nowPlaying(page: page, country: country, language: language)
+            try await nowPlaying(page: page, country: country, language: language).pageableList
         }
     }
 
@@ -279,6 +281,8 @@ public extension MovieService {
     /// Returns an async sequence of all upcoming movie pages.
     ///
     /// Pages are fetched lazily as they are consumed from the sequence.
+    ///
+    /// The pages leave out the release date range that ``upcoming(page:country:language:)`` returns.
     ///
     /// [TMDb API - Movie List: Upcoming](https://developer.themoviedb.org/reference/movie-upcoming-list)
     ///
@@ -294,7 +298,7 @@ public extension MovieService {
         language: String? = nil
     ) -> PagedPagesAsyncSequence<MovieListItem> {
         PagedPagesAsyncSequence { [self] page in
-            try await upcoming(page: page, country: country, language: language)
+            try await upcoming(page: page, country: country, language: language).pageableList
         }
     }
 

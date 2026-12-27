@@ -28,19 +28,6 @@ rejected outright.
 
 ## Backlog
 
-### Give `nowPlaying` / `upcoming` a dated response type
-
-- **What:** `GET /movie/now_playing` and `/movie/upcoming` send a
-  `"dates": {"minimum": "…", "maximum": "…"}` window (the release-date range TMDb
-  used) beside the usual page. `MovieService.nowPlaying` and `upcoming` return a
-  plain `MoviePageableList`, so the window is dropped on decode.
-- **Decision:** Adam chose a **dedicated response type** for those two methods
-  (2026-12-15, issue #544) over an optional `dates` on the shared
-  `PageableListResult` or new sibling methods. Changing the two return types is
-  source-breaking, so it waits for 21.0.0. `MockMovieService`'s
-  `nowPlayingResult` / `upcomingResult` change type with it.
-- **Source:** issue #544 (the other three fields in that issue shipped additively).
-
 ### Convert `SearchPlan.MediaType` to an extensible struct — if the result surface grows
 
 - **What:** `MediaType` (`movie` / `tv` / `person`) is the one payload-free

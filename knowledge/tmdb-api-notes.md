@@ -834,6 +834,16 @@ empty strings, not `null` and not absent. `TVSeriesTranslationData` types
 *Measured 2026-08-14 while re-capturing orphaned fixtures (#457), except where
 an entry carries its own date.*
 
+### The now playing and upcoming `dates` window ignores `region`
+
+*2026-12-27, `/movie/now_playing` and `/movie/upcoming`.* Both send
+`"dates": {"minimum": "…", "maximum": "…"}` on every page, including pages with
+no results. Across 19 regions and two languages each endpoint sent one identical
+window: 2026-11-18 to 2026-12-30 for now playing, 2026-12-30 to 2027-01-20 for
+upcoming. So `DatedMoviePageableList.dates` is not optional, and it does not say
+when a film leaves cinemas in a given country. The TV equivalents
+(`/tv/on_the_air`, `/tv/airing_today`) send no `dates`.
+
 ### Images and videos are tagged with a region (`iso_3166_1`) the image docs deny
 
 *2026-12-15, `/movie/550/images` and `/movie/550/videos`.* The image-languages

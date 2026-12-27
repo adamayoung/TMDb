@@ -78,6 +78,8 @@ Watch providers provided by [JustWatch](https://www.justwatch.com).
 - ``VideoCollection``
 - ``MovieExternalLinksCollection``
 - ``MoviePageableList``
+- ``DatedMoviePageableList``
+- ``ReleaseDateRange``
 - ``MovieListItem``
 - ``MovieImageFilter``
 - ``MovieVideoFilter``
