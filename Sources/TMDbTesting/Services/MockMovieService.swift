@@ -45,13 +45,13 @@ public final class MockMovieService: MovieService, @unchecked Sendable {
         var similarCalls: [SimilarCall] = []
         var similarResult: Result<MoviePageableList, TMDbError> = .success(.sample)
         var nowPlayingCalls: [NowPlayingCall] = []
-        var nowPlayingResult: Result<MoviePageableList, TMDbError> = .success(.sample)
+        var nowPlayingResult: Result<DatedMoviePageableList, TMDbError> = .success(.sample)
         var popularCalls: [PopularCall] = []
         var popularResult: Result<MoviePageableList, TMDbError> = .success(.sample)
         var topRatedCalls: [TopRatedCall] = []
         var topRatedResult: Result<MoviePageableList, TMDbError> = .success(.sample)
         var upcomingCalls: [UpcomingCall] = []
-        var upcomingResult: Result<MoviePageableList, TMDbError> = .success(.sample)
+        var upcomingResult: Result<DatedMoviePageableList, TMDbError> = .success(.sample)
         var watchProvidersCalls: [WatchProvidersCall] = []
         var watchProvidersResult: Result<[ShowWatchProvidersByCountry], TMDbError> =
             .success(.samples)
@@ -592,7 +592,7 @@ public final class MockMovieService: MovieService, @unchecked Sendable {
     ///
     /// The stubbed result returned by ``nowPlaying(page:country:language:)``.
     ///
-    public var nowPlayingResult: Result<MoviePageableList, TMDbError> {
+    public var nowPlayingResult: Result<DatedMoviePageableList, TMDbError> {
         get { withLock { storage.nowPlayingResult } }
         set { withLock { storage.nowPlayingResult = newValue } }
     }
@@ -613,7 +613,7 @@ public final class MockMovieService: MovieService, @unchecked Sendable {
         page: Int?,
         country: String?,
         language: String?
-    ) async throws(TMDbError) -> MoviePageableList {
+    ) async throws(TMDbError) -> DatedMoviePageableList {
         let result = withLock {
             storage.nowPlayingCalls.append(
                 NowPlayingCall(page: page, country: country, language: language)
@@ -778,7 +778,7 @@ public final class MockMovieService: MovieService, @unchecked Sendable {
     ///
     /// The stubbed result returned by ``upcoming(page:country:language:)``.
     ///
-    public var upcomingResult: Result<MoviePageableList, TMDbError> {
+    public var upcomingResult: Result<DatedMoviePageableList, TMDbError> {
         get { withLock { storage.upcomingResult } }
         set { withLock { storage.upcomingResult = newValue } }
     }
@@ -799,7 +799,7 @@ public final class MockMovieService: MovieService, @unchecked Sendable {
         page: Int?,
         country: String?,
         language: String?
-    ) async throws(TMDbError) -> MoviePageableList {
+    ) async throws(TMDbError) -> DatedMoviePageableList {
         let result = withLock {
             storage.upcomingCalls.append(
                 UpcomingCall(page: page, country: country, language: language)

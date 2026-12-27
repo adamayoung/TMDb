@@ -63,7 +63,7 @@ struct MockMovieServiceTests {
     func nowPlayingByDefaultReturnsSampleList() async throws {
         let result = try await service.nowPlaying(page: nil, country: nil, language: nil)
 
-        #expect(result == MoviePageableList.sample)
+        #expect(result == DatedMoviePageableList.sample)
     }
 
     @Test("nowPlaying records the call with its arguments")
@@ -88,7 +88,7 @@ struct MockMovieServiceTests {
 
     @Test("nowPlaying returns the injected success value")
     func nowPlayingReturnsInjectedSuccess() async throws {
-        let injected = MoviePageableList(
+        let injected = DatedMoviePageableList(
             page: 2,
             results: [
                 MovieListItem(
@@ -101,13 +101,26 @@ struct MockMovieServiceTests {
                 )
             ],
             totalResults: 1,
-            totalPages: 1
+            totalPages: 1,
+            dates: ReleaseDateRange(
+                minimum: Date(timeIntervalSince1970: 1_794_960_000),
+                maximum: Date(timeIntervalSince1970: 1_798_588_800)
+            )
         )
         service.nowPlayingResult = .success(injected)
 
         let result = try await service.nowPlaying(page: nil, country: nil, language: nil)
 
         #expect(result == injected)
+    }
+
+    // MARK: - upcoming (pageable)
+
+    @Test("upcoming by default returns the sample dated pageable list")
+    func upcomingByDefaultReturnsSampleList() async throws {
+        let result = try await service.upcoming(page: nil, country: nil, language: nil)
+
+        #expect(result == DatedMoviePageableList.sample)
     }
 
     // MARK: - addRating (Void)

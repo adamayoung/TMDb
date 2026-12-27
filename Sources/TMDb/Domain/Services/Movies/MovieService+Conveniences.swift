@@ -498,7 +498,7 @@ public extension MovieService {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Now playing movies as a pageable list.
+    /// - Returns: Now playing movies as a pageable list, with the range of release dates it covers.
     ///
     /// - Note: This convenience omits `language` rather than defaulting it, so that its signature stays distinct from
     /// the requirement it forwards to; it calls the requirement with `nil` for `language`. A defaulted overload would
@@ -507,7 +507,7 @@ public extension MovieService {
     func nowPlaying(
         page: Int?,
         country: String?
-    ) async throws(TMDbError) -> MoviePageableList {
+    ) async throws(TMDbError) -> DatedMoviePageableList {
         try await nowPlaying(page: page, country: country, language: nil)
     }
 
@@ -525,7 +525,7 @@ public extension MovieService {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Now playing movies as a pageable list.
+    /// - Returns: Now playing movies as a pageable list, with the range of release dates it covers.
     ///
     /// - Note: This convenience omits `country` rather than defaulting it, so that its signature stays distinct from
     /// the requirement it forwards to; it calls the requirement with `nil` for `country`. A defaulted overload would
@@ -534,7 +534,7 @@ public extension MovieService {
     func nowPlaying(
         page: Int?,
         language: String?
-    ) async throws(TMDbError) -> MoviePageableList {
+    ) async throws(TMDbError) -> DatedMoviePageableList {
         try await nowPlaying(page: page, country: nil, language: language)
     }
 
@@ -550,7 +550,7 @@ public extension MovieService {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Now playing movies as a pageable list.
+    /// - Returns: Now playing movies as a pageable list, with the range of release dates it covers.
     ///
     /// - Note: This convenience omits `page` rather than defaulting it, so that its signature stays distinct from the
     /// requirement it forwards to; it calls the requirement with `nil` for `page`. A defaulted overload would instead
@@ -559,7 +559,7 @@ public extension MovieService {
     func nowPlaying(
         country: String?,
         language: String?
-    ) async throws(TMDbError) -> MoviePageableList {
+    ) async throws(TMDbError) -> DatedMoviePageableList {
         try await nowPlaying(page: nil, country: country, language: language)
     }
 
@@ -574,13 +574,13 @@ public extension MovieService {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Now playing movies as a pageable list.
+    /// - Returns: Now playing movies as a pageable list, with the range of release dates it covers.
     ///
     /// - Note: This convenience omits `country` and `language` rather than defaulting them, so that its signature stays
     /// distinct from the requirement it forwards to; it calls the requirement with `nil` for `country` and `language`.
     /// A defaulted overload would instead become that requirement's default implementation.
     ///
-    func nowPlaying(page: Int?) async throws(TMDbError) -> MoviePageableList {
+    func nowPlaying(page: Int?) async throws(TMDbError) -> DatedMoviePageableList {
         try await nowPlaying(page: page, country: nil, language: nil)
     }
 
@@ -594,13 +594,13 @@ public extension MovieService {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Now playing movies as a pageable list.
+    /// - Returns: Now playing movies as a pageable list, with the range of release dates it covers.
     ///
     /// - Note: This convenience omits `page` and `language` rather than defaulting them, so that its signature stays
     /// distinct from the requirement it forwards to; it calls the requirement with `nil` for `page` and `language`. A
     /// defaulted overload would instead become that requirement's default implementation.
     ///
-    func nowPlaying(country: String?) async throws(TMDbError) -> MoviePageableList {
+    func nowPlaying(country: String?) async throws(TMDbError) -> DatedMoviePageableList {
         try await nowPlaying(page: nil, country: country, language: nil)
     }
 
@@ -614,13 +614,13 @@ public extension MovieService {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Now playing movies as a pageable list.
+    /// - Returns: Now playing movies as a pageable list, with the range of release dates it covers.
     ///
     /// - Note: This convenience omits `page` and `country` rather than defaulting them, so that its signature stays
     /// distinct from the requirement it forwards to; it calls the requirement with `nil` for `page` and `country`. A
     /// defaulted overload would instead become that requirement's default implementation.
     ///
-    func nowPlaying(language: String?) async throws(TMDbError) -> MoviePageableList {
+    func nowPlaying(language: String?) async throws(TMDbError) -> DatedMoviePageableList {
         try await nowPlaying(page: nil, country: nil, language: language)
     }
 
@@ -631,13 +631,13 @@ public extension MovieService {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Now playing movies as a pageable list.
+    /// - Returns: Now playing movies as a pageable list, with the range of release dates it covers.
     ///
     /// - Note: This convenience omits `page`, `country` and `language` rather than defaulting them, so that its
     /// signature stays distinct from the requirement it forwards to; it calls the requirement with `nil` for `page`,
     /// `country` and `language`. A defaulted overload would instead become that requirement's default implementation.
     ///
-    func nowPlaying() async throws(TMDbError) -> MoviePageableList {
+    func nowPlaying() async throws(TMDbError) -> DatedMoviePageableList {
         try await nowPlaying(page: nil, country: nil, language: nil)
     }
 
@@ -1182,7 +1182,7 @@ public extension MovieService {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Upcoming movies as a pageable list.
+    /// - Returns: Upcoming movies as a pageable list, with the range of release dates it covers.
     ///
     /// - Note: This convenience omits `language` rather than defaulting it, so that its signature stays distinct from
     /// the requirement it forwards to; it calls the requirement with `nil` for `language`. A defaulted overload would
@@ -1191,7 +1191,7 @@ public extension MovieService {
     func upcoming(
         page: Int?,
         country: String?
-    ) async throws(TMDbError) -> MoviePageableList {
+    ) async throws(TMDbError) -> DatedMoviePageableList {
         try await upcoming(page: page, country: country, language: nil)
     }
 
@@ -1209,7 +1209,7 @@ public extension MovieService {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Upcoming movies as a pageable list.
+    /// - Returns: Upcoming movies as a pageable list, with the range of release dates it covers.
     ///
     /// - Note: This convenience omits `country` rather than defaulting it, so that its signature stays distinct from
     /// the requirement it forwards to; it calls the requirement with `nil` for `country`. A defaulted overload would
@@ -1218,7 +1218,7 @@ public extension MovieService {
     func upcoming(
         page: Int?,
         language: String?
-    ) async throws(TMDbError) -> MoviePageableList {
+    ) async throws(TMDbError) -> DatedMoviePageableList {
         try await upcoming(page: page, country: nil, language: language)
     }
 
@@ -1234,7 +1234,7 @@ public extension MovieService {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Upcoming movies as a pageable list.
+    /// - Returns: Upcoming movies as a pageable list, with the range of release dates it covers.
     ///
     /// - Note: This convenience omits `page` rather than defaulting it, so that its signature stays distinct from the
     /// requirement it forwards to; it calls the requirement with `nil` for `page`. A defaulted overload would instead
@@ -1243,7 +1243,7 @@ public extension MovieService {
     func upcoming(
         country: String?,
         language: String?
-    ) async throws(TMDbError) -> MoviePageableList {
+    ) async throws(TMDbError) -> DatedMoviePageableList {
         try await upcoming(page: nil, country: country, language: language)
     }
 
@@ -1258,13 +1258,13 @@ public extension MovieService {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Upcoming movies as a pageable list.
+    /// - Returns: Upcoming movies as a pageable list, with the range of release dates it covers.
     ///
     /// - Note: This convenience omits `country` and `language` rather than defaulting them, so that its signature stays
     /// distinct from the requirement it forwards to; it calls the requirement with `nil` for `country` and `language`.
     /// A defaulted overload would instead become that requirement's default implementation.
     ///
-    func upcoming(page: Int?) async throws(TMDbError) -> MoviePageableList {
+    func upcoming(page: Int?) async throws(TMDbError) -> DatedMoviePageableList {
         try await upcoming(page: page, country: nil, language: nil)
     }
 
@@ -1278,13 +1278,13 @@ public extension MovieService {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Upcoming movies as a pageable list.
+    /// - Returns: Upcoming movies as a pageable list, with the range of release dates it covers.
     ///
     /// - Note: This convenience omits `page` and `language` rather than defaulting them, so that its signature stays
     /// distinct from the requirement it forwards to; it calls the requirement with `nil` for `page` and `language`. A
     /// defaulted overload would instead become that requirement's default implementation.
     ///
-    func upcoming(country: String?) async throws(TMDbError) -> MoviePageableList {
+    func upcoming(country: String?) async throws(TMDbError) -> DatedMoviePageableList {
         try await upcoming(page: nil, country: country, language: nil)
     }
 
@@ -1298,13 +1298,13 @@ public extension MovieService {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Upcoming movies as a pageable list.
+    /// - Returns: Upcoming movies as a pageable list, with the range of release dates it covers.
     ///
     /// - Note: This convenience omits `page` and `country` rather than defaulting them, so that its signature stays
     /// distinct from the requirement it forwards to; it calls the requirement with `nil` for `page` and `country`. A
     /// defaulted overload would instead become that requirement's default implementation.
     ///
-    func upcoming(language: String?) async throws(TMDbError) -> MoviePageableList {
+    func upcoming(language: String?) async throws(TMDbError) -> DatedMoviePageableList {
         try await upcoming(page: nil, country: nil, language: language)
     }
 
@@ -1315,13 +1315,13 @@ public extension MovieService {
     ///
     /// - Throws: TMDb error ``TMDbError``.
     ///
-    /// - Returns: Upcoming movies as a pageable list.
+    /// - Returns: Upcoming movies as a pageable list, with the range of release dates it covers.
     ///
     /// - Note: This convenience omits `page`, `country` and `language` rather than defaulting them, so that its
     /// signature stays distinct from the requirement it forwards to; it calls the requirement with `nil` for `page`,
     /// `country` and `language`. A defaulted overload would instead become that requirement's default implementation.
     ///
-    func upcoming() async throws(TMDbError) -> MoviePageableList {
+    func upcoming() async throws(TMDbError) -> DatedMoviePageableList {
         try await upcoming(page: nil, country: nil, language: nil)
     }
 

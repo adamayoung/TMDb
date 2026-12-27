@@ -198,6 +198,7 @@ struct MovieIntegrationTests {
         let movieList = try await movieService.nowPlaying()
 
         #expect(!movieList.results.isEmpty)
+        #expect(movieList.dates.minimum < movieList.dates.maximum)
     }
 
     @Test("popular")
@@ -219,6 +220,7 @@ struct MovieIntegrationTests {
         let movieList = try await movieService.upcoming()
 
         #expect(!movieList.results.isEmpty)
+        #expect(movieList.dates.minimum < movieList.dates.maximum)
     }
 
     @Test("externalLinks")

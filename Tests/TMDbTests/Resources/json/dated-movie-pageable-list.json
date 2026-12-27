@@ -1,0 +1,53 @@
+{
+    "dates": {
+        "maximum": "2026-12-30",
+        "minimum": "2026-11-18"
+    },
+    "page": 1,
+    "results": [
+        {
+            "adult": false,
+            "backdrop_path": "/s4v0UX1anfXm0UvloLsTTJ4v222.jpg",
+            "genre_ids": [
+                878,
+                28,
+                12
+            ],
+            "id": 1003596,
+            "title": "Avengers: Doomsday",
+            "original_language": "en",
+            "original_title": "Avengers: Doomsday",
+            "overview": "Beloved heroes from three distinct universes are set on a deadly collision course and face an existential threat unlike anything they've ever encountered.",
+            "popularity": 1120.0965,
+            "poster_path": "/3DSrNTHvf7Kiaz6yCqx1665pm9T.jpg",
+            "release_date": "2026-12-16",
+            "softcore": false,
+            "video": false,
+            "vote_average": 6.572,
+            "vote_count": 1424
+        },
+        {
+            "adult": false,
+            "backdrop_path": "/Ab0xvjvnZIbqKUItfX08jf1qH17.jpg",
+            "genre_ids": [
+                878,
+                18,
+                28
+            ],
+            "id": 1170608,
+            "title": "Dune: Part Three",
+            "original_language": "en",
+            "original_title": "Dune: Part Three",
+            "overview": "Nearly two decades after he seized control of the Imperium, Paul Atreides is now a ruthless Emperor, and must face the consequences of his reign as old allies return, terrifying new threats emerge, and betrayal lurks in every shadow. Haunted by visions of Imperial collapse and the reappearance of his long-lost love, Paul is drawn into a sweeping conspiracy, with Chani at the heart of its unfolding mystery. As enemies close in, Paul must confront the true cost of power and the fate of those he loves the most.",
+            "popularity": 329.9397,
+            "poster_path": "/d43fvHQsIMa4kpyhKXw0haEJIvI.jpg",
+            "release_date": "2026-12-18",
+            "softcore": false,
+            "video": false,
+            "vote_average": 7.436,
+            "vote_count": 818
+        }
+    ],
+    "total_pages": 15,
+    "total_results": 284
+}

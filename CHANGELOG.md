@@ -82,6 +82,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Interpolating a method, or passing it to `String(describing:)`, now gives its
     raw value (`"GET"`) rather than the enum case name (`"get"`) (#428).
 
+- **Breaking:** `MovieService.nowPlaying` and `MovieService.upcoming` now return
+  `DatedMoviePageableList` instead of `MoviePageableList`. It has the same `page`,
+  `results`, `totalResults` and `totalPages`, and adds `dates`, a
+  `ReleaseDateRange` with the `minimum` and `maximum` release dates TMDb used to
+  choose the movies. If you pass the result on as a `MoviePageableList`, use its
+  `pageableList` property. The `allNowPlaying…` and `allUpcoming…` sequences are
+  unchanged. In `TMDbTesting`, `nowPlayingResult` and `upcomingResult` on
+  `MockMovieService` change type to match, and `DatedMoviePageableList` and
+  `ReleaseDateRange` each have a `.sample` (#544).
+
 - **Breaking:** `TVSeasonService.accountStates` now returns `TVSeasonAccountStates`,
   and `TVEpisodeService.accountStates` returns `TVEpisodeAccountStates`. Both
   methods returned `AccountStates` before and threw on every call, because TMDb

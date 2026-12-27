@@ -121,6 +121,19 @@ struct SamplesTests {
         #expect(decoded == list)
     }
 
+    @Test("DatedMoviePageableList sample is non-degenerate and round-trips through Codable")
+    func datedMoviePageableListSampleRoundTrips() throws {
+        let list = DatedMoviePageableList.sample
+
+        #expect(!list.results.isEmpty)
+        #expect(list.dates.minimum < list.dates.maximum)
+
+        let data = try JSONEncoder().encode(list)
+        let decoded = try JSONDecoder().decode(DatedMoviePageableList.self, from: data)
+
+        #expect(decoded == list)
+    }
+
     @Test("TranslationCollection<MovieTranslationData> sample is non-degenerate")
     func movieTranslationCollectionSampleIsNonDegenerate() {
         let collection = TranslationCollection<MovieTranslationData>.sample
