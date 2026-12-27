@@ -56,15 +56,15 @@ paragraph is what sanctions them.
 | [0030](0030-service-protocols-not-for-conformance.md) | Service protocols are not for conformance outside the testing libraries | 2026-08-18 | Accepted (shipped in 20.0.0) |
 | [0031](0031-one-type-per-server-vocabulary.md) | One public type per TMDb vocabulary, with a decode-only `unknown` | 2026-12-03 | Accepted (shipped in 20.0.0) |
 | [0032](0032-issue-flow-replaces-deliver.md) | An issue flow replaces the `/deliver` pipeline | 2026-12-24 | Accepted (unreleased — tooling only) |
-| [0033](0033-rank-title-matches-by-votes.md) | Rank a typed title's search results by title match and vote count | 2026-12-25 | Accepted (in 21.0.0, unreleased) |
-| [0034](0034-prompt-shape-before-name-recognition.md) | Read a name from the prompt's shape before using name recognition | 2026-12-25 | Accepted (in 21.0.0, unreleased) |
-| [0035](0035-similar-titles-across-kinds.md) | Answer "shows like Inception" with a discover query | 2026-12-25 | Accepted (in 21.0.0, unreleased) |
-| [0036](0036-weigh-person-title-and-studio.md) | Weigh a person, a title and a studio against each other by how well known they are | 2026-12-25 | Accepted (in 21.0.0, unreleased) |
-| [0037](0037-credits-decide-a-film-makers-films.md) | Check a film-maker's discover results against the jobs in their own credits | 2026-12-26 | Accepted (in 21.0.0, unreleased) |
-| [0038](0038-genre-prompts-without-a-model.md) | Plan genre prompts by rule when every word is understood | 2026-12-26 | Accepted (in 21.0.0, unreleased) |
-| [0039](0039-a-job-for-each-person.md) | Name the people with a job in a list of their own on `SearchPlan` | 2026-12-26 | Accepted (in 21.0.0, unreleased) |
-| [0040](0040-years-counted-from-the-current-one.md) | One date case for years counted from the current one | 2026-12-26 | Accepted (in 21.0.0, unreleased) |
-| [0042](0042-dated-list-for-now-playing-and-upcoming.md) | A dated list type for now playing and upcoming | 2026-12-27 | Accepted (in 21.0.0, unreleased) |
+| [0033](0033-rank-title-matches-by-votes.md) | Rank a typed title's search results by title match and vote count | 2026-12-25 | Accepted (shipped in 21.0.0) |
+| [0034](0034-prompt-shape-before-name-recognition.md) | Read a name from the prompt's shape before using name recognition | 2026-12-25 | Accepted (shipped in 21.0.0) |
+| [0035](0035-similar-titles-across-kinds.md) | Answer "shows like Inception" with a discover query | 2026-12-25 | Accepted (shipped in 21.0.0) |
+| [0036](0036-weigh-person-title-and-studio.md) | Weigh a person, a title and a studio against each other by how well known they are | 2026-12-25 | Accepted (shipped in 21.0.0) |
+| [0037](0037-credits-decide-a-film-makers-films.md) | Check a film-maker's discover results against the jobs in their own credits | 2026-12-26 | Accepted (shipped in 21.0.0) |
+| [0038](0038-genre-prompts-without-a-model.md) | Plan genre prompts by rule when every word is understood | 2026-12-26 | Accepted (shipped in 21.0.0) |
+| [0039](0039-a-job-for-each-person.md) | Name the people with a job in a list of their own on `SearchPlan` | 2026-12-26 | Accepted (shipped in 21.0.0) |
+| [0040](0040-years-counted-from-the-current-one.md) | One date case for years counted from the current one | 2026-12-26 | Accepted (shipped in 21.0.0) |
+| [0042](0042-dated-list-for-now-playing-and-upcoming.md) | A dated list type for now playing and upcoming | 2026-12-27 | Accepted (shipped in 21.0.0) |
 
 > **Keep the Status column true.** "In X, unreleased" becomes "shipped in X" when
 > X is **tagged** — a `CHANGELOG.md` section is not a release. For breaking changes

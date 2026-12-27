@@ -14,8 +14,8 @@ A Swift Package for The Movie Database (TMDb) <https://www.themoviedb.org>
 ## Features
 
 * **Comprehensive API Coverage**: Full support for TMDb API v3, plus v4 user
-  authentication — 28 specialized services and 2 on-device intelligence
-  extensions
+  authentication, lists and accounts — 29 specialized services and 2 on-device
+  intelligence extensions
 * **Append to Response**: Fetch details with credits, images, videos,
   and more in a single request using `append_to_response`
 * **Movie & TV Data**: Details, credits, images, videos, reviews,
@@ -119,7 +119,7 @@ let package = Package(
   name: "MyProject",
 
   dependencies: [
-    .package(url: "https://github.com/adamayoung/TMDb.git", from: "20.0.0")
+    .package(url: "https://github.com/adamayoung/TMDb.git", from: "21.0.0")
   ],
 
   targets: [

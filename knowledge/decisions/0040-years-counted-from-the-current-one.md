@@ -1,6 +1,6 @@
 # ADR-0040: One date case for years counted from the current one
 
-- **Status:** Accepted (in 21.0.0, unreleased)
+- **Status:** Accepted (shipped in 21.0.0)
 - **Date:** 2026-12-26
 - **Deciders:** Adam Young
 

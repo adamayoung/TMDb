@@ -14,12 +14,12 @@ section was already open.
 breaking. **Remove an entry when it ships** (the CHANGELOG records it) or is
 rejected outright.
 
-> **Status: 20.0.0 shipped on 2026-12-03, and the 21.0.0 window is OPEN.**
-> Anything added here is queued for **21.0.0**. Every entry below was carried
-> forward from the 20.0.0 window on purpose: each is conditional (it waits on a
-> trigger named in its own text, not just on a major), and none of them landed in
-> 20.0.0. Re-check with `git tag --sort=-v:refname` rather than trusting this
-> line.
+> **Status: 21.0.0 shipped on 2026-12-27, and the 22.0.0 window is OPEN.**
+> Anything added here is queued for **22.0.0**. Every entry below was carried
+> forward from the 21.0.0 window on purpose: two are conditional (each waits on a
+> trigger named in its own text, not just on a major), and the third is a removal
+> whose deprecation first shipped in 21.0.0. Re-check with
+> `git tag --sort=-v:refname` rather than trusting this line.
 >
 > **This file has earned its keep once.** It was written on 2026-07-27 and read
 > on 2026-07-28, while 19.0.0 was assembled but still untagged — which is the
@@ -66,10 +66,10 @@ rejected outright.
   `allMovies(forKeyword:language:)` / `allMoviesPages(forKeyword:language:)`
   pagination helpers, `KeywordMoviesRequest`, the `TMDbKeywordService`
   implementation, the `MockKeywordService` movie stubs and their tests.
-- **Why it waits:** removing a public API is breaking. They were deprecated in a
-  minor (issue #543) because TMDb deprecated `GET /3/keyword/{id}/movies` in
-  favour of `/discover/movie?with_keywords=`, which `DiscoverService` already
-  covers.
+- **Why it waits:** removing a public API is breaking. They were deprecated in
+  21.0.0 (issue #543), so callers get one major of warnings first. TMDb
+  deprecated `GET /3/keyword/{id}/movies` in favour of
+  `/discover/movie?with_keywords=`, which `DiscoverService` already covers.
 - **Condition:** none beyond the major. Remove sooner (as a fix) only if TMDb
   actually retires the endpoint.
 - **Source:** issue #543 (2026-12-15).

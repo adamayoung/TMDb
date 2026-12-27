@@ -1,6 +1,6 @@
 # ADR-0038: Plan genre prompts by rule when every word is understood
 
-- **Status:** Accepted (in 21.0.0, unreleased)
+- **Status:** Accepted (shipped in 21.0.0)
 - **Date:** 2026-12-26
 - **Deciders:** Adam Young
 

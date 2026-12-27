@@ -1,6 +1,6 @@
 # ADR-0037: A film-maker's credits decide which of their films count
 
-- **Status:** Accepted (in 21.0.0, unreleased)
+- **Status:** Accepted (shipped in 21.0.0)
 - **Date:** 2026-12-26
 - **Deciders:** Adam Young
 
