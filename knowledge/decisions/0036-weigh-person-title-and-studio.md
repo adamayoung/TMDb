@@ -1,6 +1,6 @@
 # ADR-0036: Weigh a person, a title and a studio against each other
 
-- **Status:** Accepted (in 21.0.0, unreleased)
+- **Status:** Accepted (shipped in 21.0.0)
 - **Date:** 2026-12-25
 - **Deciders:** Adam Young
 

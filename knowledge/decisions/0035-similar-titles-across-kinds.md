@@ -1,6 +1,6 @@
 # ADR-0035: Answer "shows like Inception" with a discover query
 
-- **Status:** Accepted (in 21.0.0, unreleased)
+- **Status:** Accepted (shipped in 21.0.0)
 - **Date:** 2026-12-25
 - **Deciders:** Claude, for Adam Young to confirm before 21.0.0
 

@@ -1,6 +1,6 @@
 # ADR-0042: A dated list type for now playing and upcoming
 
-- **Status:** Accepted
+- **Status:** Accepted (shipped in 21.0.0)
 - **Date:** 2026-12-27
 - **Deciders:** Adam Young (the return type, 2026-12-15); Claude (its shape)
 

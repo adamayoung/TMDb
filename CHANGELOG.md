@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
      knowledge/next-major.md first — it lists approved breaking changes
      waiting for exactly this bump. Ship them or consciously re-defer. -->
 
-## [Unreleased]
+## [21.0.0] - 2026-12-27
 
 ### Added
 
@@ -67,6 +67,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SearchPlan.originalLanguage` and `SearchPlan.originCountry` (in
   `TMDbIntelligence`) — where a prompt such as "French films" or "British tv
   shows" asks for titles to come from (#606).
+
+- `ImageMetadata.countryCode`, and `languageCode` and `countryCode` on
+  `VideoMetadata` — the region TMDb tags an image or video with, so a Brazilian
+  Portuguese poster can be told apart from a European Portuguese one (#542).
+
+- `WatchProvider.displayPriorities` and `displayPriority(forCountry:)` — the
+  order to show providers in for each country, from the watch provider lists
+  (#544).
+
+- `firstCreditAirDate` on `TVSeriesCastCredit` and `TVSeriesCrewCredit` — when
+  the person first appeared in a series or worked on it, rather than when the
+  series began (#544).
+
+- `fileType` on `ImageMetadata` and `NetworkLogo` — the format of the original
+  company or network logo, such as `.svg` (#544).
 
 ### Changed
 
@@ -439,6 +454,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   cache, or by the on-disk `URLCache` on Apple platforms, and return the old
   configuration as if it were new. Adds `HTTPRequest.ignoresCachedResponse`,
   which a custom caching `HTTPClient` should honour (#573).
+- On Linux, cancelling a request just after it starts no longer crashes the
+  process. The crash was in Foundation's `URLSession`, when it looked the request
+  up in its cache, so the default session on Linux no longer has a `URLCache`. It
+  never stored TMDb's responses there, so nothing is fetched more often (#537).
 
 ## [20.0.0] - 2026-12-03
 
@@ -1184,6 +1203,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PersonService.personChanges(startDate:endDate:page:)` — use
   `PersonService.changes(startDate:endDate:page:)` instead.
 
+[21.0.0]: https://github.com/adamayoung/TMDb/releases/tag/21.0.0
 [20.0.0]: https://github.com/adamayoung/TMDb/releases/tag/20.0.0
 [19.0.0]: https://github.com/adamayoung/TMDb/releases/tag/19.0.0
 [18.1.0]: https://github.com/adamayoung/TMDb/releases/tag/18.1.0

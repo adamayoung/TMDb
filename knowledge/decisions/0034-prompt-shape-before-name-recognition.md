@@ -1,6 +1,6 @@
 # ADR-0034: Read a name from the prompt's shape before using name recognition
 
-- **Status:** Accepted (in 21.0.0, unreleased)
+- **Status:** Accepted (shipped in 21.0.0)
 - **Date:** 2026-12-25
 - **Deciders:** Adam Young
 
