@@ -12,7 +12,7 @@
       "command": "npx",
       "args": [
         "-y",
-        "@adamayoung/mcp-server-tmdb"
+        "@adamayoung/mcp-server-tmdb@1.0.0"
       ],
       "env": {
         "TMDB_API_KEY": "${TMDB_API_KEY}"
